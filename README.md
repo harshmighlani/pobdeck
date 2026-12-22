@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** It has a page of notes that you and agents can add, edit and delete, with an activity log, undo and a trash. Dashboards and widgets come next. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -25,11 +25,20 @@ npm run try:mcp -- "Hello from an agent"
 
 | Tool | What it does |
 | --- | --- |
-| `deck_overview` | Reads the note count and recent notes |
+| `deck_overview` | Reads the note count, recent notes, trash count and settings |
 | `notes_add` | Adds a plain-text note |
-| `activity_list` | Lists recent changes and who made them |
+| `notes_update` | Replaces a note's text |
+| `notes_delete` | Moves a note to the trash |
+| `activity_list` | Lists recent changes, who made them and whether they can be undone |
+| `activity_get` | Shows what one change replaced |
+| `undo` | Undoes one change, whoever made it |
+| `trash_list` | Lists deleted items |
+| `trash_restore` | Puts a deleted item back |
+| `settings_update` | Sets the deck to light, dark or follow the device |
 
 The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands`.
+
+Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since. Nothing can be permanently deleted yet: deleted text stays in the trash and the history.
 
 ## Deploy it
 

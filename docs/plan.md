@@ -13,6 +13,7 @@ the release before them is finished.
 | MCP server | `createMcpHandler` from `agents/mcp/server`: stateless, streamable HTTP, no Durable Object. |
 | Command layer | Each command declares a name, a Zod input schema, a read or write flag and a handler. The web API and the MCP tools are both generated from that list. |
 | Front end | React 19, Tailwind 4 and Vite, matching the design system. npm for packages. |
+| Owners | One owner per deck. The actor recorded on every change leaves room to add a partner later. |
 | Design system | Copy what POBdeck needs into this repo. The design system package is private and unpublished, so a stranger's build could not install it. |
 | Local development | A separate dev entry file supplies a fake identity. The deployed Worker never imports it, so no setting can switch it on in production. |
 
@@ -93,12 +94,29 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 
 ### Known limits of the spike
 
-- No undo or trash. The three tools can only add notes, so this is a stated exception to the "every write is reversible" rule. Release 1 removes it.
+- No undo or trash. The three tools can only add notes, so this is a stated exception to the "every write is reversible" rule. Release 1 stage 1 removed it.
 - The activity log cannot always name the agent. Clients on the newer MCP protocol send their name with every request. Older ones send it only when connecting, which a stateless server cannot remember, so the log records their User-Agent header instead.
 
 ## Release 1: core
 
 **Goal:** an agent can build a dashboard from nothing.
+
+Built in four stages, each usable on a live deck:
+
+| Stage | Items below | Status |
+| --- | --- | --- |
+| 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Built, 22 December 2026 |
+| 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Next |
+| 3. Look and layout | 6, phone layouts and several dashboards from 5 | |
+| 4. Richer widgets | The rest of 7 and 9 | |
+
+How stage 1 works, for later stages to build on:
+
+- Each kind of record has its own table with the same columns, and is listed in `src/worker/commands/types.ts`. Undo and trash then work for it with no further code.
+- A write command puts its changes in a draft. The core saves the records, their history and the activity entry together, so a command cannot skip the log.
+- Tables for dashboards, widgets and themes are added in the stage that first uses them.
+- The Release 0 `records` table is unused but kept, because the old Worker reads it until the new one is live. Drop it in a later migration.
+- Still to do: permanent deletion, on the page only. It must also remove the item's text from the history.
 
 1. **Storage and history.** Tables for settings, dashboards, widgets, themes, activity and trash. Every record gets an id, timestamps, version and last actor. A write with an old version number is refused.
 2. **Undo.** Each write stores the before and after states. Undo is itself a logged write, and is refused if the record has changed since.
@@ -107,7 +125,7 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 5. **Dashboard.** Grid with drag, resize, add and remove; separate desktop and phone layouts; several named dashboards; edit forms generated from settings schemas.
 6. **Theme tokens.** Fun, light and dark, stored in D1 and applied as CSS variables.
 7. **Deck widgets.** Text, number, list, chart, link, embed and custom HTML. Custom HTML runs in a sandboxed frame with no same-origin access and a content policy that blocks the network.
-8. **Repeated writes.** Copilot once saved the same note twice in the spike. If it happens again, stop the same agent creating the same thing twice in quick succession.
+8. **Repeated writes.** Copilot once saved the same note twice in the spike. If it happens again, stop the same agent creating the same thing twice in quick succession. A repeated edit or delete is already refused, because its version is out of date.
 9. **Agent tools.** Overview, search, schema description, layout, widget, theme, module, activity, undo and restore. Add dry runs for configuration changes and a separate read-only endpoint.
 10. **Live updates.** The page asks for changes since its last known activity entry every few seconds. This meets the 5-second target without WebSockets, which Access does not support when it is enabled per Worker.
 
@@ -173,7 +191,6 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 
 | Decision | Needed by | Suggestion |
 | --- | --- | --- |
-| One owner, or allow a partner to sign in? | Release 1, step 1 | One owner; the actor field leaves room for more |
 | What does "images and icons" mean? | Release 3 | A library plus widgets, as the PRD assumes |
 | Are read-only calendar feeds enough? | Release 4 | Yes for version 1 |
 

@@ -3,7 +3,7 @@ import { errors } from 'jose'
 import { describe, expect, it } from 'vitest'
 import { createAccessAuthenticator, readAccessConfig } from '../src/worker/access.js'
 import type { DeckEnv } from '../src/worker/env.js'
-import { AUDIENCE, configuredEnv, countRecords, send, signToken } from './helpers.js'
+import { AUDIENCE, configuredEnv, countSaved, send, signToken } from './helpers.js'
 
 const NOTE = { method: 'POST', body: JSON.stringify({ text: 'Should never be saved' }) }
 const MCP_CALL = {
@@ -47,7 +47,7 @@ describe('requests without a valid Access token', () => {
       expect((await send(path, withToken(init, token))).status).toBe(401)
     }
     expect((await send('/', withToken({}, token))).status).toBe(401)
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   })
 
   it('are refused when the token is unsigned', async () => {
@@ -57,7 +57,9 @@ describe('requests without a valid Access token', () => {
   })
 
   it('are refused when the token is only in the cookie', async () => {
-    const response = await send('/', { headers: { Cookie: `CF_Authorization=${await signToken()}` } })
+    const response = await send('/', {
+      headers: { Cookie: `CF_Authorization=${await signToken()}` },
+    })
     expect(response.status).toBe(401)
   })
 
@@ -69,7 +71,7 @@ describe('requests without a valid Access token', () => {
       const response = await send('/mcp', withToken(MCP_CALL, await signToken()), { authenticate })
       expect(response.status).toBe(503)
     }
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   })
 })
 
@@ -94,7 +96,7 @@ describe('a deck without valid Access settings', () => {
     for (const path of ['/', '/index.html', '/anything']) {
       expect(await (await send(path, withToken({}, token), options)).text()).toBe('asset:/setup')
     }
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   })
 
   it('is how the production entry behaves by default', async () => {

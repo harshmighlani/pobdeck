@@ -84,6 +84,18 @@ export async function command(
   })
 }
 
-export async function countRecords(): Promise<number> {
-  return (await testEnv.DB.prepare('SELECT COUNT(*) AS n FROM records').first<number>('n')) ?? 0
+/** Runs a command that should succeed and returns its result. */
+export async function ok<Result>(name: string, input: object): Promise<Result> {
+  const response = await command(name, input)
+  if (!response.ok) throw new Error(`${name} failed: ${await response.text()}`)
+  return response.json<Result>()
+}
+
+/** Counts everything saved, so a test can show that a refused request saved nothing. */
+export async function countSaved(): Promise<number> {
+  const total = await testEnv.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM activity)
+       + (SELECT COUNT(*) FROM changes) + (SELECT COUNT(*) FROM records) AS total`,
+  ).first<number>('total')
+  return total!
 }

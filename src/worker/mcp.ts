@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
 import type { Identity } from './access.js'
 import { commands, executeCommand } from './commands/index.js'
+import { CommandError } from './commands/errors.js'
 import type { DeckEnv } from './env.js'
 
 /**
@@ -35,7 +36,7 @@ export function handleMcp(
             outputSchema: command.output,
             annotations: {
               readOnlyHint: command.access === 'read',
-              destructiveHint: false,
+              destructiveHint: command.access === 'write' && command.destructive,
               openWorldHint: false,
             },
           },
@@ -50,9 +51,11 @@ export function handleMcp(
                 structuredContent: result,
               }
             } catch (error) {
-              console.error(`MCP tool ${command.name} failed`, error)
+              const refused = error instanceof CommandError
+              if (!refused) console.error(`MCP tool ${command.name} failed`, error)
+              const text = refused ? error.message : 'The deck could not complete this.'
               return {
-                content: [{ type: 'text' as const, text: 'The deck could not complete this.' }],
+                content: [{ type: 'text' as const, text }],
                 isError: true,
               }
             }

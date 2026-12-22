@@ -1,7 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { describe, expect, it } from 'vitest'
 import { commands } from '../src/worker/commands/index.js'
-import { command, countRecords, ORIGIN, send, signToken } from './helpers.js'
+import { command, countSaved, ORIGIN, send, signToken } from './helpers.js'
 
 type Era = 'legacy' | 'auto'
 
@@ -32,8 +32,11 @@ describe.each<[Era, string]>([
     const { tools } = await client.listTools()
     expect(tools.map((tool) => tool.name).sort()).toEqual(commands.map((c) => c.name).sort())
     for (const tool of tools) {
-      const access = commands.find((c) => c.name === tool.name)!.access
+      const { access } = commands.find((c) => c.name === tool.name)!
       expect(tool.annotations?.readOnlyHint).toBe(access === 'read')
+      expect(tool.annotations?.destructiveHint).toBe(
+        ['notes_update', 'notes_delete', 'undo', 'settings_update'].includes(tool.name),
+      )
     }
     await client.close()
   })
@@ -53,6 +56,30 @@ describe.each<[Era, string]>([
     await client.close()
   })
 
+  it('edits, deletes, restores and undoes, and explains a refusal', async () => {
+    const client = await connect(era)
+    const call = async (name: string, args: object) => {
+      const result = await client.callTool({ name, arguments: args as Record<string, unknown> })
+      return { ...result, data: result.structuredContent as Record<string, any> }
+    }
+    const { note } = (await call('notes_add', { text: 'First' })).data
+    const edited = await call('notes_update', { id: note.id, version: 1, text: 'Second' })
+    const stale = await call('notes_delete', { id: note.id, version: 1 })
+    expect(stale.isError).toBe(true)
+    expect(JSON.stringify(stale.content)).toContain('version 2')
+
+    await call('undo', { activityId: edited.data.activityId })
+    await call('notes_delete', { id: note.id, version: 3 })
+    const [item] = (await call('trash_list', {})).data.items
+    await call('trash_restore', { type: item.type, id: item.id })
+    expect((await call('deck_overview', {})).data).toMatchObject({
+      noteCount: 1,
+      trashCount: 0,
+      notes: [{ text: 'First', version: 5 }],
+    })
+    await client.close()
+  })
+
   it('refuses invalid input without saving anything', async () => {
     const client = await connect(era)
     const outcome = await client
@@ -60,7 +87,7 @@ describe.each<[Era, string]>([
       .then((result) => result.isError === true)
       .catch(() => true)
     expect(outcome).toBe(true)
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
     await client.close()
   })
 })

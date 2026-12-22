@@ -1,4 +1,5 @@
-import type { z } from 'zod'
+import { z } from 'zod'
+import type { Draft } from './store.js'
 
 export interface Actor {
   subject: string
@@ -10,7 +11,7 @@ export interface Actor {
 
 export interface CommandContext {
   db: D1Database
-  actor: Actor
+  now: string
 }
 
 interface CommandBase<I extends z.ZodObject, O extends z.ZodObject> {
@@ -29,31 +30,29 @@ export interface ReadCommand<
   run(input: z.output<I>, context: CommandContext): Promise<z.output<O>>
 }
 
-export interface WriteStamp {
-  id: string
-  now: string
-}
-
 export interface PreparedWrite<Result> {
-  statements: D1PreparedStatement[]
-  activity: { targetId: string; summary: string }
+  /** Shown in the activity log. */
+  summary: string
+  undoes?: string
   result: Result
 }
 
 /**
- * A write returns its statements instead of running them. `executeCommand` adds the activity
- * entry and runs everything in one batch, so a command cannot write without being logged.
+ * A write puts its changes in the draft instead of saving them. `executeCommand` commits the
+ * draft, so a command cannot write without being logged and undoable.
  */
 export interface WriteCommand<
   I extends z.ZodObject = z.ZodObject,
   O extends z.ZodObject = z.ZodObject,
 > extends CommandBase<I, O> {
   access: 'write'
+  /** True if it changes or removes something that was already there, even though undo works. */
+  destructive: boolean
   prepare(
     input: z.output<I>,
     context: CommandContext,
-    stamp: WriteStamp,
-  ): PreparedWrite<z.output<O>> | Promise<PreparedWrite<z.output<O>>>
+    draft: Draft,
+  ): Promise<PreparedWrite<z.output<O>>>
 }
 
 export type Command = ReadCommand | WriteCommand
@@ -64,8 +63,12 @@ export function defineRead<I extends z.ZodObject, O extends z.ZodObject>(
   return { ...command, access: 'read' } as unknown as ReadCommand
 }
 
+/** Every write also returns the id of its activity entry, which `undo` accepts. */
 export function defineWrite<I extends z.ZodObject, O extends z.ZodObject>(
   command: Omit<WriteCommand<I, O>, 'access'>,
 ): Command {
-  return { ...command, access: 'write' } as unknown as WriteCommand
+  const output = command.output.extend({
+    activityId: z.string().describe('Pass this to undo to reverse the change.'),
+  })
+  return { ...command, output, access: 'write' } as unknown as WriteCommand
 }

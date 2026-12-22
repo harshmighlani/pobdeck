@@ -1,4 +1,4 @@
-/* The parts of the design system that Release 0 uses. Values come from tokens only. */
+/* The parts of the design system that POBdeck uses. Values come from tokens only. */
 @layer components {
   .pds-button,
   .pds-input {
@@ -19,14 +19,32 @@
     justify-content: center;
     font: var(--pds-type-label);
     cursor: pointer;
+    background: transparent;
+    color: var(--pds-foreground);
+  }
+  .pds-button-sm {
+    min-height: var(--pds-control-sm);
+    padding-inline: var(--pds-space-3);
+  }
+  .pds-button-primary {
     background: var(--pds-primary);
     color: var(--pds-primary-foreground);
+    --pds-button-hover: var(--pds-primary-hover);
+    --pds-button-active: var(--pds-primary-active);
+  }
+  .pds-button-outline {
+    background: var(--pds-surface);
+    border-color: var(--pds-input-border);
+  }
+  .pds-button-toggle[aria-pressed='true'] {
+    background: var(--pds-selected);
+    border-color: var(--pds-input-border);
   }
   .pds-button:enabled:hover {
-    background: var(--pds-primary-hover);
+    background: var(--pds-button-hover, var(--pds-hover));
   }
   .pds-button:enabled:active {
-    background: var(--pds-primary-active);
+    background: var(--pds-button-active, var(--pds-active));
   }
   .pds-button:disabled {
     background: var(--pds-disabled);

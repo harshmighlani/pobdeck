@@ -5,5 +5,8 @@ import { testEnv } from './helpers.js'
 await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS)
 
 beforeEach(async () => {
-  await testEnv.DB.exec('DELETE FROM records')
+  await testEnv.DB.exec('DELETE FROM changes; DELETE FROM activity; DELETE FROM notes;')
+  await testEnv.DB.exec(
+    `UPDATE settings SET version = 1, data = '{"appearance":"system"}' WHERE id = 'deck'`,
+  )
 })

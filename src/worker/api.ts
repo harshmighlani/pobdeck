@@ -1,6 +1,7 @@
 import { ZodError } from 'zod'
 import type { Identity } from './access.js'
 import { commands, executeCommand } from './commands/index.js'
+import { CommandError } from './commands/errors.js'
 import type { DeckEnv } from './env.js'
 import { errorResponse, json } from './http.js'
 
@@ -48,6 +49,9 @@ export async function handleApi(
   } catch (error) {
     if (error instanceof ZodError) {
       return errorResponse(400, 'invalid_input', error.issues.map((i) => i.message).join(' '))
+    }
+    if (error instanceof CommandError) {
+      return errorResponse(error.code === 'not_found' ? 404 : 409, error.code, error.message)
     }
     throw error
   }

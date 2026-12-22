@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commands, executeCommand } from '../src/worker/commands/index.js'
-import { command, countRecords, testEnv } from './helpers.js'
+import { command, countSaved, testEnv } from './helpers.js'
 
 describe('commands over the web API', () => {
   it('adds a note, shows it and logs who added it', async () => {
@@ -12,11 +12,13 @@ describe('commands over the web API', () => {
     const overview = await (await command('deck_overview', {})).json()
     expect(overview).toEqual({
       noteCount: 1,
-      notes: [{ ...note, text: 'Buy milk', version: 1, createdBy: by }],
+      trashCount: 0,
+      notes: [{ ...note, text: 'Buy milk', version: 1, createdBy: by, updatedBy: by }],
+      settings: expect.objectContaining({ appearance: 'system', version: 1 }),
     })
     const log = await (await command('activity_list', {})).json()
     expect(log).toMatchObject({
-      activity: [{ command: 'notes_add', summary: 'Added a note', targetId: note.id, by }],
+      activity: [{ command: 'notes_add', summary: 'Added a note', by, changes: [{ id: note.id }] }],
     })
   })
 
@@ -34,18 +36,18 @@ describe('commands over the web API', () => {
     ['a huge body', { text: 'x'.repeat(70_000) }, 413],
   ])('refuses %s', async (_name, input, status) => {
     expect((await command('notes_add', input)).status).toBe(status)
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   })
 
   it('refuses requests started by another site', async () => {
     const note = { text: 'Forged' }
     expect((await command('notes_add', note, { Origin: 'https://evil.example' })).status).toBe(403)
     expect((await command('notes_add', note, { 'Content-Type': 'text/plain' })).status).toBe(415)
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   })
 
   it('returns 404 for an unknown command', async () => {
-    expect((await command('notes_delete', {})).status).toBe(404)
+    expect((await command('no_such_command', {})).status).toBe(404)
   })
 
   it('hides internal errors', async () => {
@@ -59,17 +61,17 @@ describe('commands over the web API', () => {
   })
 })
 
-it('saves neither the note nor the log entry if one of them fails', async () => {
+it('saves nothing if any part of a write fails', async () => {
   const notesAdd = commands.find((candidate) => candidate.name === 'notes_add')!
   const actor = { subject: 's', name: 'n', via: 'ui' as const, client: null }
   await testEnv.DB.exec(
-    `CREATE TRIGGER block_log BEFORE INSERT ON records WHEN NEW.kind = 'activity' BEGIN SELECT RAISE(ABORT, 'blocked'); END`,
+    `CREATE TRIGGER block_log BEFORE INSERT ON changes BEGIN SELECT RAISE(ABORT, 'blocked'); END`,
   )
   try {
     await expect(
       executeCommand(notesAdd, { text: 'x' }, { db: testEnv.DB, actor }),
     ).rejects.toThrow()
-    expect(await countRecords()).toBe(0)
+    expect(await countSaved()).toBe(0)
   } finally {
     await testEnv.DB.exec('DROP TRIGGER block_log')
   }

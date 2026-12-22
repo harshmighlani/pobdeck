@@ -1,0 +1,291 @@
+import { z } from 'zod'
+import type { Actor } from './define.js'
+import { CommandError } from './errors.js'
+
+export const actorSchema = z.object({
+  name: z.string(),
+  via: z.enum(['ui', 'mcp']),
+  client: z.string().nullable(),
+})
+
+/** The fields every record has. Commands add the record's own data. */
+export const recordFields = {
+  id: z.string(),
+  version: z.number().int(),
+  createdAt: z.string(),
+  createdBy: actorSchema,
+  updatedAt: z.string(),
+  updatedBy: actorSchema,
+}
+
+export interface RecordType<Data extends object = object> {
+  name: string
+  /** Written into SQL, so it must be a constant. */
+  table: string
+  schema: z.ZodType<Data>
+  /** A short label for lists of activity and trash. */
+  title(data: Data): string
+}
+
+export interface StoredRecord<Data extends object = object> {
+  id: string
+  data: Data
+  version: number
+  createdAt: string
+  createdBy: Actor
+  updatedAt: string
+  updatedBy: Actor
+  deletedAt: string | null
+}
+
+export interface Snapshot {
+  data: object
+  deletedAt: string | null
+}
+
+interface Change {
+  type: RecordType
+  before: StoredRecord | null
+  after: StoredRecord
+}
+
+interface Row {
+  id: string
+  data: string
+  version: number
+  created_at: string
+  created_by: string
+  updated_at: string
+  updated_by: string
+  deleted_at: string | null
+}
+
+function fromRow<Data extends object>(type: RecordType<Data>, row: Row): StoredRecord<Data> {
+  return {
+    id: row.id,
+    data: type.schema.parse(JSON.parse(row.data)),
+    version: row.version,
+    createdAt: row.created_at,
+    createdBy: JSON.parse(row.created_by),
+    updatedAt: row.updated_at,
+    updatedBy: JSON.parse(row.updated_by),
+    deletedAt: row.deleted_at,
+  }
+}
+
+export async function findRecord<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  id: string,
+): Promise<StoredRecord<Data>> {
+  const row = await db.prepare(`SELECT * FROM ${type.table} WHERE id = ?1`).bind(id).first<Row>()
+  if (!row) throw new CommandError('not_found', `There is no ${type.name} with this id.`)
+  return fromRow(type, row)
+}
+
+export async function listRecords<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  from: 'live' | 'trash',
+  limit: number,
+): Promise<StoredRecord<Data>[]> {
+  const rest =
+    from === 'live'
+      ? 'deleted_at IS NULL ORDER BY seq DESC'
+      : 'deleted_at IS NOT NULL ORDER BY deleted_at DESC, seq DESC'
+  const { results } = await db
+    .prepare(`SELECT * FROM ${type.table} WHERE ${rest} LIMIT ?1`)
+    .bind(limit)
+    .all<Row>()
+  return results.map((row) => fromRow(type, row))
+}
+
+export async function countRecords(
+  db: D1Database,
+  type: RecordType,
+  from: 'live' | 'trash',
+): Promise<number> {
+  const test = from === 'live' ? 'IS NULL' : 'IS NOT NULL'
+  const total = await db
+    .prepare(`SELECT COUNT(*) AS total FROM ${type.table} WHERE deleted_at ${test}`)
+    .first<number>('total')
+  return total ?? 0
+}
+
+/**
+ * Collects the changes a command wants to make. Nothing is saved until `commit`, which writes
+ * the records, their history and the activity entry together or not at all.
+ */
+export class Draft {
+  readonly #changes: Change[] = []
+
+  constructor(
+    private readonly actor: Actor,
+    private readonly now: string,
+  ) {}
+
+  create<Data extends object>(type: RecordType<Data>, data: Data): StoredRecord<Data> {
+    const { actor, now } = this
+    return this.#add(type, null, {
+      id: crypto.randomUUID(),
+      data,
+      version: 1,
+      createdAt: now,
+      createdBy: actor,
+      updatedAt: now,
+      updatedBy: actor,
+      deletedAt: null,
+    })
+  }
+
+  /** Changes a live record, if it is still at the version the caller last read. */
+  update<Data extends object>(
+    type: RecordType<Data>,
+    before: StoredRecord<Data>,
+    expectedVersion: number,
+    data: Data,
+  ): StoredRecord<Data> {
+    this.#checkLive(type.name, before, expectedVersion)
+    return this.set(type, before, { data, deletedAt: null })
+  }
+
+  /** Moves a live record to the trash, if it is still at the version the caller last read. */
+  trash<Data extends object>(
+    type: RecordType<Data>,
+    before: StoredRecord<Data>,
+    expectedVersion: number,
+  ): StoredRecord<Data> {
+    this.#checkLive(type.name, before, expectedVersion)
+    return this.set(type, before, { data: before.data, deletedAt: this.now })
+  }
+
+  /** Sets a record's state without checking what the caller last read. */
+  set<Data extends object>(
+    type: RecordType<Data>,
+    before: StoredRecord<Data>,
+    state: { data: Data; deletedAt: string | null },
+  ): StoredRecord<Data> {
+    return this.#add(type, before, {
+      ...before,
+      ...state,
+      version: before.version + 1,
+      updatedAt: this.now,
+      updatedBy: this.actor,
+    })
+  }
+
+  async commit(
+    db: D1Database,
+    activity: { command: string; summary: string; undoes?: string | undefined },
+  ): Promise<string> {
+    if (this.#changes.length === 0) throw new Error(`${activity.command} changed nothing`)
+    const activityId = crypto.randomUUID()
+    const statements = [
+      db
+        .prepare(
+          `INSERT INTO activity (id, command, summary, actor, created_at, undoes)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+        )
+        .bind(
+          activityId,
+          activity.command,
+          activity.summary,
+          JSON.stringify(this.actor),
+          this.now,
+          activity.undoes ?? null,
+        ),
+      ...this.#changes.flatMap((change) => [
+        writeHistory(db, activityId, change),
+        writeRecord(db, change),
+      ]),
+    ]
+    try {
+      await db.batch(statements)
+    } catch (error) {
+      // Another write reached this version first, so its history row already exists.
+      if (/UNIQUE constraint failed: changes\./.test(String(error))) throw changedSinceRead()
+      throw error
+    }
+    return activityId
+  }
+
+  #add<Data extends object>(
+    type: RecordType<Data>,
+    before: StoredRecord<Data> | null,
+    after: StoredRecord<Data>,
+  ): StoredRecord<Data> {
+    this.#changes.push({ type: type as unknown as RecordType, before, after })
+    return after
+  }
+
+  #checkLive(typeName: string, record: StoredRecord, expectedVersion: number) {
+    if (record.deletedAt !== null) {
+      throw new CommandError('conflict', `This ${typeName} is in the trash. Restore it first.`)
+    }
+    if (record.version !== expectedVersion) throw changedSinceRead(record.version)
+  }
+}
+
+function changedSinceRead(version?: number): CommandError {
+  const now = version === undefined ? '' : ` It is now at version ${version}.`
+  return new CommandError(
+    'conflict',
+    `This has changed since you read it, so nothing was saved.${now} Read the latest version, then try again.`,
+  )
+}
+
+const snapshot = ({ data, deletedAt }: StoredRecord): string =>
+  JSON.stringify({ data, deletedAt } satisfies Snapshot)
+
+function writeHistory(
+  db: D1Database,
+  activityId: string,
+  { type, before, after }: Change,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO changes (record_type, record_id, version, activity_id, before, after)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+    )
+    .bind(
+      type.name,
+      after.id,
+      after.version,
+      activityId,
+      before && snapshot(before),
+      snapshot(after),
+    )
+}
+
+function writeRecord(db: D1Database, { type, before, after }: Change): D1PreparedStatement {
+  if (before) {
+    return db
+      .prepare(
+        `UPDATE ${type.table}
+         SET data = ?2, version = ?3, updated_at = ?4, updated_by = ?5, deleted_at = ?6
+         WHERE id = ?1 AND version = ?7`,
+      )
+      .bind(
+        after.id,
+        JSON.stringify(after.data),
+        after.version,
+        after.updatedAt,
+        JSON.stringify(after.updatedBy),
+        after.deletedAt,
+        before.version,
+      )
+  }
+  return db
+    .prepare(
+      `INSERT INTO ${type.table}
+         (id, data, version, created_at, created_by, updated_at, updated_by)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?5)`,
+    )
+    .bind(
+      after.id,
+      JSON.stringify(after.data),
+      after.version,
+      after.createdAt,
+      JSON.stringify(after.createdBy),
+    )
+}
