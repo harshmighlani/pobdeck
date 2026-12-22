@@ -1,6 +1,8 @@
 # POBdeck: product requirements
 
-Draft, 21 December 2026 · Paul O'Brien (POB)
+Written 21 December 2026, and last updated 22 December 2026 · Paul O'Brien (POB)
+
+Everything in version 1 is built, unless this says otherwise. [How POBdeck works](design.md) has the decisions made on the way and what is still to be tested.
 
 ## Summary
 
@@ -29,12 +31,12 @@ POBdeck is an open-source, self-hosted life dashboard that its owner edits in th
 
 ### Success measures (proposed)
 
-| Measure | Target |
-| --- | --- |
-| UI actions also available over MCP | 100% |
-| Button click to working deck | Under 10 minutes |
-| Dashboard load on a normal connection | Under 2 seconds |
-| Days POB uses it, first month after launch | 25 of 30 |
+| Measure                                    | Target           |
+| ------------------------------------------ | ---------------- |
+| UI actions also available over MCP         | 100%             |
+| Button click to working deck               | Under 10 minutes |
+| Dashboard load on a normal connection      | Under 2 seconds  |
+| Days POB uses it, first month after launch | 25 of 30         |
 
 ## Architecture, access and data
 
@@ -62,33 +64,35 @@ R2 is an addition to the usual stack, because image files do not belong in D1.
 
 ### Data model
 
-| Area | Main records |
-| --- | --- |
-| Core | settings, dashboards, widget instances, themes, activity log, trash |
-| Tasks | tasks, categories, boards, columns |
-| Habits | habits, schedules, check-ins |
-| Notes | pages, blocks, page links |
-| Calendar | events, calendar sources |
-| Media | assets (files in R2) |
+| Area     | Main records                                                        |
+| -------- | ------------------------------------------------------------------- |
+| Core     | settings, dashboards, widget instances, themes, activity log, trash |
+| Tasks    | tasks, categories, boards, columns                                  |
+| Habits   | habits, schedules, check-ins                                        |
+| Notes    | notes, tags                                                         |
+| Tracker  | tracked items                                                       |
+| Calendar | events, calendar sources                                            |
+| Media    | assets (files in R2)                                                |
 
 Every record carries an id, timestamps, a version number and the actor that last changed it. The version number stops an agent overwriting an edit made since it last read.
 
 ### Module contract
 
-Each module is a folder that declares its database migrations, settings schema, commands, MCP tools, screens and widgets. The core discovers modules at build time, and each can be switched off in settings.
+Each module is a folder that declares its database migrations, settings schema, commands, MCP tools, screens and widgets. The core discovers modules at build time. Switching one off in settings is not built yet.
 
 ## Modules and dashboard widgets
 
-Version 1 ships a dashboard core and six modules, each editable by hand and over MCP.
+Version 1 ships a dashboard core and seven modules, each editable by hand and over MCP.
 
-| Module | Version 1 includes | Widgets | Later |
-| --- | --- | --- | --- |
-| Calendar | Month, week and agenda views; own events; read-only ICS feeds from Google and Outlook | Today, next up, month | Two-way sync |
-| Tasks | List and kanban, categories, custom columns, due dates, priority, subtasks, repeats | Due today, one column, counts | Time tracking |
-| Habits | Daily and weekly schedules, check-ins, streaks, history grid | Today’s habits, streak, heatmap | Health data imports |
-| Images and icons | Upload library, built-in icon set, emoji, cover images | Image, photo rotation, link tiles | Image generation by agents |
-| Notes | Block editor with slash menu, nested pages, links, Markdown import and export, search | Pinned note, recent pages, quick capture | Note databases |
-| Deck widgets | Free-form cards a person or agent defines | Text, number, list, chart, link, embed, custom HTML | Shareable widget recipes |
+| Module           | Version 1 includes                                                                                                                                       | Widgets                                             | Later                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------- |
+| Calendar         | Month, week and agenda views; own events; read-only ICS feeds from Google and Outlook                                                                    | Today, next up, month                               | Two-way sync               |
+| Tasks            | List and kanban, categories, custom columns, due dates, priority, subtasks, repeats                                                                      | Due today, one column, counts                       | Time tracking              |
+| Habits           | Daily and weekly schedules, check-ins, streaks, history grid                                                                                             | Today’s habits, streak, heatmap                     | Health data imports        |
+| Images and icons | Upload library, built-in icon set, emoji, cover images                                                                                                   | Image, photo rotation, link tiles                   | Image generation by agents |
+| Tracker          | Things an agent follows for the owner, by group and status                                                                                               | Needs attention, items by group, filter             |                            |
+| Notes            | Block editor that saves as you type, nested notes, tags, favourites, archive, links, history, daily notes, templates, Markdown import and export, search | Pinned note, recent pages, quick capture            | Note databases             |
+| Deck widgets     | Free-form cards a person or agent defines                                                                                                                | Text, number, list, chart, link, embed, custom HTML | Shareable widget recipes   |
 
 “Images and icons” is read here as a media library plus image and icon-tile widgets.
 
@@ -112,30 +116,30 @@ MCP is a first-class interface: a feature is not finished until an agent can use
 
 Tools are grouped by job and generated from the command definitions, keeping the list short enough for agents to choose well (target: under 40).
 
-| Group | Examples |
-| --- | --- |
-| Discover | `deck_overview`, `search`, `describe_schema` |
-| Content | `tasks_upsert`, `habits_check_in`, `notes_edit_blocks`, `events_upsert` |
-| Configuration | `dashboard_update_layout`, `widget_upsert`, `theme_update`, `module_configure` |
-| Safety | `activity_list`, `undo`, `trash_restore` |
+| Group         | Examples                                                              |
+| ------------- | --------------------------------------------------------------------- |
+| Discover      | `deck_overview`, `search`, `widget_types`                             |
+| Content       | `tasks_add`, `habits_check_in`, `notes_update`, `events_edit`         |
+| Configuration | `dashboard_arrange`, `widget_update`, `theme_edit`, `settings_update` |
+| Safety        | `activity_list`, `undo`, `trash_restore`                              |
 
 - Batch operations, so “plan my week” is a few calls, not fifty.
 - Notes accept and return Markdown, and support editing single blocks.
 - Configuration changes can be previewed with a dry run.
-- Deletes go to trash. Permanent deletion is UI only.
+- Deletes go to trash. Permanent deletion and following a calendar are UI only.
 - A separate read-only endpoint serves agents that should never write.
 
 ### Connecting each agent
 
 Access [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/) lets agents sign in with no auth server of our own.
 
-| Client | Route | Confidence |
-| --- | --- | --- |
-| Claude | Remote MCP connector with OAuth | High: a [community project](https://github.com/bytask/github-mcp-worker) reports this working |
-| Microsoft 365 Copilot | Declarative agent with an MCP plugin; [OAuth, Entra SSO or client registration, not API keys](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/plugin-authentication) | Medium: untested with Access, and a work tenant may need admin approval |
-| Muse | Custom connector over streamable HTTP with OAuth | Medium: a [vendor walkthrough](https://www.arcade.dev/blog/connect-meta-muse-mcp-gateway/) shows it on some accounts |
+| Client                | Route                                            | Result                                       |
+| --------------------- | ------------------------------------------------ | -------------------------------------------- |
+| Claude                | Remote MCP connector with OAuth                  | Works                                        |
+| Microsoft 365 Copilot | Copilot Chat with the MCP address added by hand  | Works. A work tenant may need admin approval |
+| Muse                  | Custom connector over streamable HTTP with OAuth | Works                                        |
 
-Proving all three is the first piece of work. If Access OAuth fails for one, the fallback is Cloudflare’s [OAuth provider library](https://github.com/cloudflare/workers-oauth-provider) inside the Worker.
+All three sign in, read and write. If Access OAuth stops working for one, the fallback is Cloudflare’s [OAuth provider library](https://github.com/cloudflare/workers-oauth-provider) inside the Worker.
 
 ### Trust and safety
 
@@ -172,34 +176,34 @@ Cloudflare’s button documentation does not describe setting up Access, so step
 
 ### Open source
 
-- MIT licence (proposed).
+- MIT licence.
 - The public repo holds no account ids, personal data or private assets.
 - A module authoring guide, seed data and tests for the command layer and MCP tools.
 
-## Release plan, risks and open questions
-
-Prove the agent connections and one-click deploy before building any module.
+## Releases, risks and open questions
 
 ### Releases
 
-| Release | Scope | Done when |
-| --- | --- | --- |
-| 0: Spike | Bare Worker, Access, three MCP tools, deploy button | Claude, Muse and Copilot each read and write; a clean account deploys |
-| 1: Core | Module contract, command layer, activity log, dashboard, theme tokens, deck widgets | An agent can build a dashboard from nothing |
-| 2: Daily use | Tasks and habits | POB runs his day from it |
-| 3: Capture | Notes, images and icons | A note written by an agent can be edited by hand, and back |
-| 4: Time | Calendar and ICS feeds | Work and home events show together |
-| 5: Public | Theme editor, setup guide, updater, docs | Someone else deploys it without help |
+All are live. The parts of “done when” that need someone else, or time, are listed in [How POBdeck works](design.md#still-open).
+
+| Release      | Scope                                                                               | Done when                                                             |
+| ------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 0: Spike     | Bare Worker, Access, three MCP tools, deploy button                                 | Claude, Muse and Copilot each read and write; a clean account deploys |
+| 1: Core      | Module contract, command layer, activity log, dashboard, theme tokens, deck widgets | An agent can build a dashboard from nothing                           |
+| 2: Daily use | Tasks, habits and the tracker                                                       | POB runs the day from it                                              |
+| 3: Capture   | Notes, images and icons                                                             | A note written by an agent can be edited by hand, and back            |
+| 4: Time      | Calendar and ICS feeds                                                              | Work and home events show together                                    |
+| 5: Public    | Theme editor, setup guide, updater, docs                                            | Someone else deploys it without help                                  |
 
 ### Risks
 
-| Risk | Response |
-| --- | --- |
-| An agent cannot complete OAuth through Access | Release 0 tests it; fall back to an in-Worker OAuth provider |
-| Cloudflare bot blocking stops agent traffic ([reported case](https://oddbit.id/en/articles/cloudflare-block-ai-bots-mcp-server)) | Cover it in the setup guide and a connection check |
-| The block editor grows into its own project | Adopt an existing editor (BlockNote or Tiptap) |
-| An agent makes a sweeping wrong change | Dry run, activity log, undo and trash |
-| Too many modules at once | Ship in the order above; each release must be usable |
+| Risk                                                                                                                             | Response                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| An agent cannot complete OAuth through Access                                                                                    | The three above can; fall back to an in-Worker OAuth provider |
+| Cloudflare bot blocking stops agent traffic ([reported case](https://oddbit.id/en/articles/cloudflare-block-ai-bots-mcp-server)) | Cover it in the setup guide and a connection check            |
+| The block editor grows into its own project                                                                                      | Built on an existing editor, Tiptap                           |
+| An agent makes a sweeping wrong change                                                                                           | Dry run, activity log, undo and trash                         |
+| Too many modules at once                                                                                                         | Ship in the order above; each release must be usable          |
 
 ### Open questions
 

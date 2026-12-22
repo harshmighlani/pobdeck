@@ -2,13 +2,13 @@
 
 A module is a folder in `src/modules`. Adding one needs no changes elsewhere: the build finds it.
 
-| File | Purpose |
-| --- | --- |
-| `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `editors`, `linkTargets` and `ownTitle`. |
-| `migrations/*.sql` | Creates the module's tables. Optional. |
+| File               | Purpose                                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `module.ts`        | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`.                                                                                                                                                             |
+| `ui.tsx`           | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `editors`, `linkTargets`, `ownTitle` and the [shared abilities](#abilities-other-modules-can-use) below. The contract is `ModuleUi` in `src/app/deck.ts`. |
+| `migrations/*.sql` | Creates the module's tables. Optional.                                                                                                                                                                                                                                     |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker`, `src/modules/calendar` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -50,11 +50,22 @@ For text with formatting, show it with `Markdown` from `src/app/markdown.tsx` an
 
 ## Screens
 
-A `screen` has a name, a title and a component. It is linked beside the dashboards and shown at `#/name`. The component gets whatever follows the name as `path`. `useDeck().today` is the owner's date, and changes when their day does. In a command, use `readToday`.
+A `screen` has a name, a title and a component. It is linked beside the dashboards and shown at `#/name`. The component gets whatever follows the name as `path`. Set `wide` for a screen that fills the window. `useDeck().today` is the owner's date, and changes when their day does. In a command, use `readToday`.
 
 ## Search palette
 
-`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `scheduled` in `module.ts` runs every ten minutes with nobody signed in. `companion` on a record type names a table for what its history must not keep, such as a secret, and permanent deletion clears it. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`.
+`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Give an `address` instead if the record has a page of its own. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `scheduled` in `module.ts` runs every ten minutes with nobody signed in. `companion` on a record type names a table for what its history must not keep, such as a secret, and permanent deletion clears it. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`. Its optional `create` adds one that does not exist yet.
+
+## Abilities other modules can use
+
+Modules do not import each other. One that can do something useful to others exports it in `ui.tsx`, and the rest find it through `src/app/modules.ts`:
+
+| Name          | What it does                                                   | Provided by |
+| ------------- | -------------------------------------------------------------- | ----------- |
+| `addPicture`  | Stores a picture and gives its address                         | Images      |
+| `makeTask`    | Adds a task and gives its address                              | Tasks       |
+| `dayPage`     | The address of a page about one date, linked from the calendar | Notes       |
+| `exportFiles` | Turns the module's records into files for **Download my data** | Notes       |
 
 ## Migrations
 

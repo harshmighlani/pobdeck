@@ -20,7 +20,7 @@ Choosing Waiting leaves only what is being waited for. Groups with nothing to sh
 
 </details>
 
-**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. A setup guide says what is still missing, and the deck can check that agents reach it. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes save as you type in a formatted editor, with tags, links, history, daily notes, templates and Markdown import and export. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. A setup guide says what is still missing, and the deck can check that agents reach it. The deploy button has not been tested on a clean account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
 ## Run it locally
 
@@ -58,10 +58,10 @@ npm run try:mcp -- "Hello from an agent"
 | `widget_update`      | Changes a widget's title, settings or look, or moves it to another dashboard                                        |
 | `widget_delete`      | Moves a widget to the trash                                                                                         |
 | `dashboard_arrange`  | Moves and resizes widgets, on the desktop or phone layout                                                           |
-| `notes_list`         | Reads the most recent notes, one note with its blocks, or the titles of all of them                                 |
-| `notes_add`          | Adds a note, with an optional title, icon, cover and the note it is inside                                          |
+| `notes_list`         | Reads recent notes, one note with its blocks, or the titles, tags and templates of all of them                      |
+| `notes_add`          | Adds a note, or a day's note, with an optional title, icon, cover, tags, template and the note it is inside         |
 | `notes_update`       | Changes a note, all at once or single blocks of it, or moves it                                                     |
-| `notes_organise`     | Tags, moves, orders, archives or deletes several notes at once, and edits tags                                      |
+| `notes_organise`     | Tags, moves, orders, archives or deletes several notes at once, edits tags and sets templates                       |
 | `tasks_list`         | Reads tasks, with the board's columns, the categories, counts and today's date                                      |
 | `tasks_add`          | Adds one or more tasks                                                                                              |
 | `tasks_update`       | Edits, moves, completes or reopens one or more tasks                                                                |
@@ -85,7 +85,7 @@ npm run try:mcp -- "Hello from an agent"
 | `undo`               | Undoes one change, whoever made it                                                                                  |
 | `trash_list`         | Lists deleted items                                                                                                 |
 | `trash_restore`      | Puts a deleted item back                                                                                            |
-| `settings_update`    | Sets the theme, light or dark, the time zone and when a new day starts                                              |
+| `settings_update`    | Sets the deck's name, theme, light or dark, the time zone and when a new day starts                                 |
 | `themes_list`        | Lists the themes and their colours                                                                                  |
 | `theme_edit`         | Adds, changes or deletes a custom theme. Its text must be readable                                                  |
 
@@ -127,7 +127,9 @@ An item can hold a request for you to copy into your chat with the agent. POBdec
 
 Text widgets, notes, task notes and the details of tracked items show [Markdown](https://commonmark.org/help/): headings, bold, italic, lists, tick lists, links, quotes, code and tables. List items can have bold, italic, links and code. Buttons above each box add the marks for you, and **Preview** shows the result. Ctrl+B and Ctrl+I work too, or Cmd on a Mac.
 
-HTML is shown as text, and never runs. A picture becomes a link, as loading it would tell its site that you had opened the deck. The boxes in a tick list are only for reading. For one you can tick, use a list widget or a task.
+You can also use `==highlights==`, callouts such as `> [!note]`, and folding sections, which are a callout marked `> [!fold]-`.
+
+HTML is shown as text, and never runs. Pictures from the deck are shown. One from another site becomes a link, as loading it would tell that site you had opened the deck. The boxes in a tick list can be ticked in the notes editor. Elsewhere they are only for reading, so use a list widget or a task.
 
 ## How widgets look
 
@@ -135,7 +137,9 @@ Widgets are as tall as their content. Drag a widget's corner to choose a height 
 
 The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. While a dashboard has one, the button on the attention banner sets it. The choice is not saved, and goes back to All when you leave the dashboard.
 
-## Themes
+## Name and themes
+
+The deck is called My Deck until you change its name under **Settings**. The name is at the top of every page and in the browser tab, and is used when you install the deck as an app. An app that is already installed may keep its old name.
 
 Two themes come with the deck, Fun and Corporate. To make your own, press Ctrl+K and choose **Theme**, then **New theme**. It starts from the one in use, with colours for light and dark, and shows a sample as you change them. It cannot be saved while any text or button would be too hard to see, going by the WCAG AA contrast ratios. Agents can make themes too, with the same check.
 
@@ -155,11 +159,21 @@ To see another calendar there, choose **Other calendars** and paste the address 
 
 ## Notes
 
-The **Notes** page lists every note. A note can have a title, an icon or emoji, a cover picture, and other notes inside it, up to 10 deep. Type `/` in the editor to add a heading, list, table and so on, or a link to another note. A note shows which others link to it. If you leave a note part way through, what you typed is there when you come back, until you close or reload the page.
+Click in a note and type. It saves itself shortly after you stop, and what you have not saved yet stays in the browser if you close the page or lose your connection. If an agent changes a note while you are in it, the change appears. If you both changed the same paragraph, you see both and choose.
+
+- **Write:** type `/` for headings, lists, tables, pictures, callouts, folding sections and more, or `[[` to link to a note or start one. Selected text has buttons for formatting. The handle beside a block moves, copies, changes or deletes it. Paste or drop a picture to add it.
+- **Organise:** put notes inside each other, up to 10 deep, and drag them into order. Give them tags, which can sit inside other tags, such as `work/clients`. Favourites stay at the top, and the archive is for notes you have finished with. Select several in the list to tag, move, archive or delete them together.
+- **Look back:** each note's details show its headings, the notes that link to it, and its history, with who changed what. You can bring any version back.
+- **Every day:** **Today** opens a note for the day, and the calendar links to each day's. Any note can be a template, and one can be the start of every daily note. `{{date}}` and `{{title}}` in a template are filled in.
+- **Tasks:** the block handle on a tick box has **Make a task of this**. The two link to each other, but ticking one does not tick the other.
+
+A deck holds up to 2,000 notes, of up to 100,000 characters each.
 
 Notes are stored as Markdown, so an agent and the editor work on the same text. The editor does not touch a note you have only opened. A few things it cannot edit, such as footnotes, are kept as they are. An agent can change one paragraph or list by its block id. Ids are made from the words of each block, so one changes when its block does.
 
-You can import Markdown files, and save a note as one. A note holds up to 20,000 characters, and a deck up to 2,000 notes.
+**Import** Markdown files, a folder or a ZIP, such as an Obsidian vault or a Notion export. Folders, tags, links between notes and pictures come too. If it stops part way, you can carry on without adding anything twice. **Save all as Markdown** gives you a ZIP in the same form.
+
+On Android, an installed deck is in the list when you share text or a link from another app. It shows you the note before saving it. iPhones do not offer this to web apps.
 
 ## Images
 
@@ -256,7 +270,7 @@ Open your deck in the phone's browser and sign in first. Then:
 
 It opens in its own window, without the browser's bars, and may ask you to sign in once more. When your sign-in runs out, the deck shows a **Sign in** button. How long a sign-in lasts is the session duration of your Access application.
 
-It needs a connection: nothing is kept on the phone to read offline.
+It needs a connection to open. If you lose it while writing a note, your words are kept on the phone until they can be saved.
 
 ## Checks
 
@@ -264,7 +278,7 @@ It needs a connection: nothing is kept on the phone to read offline.
 npm run check
 ```
 
-This checks migrations and types, runs the tests, builds the app and scans the build. To add to the project, start with the [module guide](docs/modules.md).
+This checks migrations and types, runs the tests, builds the app and scans the build. To add to the project, start with the [module guide](docs/modules.md) and [how it works](docs/design.md).
 
 ## Licence
 
