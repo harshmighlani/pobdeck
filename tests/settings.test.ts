@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { command, countSaved, ok } from './helpers.js'
+import { command, configuredEnv, countSaved, ok, refused, send, signToken } from './helpers.js'
 
 const read = async () =>
   (await ok<{ settings: { appearance: string; version: number } }>('deck_overview', {})).settings
@@ -23,4 +23,26 @@ it('refuses an unknown appearance or an old version', async () => {
   expect((await command('settings_update', light)).status).toBe(409)
   expect((await command('settings_update', { version: 2, appearance: 'pink' })).status).toBe(400)
   expect(await countSaved()).toBe(saved)
+})
+
+it('is called My Deck until it is given another name', async () => {
+  expect(await read()).toMatchObject({ name: 'My Deck' })
+  await ok('settings_update', { version: 1, name: '  Home base ' })
+  expect(await read()).toMatchObject({ name: 'Home base', appearance: 'system' })
+  await refused('settings_update', { version: 2, name: ' ' }, 400, /invalid_input/)
+  await refused('settings_update', { version: 2, name: 'x'.repeat(41) }, 400, /invalid_input/)
+})
+
+it('installs under its own name, and only for the owner', async () => {
+  await ok('settings_update', { version: 1, name: 'Home base' })
+  const env = {
+    ...configuredEnv,
+    ASSETS: {
+      fetch: async () => Response.json({ name: 'POBdeck', id: '/' }),
+    } as unknown as Fetcher,
+  }
+  const headers = { 'Cf-Access-Jwt-Assertion': await signToken() }
+  const response = await send('/manifest.webmanifest', { headers }, { env })
+  expect(await response.json()).toEqual({ name: 'Home base', short_name: 'Home base', id: '/' })
+  expect((await send('/manifest.webmanifest', {}, { env })).status).toBe(401)
 })

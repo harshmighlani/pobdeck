@@ -11,6 +11,7 @@ export interface Actor {
 }
 export type Appearance = 'system' | 'light' | 'dark'
 export interface Settings {
+  name: string
   appearance: Appearance
   theme: string
   timeZone: string

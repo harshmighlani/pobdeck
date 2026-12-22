@@ -7,6 +7,7 @@ import { Dialog } from './dialog.js'
 import { ExportData } from './export-data.js'
 
 const LATEST_START = 12
+const MAX_NAME = 40
 const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export function SettingsDialog({
@@ -18,6 +19,7 @@ export function SettingsDialog({
 }) {
   // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
   const [settings] = useState(opened)
+  const [name, setName] = useState(settings.name)
   const [timeZone, setTimeZone] = useState(settings.timeZone)
   const [dayStart, setDayStart] = useState(settings.dayStart)
   const { refresh } = useDeck()
@@ -27,7 +29,7 @@ export function SettingsDialog({
   function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
     void run(async () => {
-      await runCommand('settings_update', { version: settings.version, timeZone, dayStart })
+      await runCommand('settings_update', { version: settings.version, name, timeZone, dayStart })
       await refresh()
       close()
     })
@@ -38,6 +40,19 @@ export function SettingsDialog({
       {(close) => (
         <>
           <form onSubmit={(event) => submit(event, close)} className="grid gap-4">
+            <div className="grid gap-2">
+              <label htmlFor="settings-name" className="pds-label">
+                Name of the deck
+              </label>
+              <input
+                id="settings-name"
+                className="pds-input"
+                required
+                maxLength={MAX_NAME}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
             <div className="grid gap-2">
               <label htmlFor="settings-zone" className="pds-label">
                 Time zone

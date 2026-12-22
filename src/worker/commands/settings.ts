@@ -6,8 +6,11 @@ import { findRecord, recordFields, type RecordType, type StoredRecord } from './
 import { resolveTheme } from './themes.js'
 
 const SETTINGS_ID = 'deck'
+const MAX_DECK_NAME = 40
 
 const settingsData = z.object({
+  // Settings saved before a deck could be named have none.
+  name: z.string().default('My Deck'),
   appearance: z.enum(['system', 'light', 'dark']),
   // Settings saved before themes existed have none.
   theme: z.string().default('fun'),
@@ -21,7 +24,7 @@ export const settingsType: RecordType<SettingsData> = {
   name: 'settings',
   table: 'settings',
   schema: settingsData,
-  title: ({ appearance }) => `Appearance: ${appearance}`,
+  title: ({ name }) => name,
 }
 
 export const settingsSchema = settingsData.extend({
@@ -48,6 +51,13 @@ export const settingsUpdate = defineWrite({
     'Change the deck’s settings. Read them with deck_overview first and pass their version. Send only what should change. Appearance applies to every device the deck is open on; system follows each device’s own light or dark setting.',
   input: z.object({
     version: z.number().int().min(1).describe('The settings version you last read.'),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_DECK_NAME)
+      .optional()
+      .describe('What the deck is called, at the top of every page.'),
     appearance: settingsData.shape.appearance
       .optional()
       .describe('Light, dark, or follow the device.'),
@@ -68,12 +78,13 @@ export const settingsUpdate = defineWrite({
   }),
   output: z.object({ settings: settingsSchema }),
   destructive: true,
-  async prepare({ version, appearance, theme, timeZone, dayStart }, { db }, draft) {
+  async prepare({ version, name, appearance, theme, timeZone, dayStart }, { db }, draft) {
     const before = await findRecord(db, settingsType, SETTINGS_ID)
     if (theme !== undefined && (await resolveTheme(db, theme)).id !== theme) {
       throw new CommandError('not_found', 'There is no theme with this id. See themes_list.')
     }
     const data = {
+      name: name ?? before.data.name,
       appearance: appearance ?? before.data.appearance,
       theme: theme ?? before.data.theme,
       timeZone: timeZone ?? before.data.timeZone,

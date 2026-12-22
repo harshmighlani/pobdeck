@@ -1,5 +1,6 @@
 import { describeSetup, type Authenticate } from './access.js'
 import { handleApi } from './api.js'
+import { readSettings } from './commands/settings.js'
 import type { DeckEnv } from './env.js'
 import { handleFile } from './files.js'
 import { handleFrame } from './frames.js'
@@ -49,6 +50,7 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
     if (url.pathname.startsWith('/files/')) return handleFile(request, env)
     if (url.pathname === '/share') return handleShare(request)
     if (isDataRoute(url.pathname)) return handleApi(request, env, auth.identity)
+    if (url.pathname === '/manifest.webmanifest') return serveManifest(request, env)
     return env.ASSETS.fetch(request)
   }
 
@@ -73,6 +75,19 @@ async function serveAsset(request: Request, env: DeckEnv): Promise<Response> {
   const response = new Response(asset.body, asset)
   response.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
   return response
+}
+
+/** Installing the deck as an app gives it the owner's name for it. */
+async function serveManifest(request: Request, env: DeckEnv): Promise<Response> {
+  // Without the browser's headers, so that the answer is never “not changed”. The name may have.
+  const file = new Request(request.url)
+  const [asset, { name }] = await Promise.all([env.ASSETS.fetch(file), readSettings(env.DB)])
+  if (!asset.ok) return asset
+  const manifest = await asset.json<Record<string, unknown>>()
+  return Response.json(
+    { ...manifest, name, short_name: name },
+    { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' } },
+  )
 }
 
 /** Whether a browser is opening a page, so that the answer should be one too. */

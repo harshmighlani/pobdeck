@@ -98,6 +98,11 @@ function App() {
   const close = () => setOpen(null)
   const targetShown = useCallback(() => setTarget(null), [])
 
+  const name = deck?.settings.name
+  useEffect(() => {
+    if (name) document.title = name
+  }, [name])
+
   const loaded = deck !== null
   useEffect(() => {
     if (!loaded) return
@@ -166,7 +171,7 @@ function App() {
     <DeckContext value={context}>
       <main className="deck-app" data-wide={screen?.wide}>
         <header className="deck-app-header flex flex-wrap items-center justify-between gap-4">
-          <h1 className="deck-page-title">POBdeck</h1>
+          <h1 className="deck-page-title">{name}</h1>
           {deck && (
             <div className="flex flex-wrap items-center gap-2">
               <button
