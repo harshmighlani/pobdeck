@@ -55,7 +55,7 @@ npm run try:mcp -- "Hello from an agent"
 | `widget_delete` | Moves a widget to the trash |
 | `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout |
 | `notes_list` | Reads the most recent notes |
-| `notes_add` | Adds a plain-text note |
+| `notes_add` | Adds a note |
 | `notes_update` | Replaces a note's text |
 | `notes_delete` | Moves a note to the trash |
 | `tasks_list` | Reads tasks, with the board's columns, the categories, counts and today's date |
@@ -114,6 +114,12 @@ A check-in sets the total for a day instead of adding to it, so an agent that se
 The tracker holds things an agent is following for you, such as a delivery or a renewal. Each has a group and a status: needs you, watching, waiting or done. Adding one with the same title as an open item is refused, and the agent is told which item to update instead.
 
 An item can hold a request for you to copy into your chat with the agent. POBdeck cannot send it for you.
+
+## Formatting text
+
+Text widgets, notes, task notes and the details of tracked items show [Markdown](https://commonmark.org/help/): headings, bold, italic, lists, tick lists, links, quotes, code and tables. List items can have bold, italic, links and code. Buttons above each box add the marks for you, and **Preview** shows the result. Ctrl+B and Ctrl+I work too, or Cmd on a Mac.
+
+HTML is shown as text, and never runs. A picture becomes a link, as loading it would tell its site that you had opened the deck. The boxes in a tick list are only for reading. For one you can tick, use a list widget or a task.
 
 ## How widgets look
 

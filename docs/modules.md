@@ -42,6 +42,8 @@ A widget component reads its module's data with `useCommand`, which runs again w
 
 ## Shared form parts
 
+For text with formatting, show it with `Markdown` from `src/app/markdown.tsx` and edit it with `MarkdownInput` from `src/app/markdown-input.tsx`. In a widget's settings, use `editor: 'markdown'`. Add `MARKDOWN` from `src/shared/markdown.ts` to the description that agents read. Never turn it into HTML: `Markdown` makes elements, so nothing an agent wrote can run.
+
 `src/app/fields.tsx` has a labelled field, a weekday picker and colour names. Give an element `data-colour` with a name from `src/shared/colours.ts`, and use `--deck-colour` in its styles. Teal, violet and pink are for telling groups apart. Blue, green, amber and red also mean a status.
 
 ## Screens

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MARKDOWN } from '../../shared/markdown.js'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { defineModule } from '../../worker/modules.js'
 
@@ -11,9 +12,11 @@ export default defineModule({
     {
       type: 'text',
       title: 'Text',
-      description: 'Plain text, such as a reminder, a quote or a summary.',
+      description: `Text, such as a reminder, a quote or a summary. ${MARKDOWN}`,
       size: { w: 4, h: 3 },
-      settings: z.strictObject({ text: text('Text', 4000).min(1) }),
+      settings: z.strictObject({
+        text: z.string().trim().min(1).max(4000).meta({ title: 'Text', editor: 'markdown' }),
+      }),
       label: ({ text }) => String(text),
     },
     {
@@ -33,7 +36,7 @@ export default defineModule({
       type: 'list',
       title: 'List',
       description:
-        'A short list. As a checklist, its items can be ticked on the dashboard. To change items, send the whole list.',
+        'A short list. Bold, italic, links and code work in its items, in Markdown. As a checklist, its items can be ticked on the dashboard. To change items, send the whole list.',
       size: { w: 4, h: 4 },
       settings: z.strictObject({
         checklist: z.boolean().default(false).meta({ title: 'Show tick boxes' }),

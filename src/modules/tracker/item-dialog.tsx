@@ -4,6 +4,8 @@ import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { Field } from '../../app/fields.js'
+import { MarkdownInput } from '../../app/markdown-input.js'
+import { Markdown } from '../../app/markdown.js'
 import { describe, describeDate, formatTime } from '../../app/format.js'
 import type { Status } from '../../shared/tracker.js'
 import { saveItem, STATUS_NAMES, StatusLabel, type Item, type ItemFields } from './items.js'
@@ -56,7 +58,7 @@ function ItemView({ item, edit, close }: { item: Item; edit: () => void; close: 
       {item.details && (
         <section className="grid gap-1">
           <h3 className="pds-label">Details</h3>
-          <p className="break-words whitespace-pre-wrap">{item.details}</p>
+          <Markdown text={item.details} />
         </section>
       )}
       {(item.source || item.url) && (
@@ -210,21 +212,6 @@ function ItemForm({
       )}
     </Field>
   )
-  const long = (name: 'details' | 'request', label: string, max: number, rows: number) => (
-    <Field label={label}>
-      {(id) => (
-        <textarea
-          id={id}
-          className="pds-input pds-textarea"
-          rows={rows}
-          maxLength={max}
-          value={form[name]}
-          onChange={(event) => set({ [name]: event.target.value })}
-        />
-      )}
-    </Field>
-  )
-
   return (
     <form onSubmit={submit} className="grid gap-4">
       {text('title', 'Title', 100)}
@@ -265,7 +252,17 @@ function ItemForm({
         </Field>
         {text('source', 'Source', 200)}
       </div>
-      {long('details', 'Details', 4000, 4)}
+      <Field label="Details">
+        {(id) => (
+          <MarkdownInput
+            id={id}
+            rows={4}
+            maxLength={4000}
+            value={form.details}
+            onChange={(details) => set({ details })}
+          />
+        )}
+      </Field>
       <Field label="Link">
         {(id) => (
           <input
@@ -278,7 +275,18 @@ function ItemForm({
           />
         )}
       </Field>
-      {long('request', 'Request to copy to your agent', 1000, 2)}
+      <Field label="Request to copy to your agent">
+        {(id) => (
+          <textarea
+            id={id}
+            className="pds-input pds-textarea"
+            rows={2}
+            maxLength={1000}
+            value={form.request}
+            onChange={(event) => set({ request: event.target.value })}
+          />
+        )}
+      </Field>
       <ErrorMessage error={error} />
       <button
         type="submit"

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MARKDOWN } from '../../shared/markdown.js'
 import { OPEN_STATUSES, STATUSES } from '../../shared/tracker.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
@@ -136,7 +137,7 @@ const fields = {
       'needs_you if the owner must do or decide something, watching if you are checking it, waiting if it depends on someone else, done when it is over.',
     ),
   headline: z.string().trim().max(200).describe('Where it stands now, in one line.'),
-  details: z.string().trim().max(4000).describe('The full story, as plain text.'),
+  details: z.string().trim().max(4000).describe(`The full story. ${MARKDOWN}`),
   source: z.string().trim().max(200).describe('Where this comes from, such as an email or a shop.'),
   url: z
     .union([z.literal(''), z.url({ protocol: /^https?$/ }).max(2000)])

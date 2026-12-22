@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MARKDOWN, withoutMarks } from '../../shared/markdown.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import {
   countRecords,
@@ -10,7 +11,7 @@ import {
 } from '../../worker/commands/store.js'
 import { anyRecord, defineModule } from '../../worker/modules.js'
 
-const text = z.string().trim().min(1).max(4000).describe('The note, as plain text.')
+const text = z.string().trim().min(1).max(4000).describe(`The note. ${MARKDOWN}`)
 const target = {
   id: z.string().min(1).max(100).describe('The id of the note.'),
   version: z
@@ -28,7 +29,7 @@ const noteType: RecordType<NoteData> = {
   name: 'note',
   table: 'notes',
   schema: z.object({ text: z.string() }),
-  title: (note) => note.text,
+  title: (note) => withoutMarks(note.text),
 }
 
 const noteSchema = z.object({ ...recordFields, text: z.string() })
@@ -62,7 +63,7 @@ const notesAdd = defineWrite({
   name: 'notes_add',
   title: 'Add a note',
   description:
-    'Add one plain-text note to the deck. It appears on the dashboard within a few seconds and is recorded in the activity log.',
+    'Add one note to the deck. It appears on the dashboard within a few seconds and is recorded in the activity log.',
   input: z.object({ text }),
   output,
   destructive: false,

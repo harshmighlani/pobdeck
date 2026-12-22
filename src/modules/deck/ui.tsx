@@ -1,13 +1,14 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { Markdown, MarkdownLine } from '../../app/markdown.js'
 import { Stat } from '../../app/stat.js'
 import { AgendaWidget } from './agenda.js'
 import { ChartWidget } from './chart.js'
 import { EmbedWidget, HtmlWidget } from './frames.js'
 
 function TextWidget({ widget }: { widget: Widget<{ text: string }> }) {
-  return <p className="break-words whitespace-pre-wrap">{widget.settings.text}</p>
+  return <Markdown text={widget.settings.text} />
 }
 
 function NumberWidget({
@@ -60,10 +61,12 @@ function ListWidget({ widget }: { widget: Widget<{ checklist: boolean; items: Li
                   disabled={busy}
                   onChange={(event) => void tick(index, event.target.checked)}
                 />
-                <span className={item.done ? 'min-w-0 line-through' : 'min-w-0'}>{item.text}</span>
+                <span className={item.done ? 'min-w-0 line-through' : 'min-w-0'}>
+                  <MarkdownLine text={item.text} />
+                </span>
               </label>
             ) : (
-              item.text
+              <MarkdownLine text={item.text} />
             )}
           </li>
         ))}

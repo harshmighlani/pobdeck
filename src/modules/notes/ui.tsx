@@ -4,7 +4,10 @@ import { runCommand, type Actor, type Widget } from '../../app/api.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { describe, formatTime } from '../../app/format.js'
+import { MarkdownInput } from '../../app/markdown-input.js'
+import { Markdown } from '../../app/markdown.js'
 import { LoadRecord } from '../../app/record.js'
+import { withoutMarks } from '../../shared/markdown.js'
 
 const MAX_LENGTH = 4000
 
@@ -59,14 +62,7 @@ function AddNote() {
       <label htmlFor={id} className="pds-label">
         New note
       </label>
-      <textarea
-        id={id}
-        className="pds-input pds-textarea"
-        rows={3}
-        maxLength={MAX_LENGTH}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
+      <MarkdownInput id={id} rows={3} maxLength={MAX_LENGTH} value={text} onChange={setText} />
       <ErrorMessage error={error} />
       <button
         className="pds-button pds-button-primary justify-self-start"
@@ -110,7 +106,7 @@ function NoteCard({ note }: { note: Note }) {
 
   return (
     <li className="deck-panel grid gap-2">
-      <p className="break-words whitespace-pre-wrap">{note.text}</p>
+      <Markdown text={note.text} />
       <p className="pds-hint break-words">
         {edited && 'Changed by '}
         {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
@@ -121,7 +117,7 @@ function NoteCard({ note }: { note: Note }) {
           ref={editButton}
           type="button"
           className="pds-button pds-button-sm pds-button-outline"
-          aria-label={`Edit note: ${note.text.slice(0, 40)}`}
+          aria-label={`Edit note: ${withoutMarks(note.text).slice(0, 40)}`}
           onClick={() => setEditing(note)}
         >
           Edit
@@ -129,7 +125,7 @@ function NoteCard({ note }: { note: Note }) {
         <button
           type="button"
           className="pds-button pds-button-sm"
-          aria-label={`Delete note: ${note.text.slice(0, 40)}`}
+          aria-label={`Delete note: ${withoutMarks(note.text).slice(0, 40)}`}
           disabled={busy}
           onClick={remove}
         >
@@ -140,12 +136,20 @@ function NoteCard({ note }: { note: Note }) {
   )
 }
 
-function EditNote({ note, rows = 3, onDone }: { note: Note; rows?: number; onDone: () => void }) {
+function EditNote({
+  note,
+  rows = 3,
+  startWithPreview = false,
+  onDone,
+}: {
+  note: Note
+  rows?: number
+  startWithPreview?: boolean
+  onDone: () => void
+}) {
   const { refresh } = useDeck()
   const [text, setText] = useState(note.text)
   const { busy, error, run } = useAction()
-  const input = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => input.current?.focus(), [])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -162,14 +166,14 @@ function EditNote({ note, rows = 3, onDone }: { note: Note; rows?: number; onDon
       onKeyDown={(event) => event.key === 'Escape' && onDone()}
       className="grid gap-3"
     >
-      <textarea
-        ref={input}
-        className="pds-input pds-textarea"
-        aria-label="Edit note"
+      <MarkdownInput
+        label="Edit note"
         rows={rows}
         maxLength={MAX_LENGTH}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={setText}
+        autoFocus
+        startWithPreview={startWithPreview}
       />
       <ErrorMessage error={error} />
       <div className="flex gap-2">
@@ -203,7 +207,7 @@ function OpenNote({ note: opened, onClose }: { note: Note; onClose: () => void }
     <Dialog title="Note" onClose={onClose}>
       {(close) => (
         <div className="grid gap-3">
-          <EditNote note={note} rows={10} onDone={close} />
+          <EditNote note={note} rows={10} startWithPreview onDone={close} />
           <p className="pds-hint break-words">
             {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
           </p>

@@ -242,7 +242,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 3. **Block editing for agents.** Stable block ids, so an agent can change one block without rewriting the page.
 4. **Images and icons.** R2 uploads with type and size limits, served only through the signed-in Worker. Built-in icons, emoji and covers. Widgets: image, photo rotation, link tiles.
 
-**Status:** images from item 4 built early, 22 December 2026, because the owner's current dashboard has a daily picture. Icons, emoji, covers, photo rotation and link tiles are left.
+**Status:** images from item 4 built early, 22 December 2026, because the owner's current dashboard has a daily picture. Text is shown with Markdown formatting from the same day, with buttons for writing it. It stays stored as Markdown, so the editor chosen in item 1 has to read and write that without losing anything. Icons, emoji, covers, photo rotation and link tiles are left.
 
 **Done when:** a set of test notes survives agent to editor to agent with nothing lost.
 

@@ -3,6 +3,7 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
+import { MarkdownInput } from '../../app/markdown-input.js'
 import { Field, WeekdayPicker } from '../../app/fields.js'
 import type { Unit } from '../../shared/dates.js'
 import {
@@ -155,13 +156,13 @@ export function TaskDialog({
           )}
           <Field label="Notes">
             {(id) => (
-              <textarea
+              <MarkdownInput
                 id={id}
-                className="pds-input pds-textarea"
                 rows={4}
                 maxLength={4000}
                 value={form.notes}
-                onChange={(event) => set({ notes: event.target.value })}
+                onChange={(notes) => set({ notes })}
+                startWithPreview
               />
             )}
           </Field>

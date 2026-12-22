@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MARKDOWN } from '../../shared/markdown.js'
 import { addDays, nextDate, WEEKDAYS, type Repeat } from '../../shared/dates.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
@@ -33,7 +34,7 @@ const id = z.string().min(1).max(100)
 const date = z.iso.date('Use a date like 2026-12-31.')
 const fields = {
   title: z.string().trim().min(1).max(200),
-  notes: z.string().trim().max(4000).describe('More detail, as plain text.'),
+  notes: z.string().trim().max(4000).describe(`More detail. ${MARKDOWN}`),
   column: id.describe('A column id from tasks_list. The done column completes the task.'),
   category: orNull(id).describe('A category id from tasks_list, or null for none.'),
   due: orNull(date).describe('A date such as 2026-12-31, or null for none.'),

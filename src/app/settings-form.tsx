@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { FieldSchema } from './api.js'
+import { MarkdownInput } from './markdown-input.js'
 import { useCommand } from './deck.js'
 import { settingEditors } from './modules.js'
 
@@ -82,7 +83,16 @@ function Field(props: FieldProps) {
       <label htmlFor={id} className="pds-label">
         {label}
       </label>
-      {Editor ? (
+      {schema.editor === 'markdown' ? (
+        <MarkdownInput
+          id={id}
+          value={String(value)}
+          onChange={onChange}
+          maxLength={schema.maxLength ?? Infinity}
+          required={required}
+          describedBy={common['aria-describedby']}
+        />
+      ) : Editor ? (
         <Editor id={id} value={String(value)} onChange={onChange} required={required} />
       ) : schema.optionsFrom ? (
         <OptionsField
