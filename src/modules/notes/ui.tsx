@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Actor, type Widget } from '../../app/api.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
+import { Dialog } from '../../app/dialog.js'
 import { describe, formatTime } from '../../app/format.js'
+import { LoadRecord } from '../../app/record.js'
 
 const MAX_LENGTH = 4000
 
@@ -138,7 +140,7 @@ function NoteCard({ note }: { note: Note }) {
   )
 }
 
-function EditNote({ note, onDone }: { note: Note; onDone: () => void }) {
+function EditNote({ note, rows = 3, onDone }: { note: Note; rows?: number; onDone: () => void }) {
   const { refresh } = useDeck()
   const [text, setText] = useState(note.text)
   const { busy, error, run } = useAction()
@@ -164,7 +166,7 @@ function EditNote({ note, onDone }: { note: Note; onDone: () => void }) {
         ref={input}
         className="pds-input pds-textarea"
         aria-label="Edit note"
-        rows={3}
+        rows={rows}
         maxLength={MAX_LENGTH}
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -186,4 +188,40 @@ function EditNote({ note, onDone }: { note: Note; onDone: () => void }) {
   )
 }
 
-export default { widgets: { notes: NotesWidget } } satisfies ModuleUi
+function NoteDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  return (
+    <LoadRecord<Pick<Note, 'text'>> type="note" id={id} onClose={onClose}>
+      {(note) => <OpenNote note={note} onClose={onClose} />}
+    </LoadRecord>
+  )
+}
+
+function OpenNote({ note: opened, onClose }: { note: Note; onClose: () => void }) {
+  // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
+  const [note] = useState(opened)
+  return (
+    <Dialog title="Note" onClose={onClose}>
+      {(close) => (
+        <div className="grid gap-3">
+          <EditNote note={note} rows={10} onDone={close} />
+          <p className="pds-hint break-words">
+            {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
+          </p>
+        </div>
+      )}
+    </Dialog>
+  )
+}
+
+export default {
+  widgets: { notes: NotesWidget },
+  results: { note: { label: 'Note', dialog: NoteDialog } },
+  quickAdd: [
+    {
+      label: 'Add note',
+      order: 2,
+      maxLength: MAX_LENGTH,
+      add: (text) => runCommand('notes_add', { text }),
+    },
+  ],
+} satisfies ModuleUi

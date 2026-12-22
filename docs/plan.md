@@ -153,7 +153,7 @@ How stage 4 works:
 - The page's own policy allows frames from any `https` site, for embeds.
 - A dry run is part of the core, so every write has one, including those from modules.
 - `/mcp/read` lists only the read tools. Access gives both addresses the same sign-in.
-- Search is for agents only until the command palette in Release 2.
+- Search was for agents only until the command palette in Release 2.
 - A chart shows one set of numbers. Several sets on one chart wait until something needs them.
 
 **Main risk:** the module contract is wrong. Review it again after Tasks, before Habits is built.
@@ -172,7 +172,7 @@ How stage 4 works:
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** items 1 to 3 live, and item 7 built, 22 December 2026.
+**Status:** items 1 to 3 and 7 live, and item 4 built, 22 December 2026.
 
 How tasks work:
 
@@ -186,7 +186,7 @@ What the module review found:
 
 - The contract held. Habits needed no change to it.
 - Form parts, colours, reordering and reading several records moved from Tasks into shared code.
-- The PRD aims for under 40 tools. Merging the six for task columns and categories into two leaves 38 with the Tracker, so Release 3 needs either more merging or a way to switch modules off.
+- The PRD aims for under 40 tools. Merging the six for task columns and categories into two leaves 39 with the Tracker and `record_read`, so Release 3 needs either more merging or a way to switch modules off.
 
 How habits work:
 
@@ -202,6 +202,12 @@ How the tracker works:
 - A new item with the title of an open one is refused, with the id and version to update.
 - Done items are kept, and can be reopened. There can be up to 200 open items.
 
+How the command palette works:
+
+- It uses the same `search` command as agents. Each module says how to open its results, so the palette knows nothing about tasks or notes.
+- `record_read` reads any one item. Lists leave out older notes and done tasks, so neither the page nor an agent could open those after finding them.
+- Enter pressed before results arrive waits for them, so it opens a match instead of adding a duplicate.
+
 ### Replacing the owner's current dashboard
 
 POBdeck should be able to recreate the page the owner uses now, which an agent republishes as a snapshot. Compared on 22 December 2026:
@@ -215,7 +221,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 | Coming up, from work and family calendars | Release 4. An agent could show it in a list widget until then |
 | Picture of the day | Release 3, image widget |
 | Small game | Custom HTML widget. Tried with a small game |
-| Search | Tracked items can be searched on their page. Everything else waits for the command palette, item 4 above |
+| Search | Search palette, for the whole deck |
 | Show or hide sections | Add, remove and arrange widgets |
 | Compact layout | Missing. A density setting would fit with the themes |
 

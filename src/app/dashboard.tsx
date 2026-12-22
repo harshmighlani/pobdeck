@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -56,11 +57,16 @@ export function Dashboard({
   dashboards,
   layout: kind,
   editing,
+  target,
+  onShown,
 }: {
   widgets: Widget[]
   dashboards: DashboardInfo[]
   layout: Layout
   editing: boolean
+  /** The id of a widget to bring into view. */
+  target: string | null
+  onShown: () => void
 }) {
   const field = kind === 'phone' ? 'phone' : 'position'
   const columns = COLUMNS[kind]
@@ -73,6 +79,14 @@ export function Dashboard({
   const drag = started?.kind === kind ? started : null
   const [opened, setOpened] = useState<Widget | null>(null)
   const grid = useRef<HTMLUListElement>(null)
+
+  useEffect(() => {
+    if (target === null) return
+    const item = grid.current?.querySelector<HTMLElement>(`[data-widget="${CSS.escape(target)}"]`)
+    item?.scrollIntoView({ block: 'center' })
+    item?.focus({ preventScroll: true })
+    onShown()
+  }, [target, onShown])
 
   const current: Placed[] = widgets.map((widget) => ({ id: widget.id, ...widget[field] }))
   const layout = drag?.layout ?? current
@@ -193,6 +207,8 @@ export function Dashboard({
             <li
               key={widget.id}
               className="deck-widget pds-card"
+              data-widget={widget.id}
+              tabIndex={-1}
               data-dragging={drag?.id === widget.id || undefined}
               style={
                 {

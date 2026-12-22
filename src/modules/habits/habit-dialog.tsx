@@ -14,7 +14,7 @@ export function HabitDialog({
   onClose,
 }: {
   /** Left out to add one. */
-  habit: Habit | undefined
+  habit: (HabitFields & Pick<Habit, 'id' | 'version'>) | undefined
   onClose: () => void
 }) {
   // The version being edited stays fixed, so a change made meanwhile is noticed when saving.

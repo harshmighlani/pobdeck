@@ -8,7 +8,7 @@ interface Look {
 }
 
 const STORAGE_KEY = 'pobdeck-look'
-const CHOICES: [Appearance, string][] = [
+export const CHOICES: [Appearance, string][] = [
   ['system', 'Auto'],
   ['light', 'Light'],
   ['dark', 'Dark'],
@@ -88,6 +88,18 @@ export function startLook() {
   paint()
 }
 
+/** Shows the change at once, and takes it back if it cannot be saved. */
+export async function saveAppearance({ version }: Settings, appearance: Appearance) {
+  const before = look
+  applyLook({ ...look, appearance })
+  try {
+    await runCommand('settings_update', { version, appearance })
+  } catch (failure) {
+    applyLook(before)
+    throw failure
+  }
+}
+
 export function AppearanceToggle({
   settings,
   refresh,
@@ -99,14 +111,7 @@ export function AppearanceToggle({
 
   const choose = (appearance: Appearance) =>
     run(async () => {
-      const before = look
-      applyLook({ ...look, appearance })
-      try {
-        await runCommand('settings_update', { version: settings.version, appearance })
-      } catch (failure) {
-        applyLook(before)
-        throw failure
-      }
+      await saveAppearance(settings, appearance)
       await refresh()
     })
 

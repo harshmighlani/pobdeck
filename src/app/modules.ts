@@ -10,3 +10,12 @@ export const widgetComponents = Object.assign(
 ) as NonNullable<ModuleUi['widgets']>
 
 export const screens = modules.flatMap(({ screen }) => screen ?? [])
+
+export const resultTypes: NonNullable<ModuleUi['results']> = Object.assign(
+  {},
+  ...modules.map(({ results }) => results),
+)
+
+export const quickAdds = modules
+  .flatMap(({ quickAdd }) => quickAdd ?? [])
+  .sort((a, b) => a.order - b.order)

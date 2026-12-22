@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
 import { runCommand, type Activity, type DashboardData, type Settings, type Theme } from './api.js'
-import { AppearanceToggle, applyLook } from './appearance.js'
+import { AppearanceToggle, applyLook, CHOICES, saveAppearance } from './appearance.js'
 import { DashboardTabs } from './dashboard-tabs.js'
 import { Dashboard } from './dashboard.js'
 import { DeckContext } from './deck.js'
 import { HistoryDialog } from './history.js'
 import { mount } from './mount.js'
-import { screens } from './modules.js'
+import { resultTypes, screens } from './modules.js'
+import { Palette, type Destination, type Result } from './palette.js'
 import { SettingsDialog } from './settings-dialog.js'
 import { ThemeDialog } from './theme-dialog.js'
 import { useHash, useIsPhone } from './window.js'
@@ -28,7 +29,11 @@ function App() {
   const [today, setToday] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState<'add' | 'history' | 'settings' | 'theme' | null>(null)
+  const [open, setOpen] = useState<'add' | 'history' | 'settings' | 'theme' | 'palette' | null>(
+    null,
+  )
+  const [result, setResult] = useState<Result | null>(null)
+  const [target, setTarget] = useState<string | null>(null)
   const settings = useRef<Settings | null>(null)
   const shownActivity = useRef<string | null | undefined>(undefined)
   const loading = useRef<Promise<void>>(Promise.resolve())
@@ -72,6 +77,20 @@ function App() {
 
   const context = useMemo(() => ({ revision, today, refresh }), [revision, today, refresh])
   const close = () => setOpen(null)
+  const targetShown = useCallback(() => setTarget(null), [])
+
+  const loaded = deck !== null
+  useEffect(() => {
+    if (!loaded) return
+    const handle = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return
+      if (event.altKey || event.shiftKey) return
+      event.preventDefault()
+      if (!document.querySelector('dialog[open]')) setOpen('palette')
+    }
+    window.addEventListener('keydown', handle)
+    return () => window.removeEventListener('keydown', handle)
+  }, [loaded])
   const hash = useHash()
   const phone = useIsPhone()
   const [, screenName, path = ''] = hash.split('/')
@@ -81,6 +100,47 @@ function App() {
     ? undefined
     : (deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0])
 
+  function openResult(found: Result) {
+    if (found.type === 'dashboard') window.location.hash = found.id
+    else if (found.type === 'theme') setOpen('theme')
+    else if (found.type === 'widget') {
+      const home = deck?.dashboards.find(({ widgets }) => widgets.some(({ id }) => id === found.id))
+      if (!home) return
+      window.location.hash = home.id
+      setTarget(found.id)
+    } else setResult(found)
+  }
+
+  const page = (label: string, address: string): Destination => ({
+    label,
+    kind: 'Page',
+    go: () => (window.location.hash = address),
+  })
+  const action = (label: string, go: () => void): Destination => ({ label, kind: 'Action', go })
+  const destinations = (deck: Overview): Destination[] => [
+    ...deck.dashboards.map(({ id, name }) => page(name, id)),
+    ...screens.map(({ name, title }) => page(title, `/${name}`)),
+    ...(dashboard
+      ? [
+          action('Add widget', () => setOpen('add')),
+          action(editing ? 'Finish editing dashboard' : 'Edit dashboard', () =>
+            setEditing(!editing),
+          ),
+        ]
+      : []),
+    action('History', () => setOpen('history')),
+    action('Settings', () => setOpen('settings')),
+    action('Theme', () => setOpen('theme')),
+    ...CHOICES.filter(([value]) => value !== deck.settings.appearance).map(([value, label]) =>
+      action(`Appearance: ${label}`, () => {
+        saveAppearance(deck.settings, value).then(refresh, (failure: Error) =>
+          setLoadError(failure.message),
+        )
+      }),
+    ),
+  ]
+  const ResultDialog = result && resultTypes[result.type]?.dialog
+
   return (
     <DeckContext value={context}>
       <main className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-8">
@@ -88,6 +148,15 @@ function App() {
           <h1 className="pds-page-title">POBdeck</h1>
           {deck && (
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="pds-button pds-button-outline"
+                aria-keyshortcuts="Control+K Meta+K"
+                title="Search (Ctrl+K or ⌘K)"
+                onClick={() => setOpen('palette')}
+              >
+                Search
+              </button>
               <AppearanceToggle settings={deck.settings} refresh={refresh} />
               <button
                 type="button"
@@ -157,6 +226,8 @@ function App() {
             dashboards={deck.dashboards}
             layout={phone ? 'phone' : 'desktop'}
             editing={editing}
+            target={target}
+            onShown={targetShown}
           />
         )}
       </main>
@@ -164,6 +235,10 @@ function App() {
       {open === 'theme' && deck && <ThemeDialog settings={deck.settings} onClose={close} />}
       {open === 'settings' && deck && <SettingsDialog settings={deck.settings} onClose={close} />}
       {open === 'history' && <HistoryDialog onClose={close} />}
+      {open === 'palette' && deck && (
+        <Palette destinations={destinations(deck)} openResult={openResult} onClose={close} />
+      )}
+      {ResultDialog && <ResultDialog id={result.id} onClose={() => setResult(null)} />}
     </DeckContext>
   )
 }

@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
+import { LoadRecord } from '../../app/record.js'
+import { HabitDialog } from './habit-dialog.js'
 import { HabitToday } from './habit-items.js'
-import { useHabits, type Habit } from './habits.js'
+import { useHabits, type Habit, type HabitFields } from './habits.js'
 import { Heatmap } from './heatmap.js'
 import { HabitsScreen } from './screen.js'
 
@@ -78,6 +80,14 @@ function HeatmapWidget({ widget }: { widget: Widget<{ habit: string; weeks: numb
   )
 }
 
+function HabitResult({ id, onClose }: { id: string; onClose: () => void }) {
+  return (
+    <LoadRecord<HabitFields> type="habit" id={id} onClose={onClose}>
+      {(habit) => <HabitDialog habit={habit} onClose={onClose} />}
+    </LoadRecord>
+  )
+}
+
 export default {
   widgets: {
     habits_today: TodayWidget,
@@ -85,4 +95,5 @@ export default {
     habit_heatmap: HeatmapWidget,
   },
   screen: { name: 'habits', title: 'Habits', component: HabitsScreen },
+  results: { habit: { label: 'Habit', dialog: HabitResult } },
 } satisfies ModuleUi

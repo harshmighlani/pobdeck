@@ -1,8 +1,10 @@
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
+import { LoadRecord } from '../../app/record.js'
+import { ItemDialog } from './item-dialog.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
-import { MAX_OPEN, useTracker } from './items.js'
+import { MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
 import { TrackerScreen } from './screen.js'
 
 const NAMED = 2
@@ -51,7 +53,24 @@ function ItemsWidget({ widget }: { widget: Widget<{ status: string; group: strin
   )
 }
 
+function ItemResult({ id, onClose }: { id: string; onClose: () => void }) {
+  const { data } = useTracker({ limit: 1 })
+  return (
+    <LoadRecord<ItemFields> type="tracked item" id={id} onClose={onClose}>
+      {(item) => (
+        <ItemDialog
+          item={item}
+          groups={data?.groups.map(({ name }) => name) ?? []}
+          onClose={onClose}
+        />
+      )}
+    </LoadRecord>
+  )
+}
+
 export default {
   widgets: { tracker_attention: AttentionWidget, tracker_items: ItemsWidget },
   screen: { name: 'tracker', title: 'Tracker', component: TrackerScreen },
+  results: { 'tracked item': { label: 'Tracked item', dialog: ItemResult } },
+  quickAdd: [{ label: 'Track', order: 3, maxLength: 100, add: (title) => saveItem({ title }) }],
 } satisfies ModuleUi

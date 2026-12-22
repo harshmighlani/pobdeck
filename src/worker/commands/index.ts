@@ -5,7 +5,7 @@ import { dashboardAdd, dashboardDelete, dashboardRename } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
 import { trashErase } from './erase.js'
 import { CommandError } from './errors.js'
-import { search } from './search.js'
+import { recordRead, search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
 import {
@@ -69,6 +69,7 @@ const deckOverview = defineRead({
 export const commands: readonly Command[] = [
   deckOverview,
   search,
+  recordRead,
   dashboardAdd,
   dashboardRename,
   dashboardDelete,

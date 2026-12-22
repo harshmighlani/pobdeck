@@ -56,4 +56,23 @@ export interface ModuleUi {
   widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
   /** A page of its own at `#/name`, linked beside the dashboards. */
   screen?: ModuleScreen
+  /** How the search palette opens each of its record types, by name. */
+  results?: Record<string, ResultType>
+  /** What the search palette can add from the text typed there. */
+  quickAdd?: QuickAdd[]
+}
+
+export interface ResultType {
+  label: string
+  /** Shows one record. Open while it is on the page. */
+  dialog: ComponentType<{ id: string; onClose: () => void }>
+}
+
+export interface QuickAdd {
+  /** Such as “Add task”. */
+  label: string
+  /** Lower comes first. Enter adds the first when nothing is found. */
+  order: number
+  maxLength: number
+  add: (text: string) => Promise<unknown>
 }

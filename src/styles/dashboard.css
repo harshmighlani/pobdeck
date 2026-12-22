@@ -421,6 +421,39 @@
     margin-right: var(--pds-space-4);
     height: calc(100dvh - var(--pds-space-8));
   }
+  .deck-widget:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  /* Stays put while the number of results changes. */
+  .deck-dialog:has(.deck-options) {
+    margin-top: var(--pds-space-16);
+  }
+  .deck-options {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+  .deck-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 var(--pds-space-3);
+    padding: var(--pds-space-3);
+    border-radius: var(--pds-radius-card);
+    font: var(--pds-type-body);
+    cursor: pointer;
+  }
+  .deck-option:hover {
+    background: var(--pds-hover);
+  }
+  .deck-option[aria-selected='true'] {
+    background: var(--pds-selected);
+  }
+  .deck-option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .deck-choice {
     display: grid;
     gap: var(--pds-space-1);

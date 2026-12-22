@@ -66,3 +66,15 @@ it('checks a dry run as strictly as a real change', async () => {
   expect(await find('one')).toHaveLength(1)
   await refused('notes_update', { ...edit, version: 5 }, 409, /version 1/)
 })
+
+it('reads the whole of a result, unless it is in the trash', async () => {
+  const text = `Long note ${'word '.repeat(100)}end`
+  const { note } = await ok<{ note: { id: string } }>('notes_add', { text })
+  const [found] = await find('end')
+  const target = { type: found!.type, id: found!.id }
+  expect(await ok('record_read', target)).toMatchObject({ id: note.id, version: 1, data: { text } })
+  await refused('record_read', { ...target, type: 'poem' }, 404, /poem/)
+  await refused('record_read', { ...target, id: 'nope' }, 404, /no note/)
+  await ok('notes_delete', { id: note.id, version: 1 })
+  await refused('record_read', target, 404, /trash/)
+})

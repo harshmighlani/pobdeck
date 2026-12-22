@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -30,6 +30,7 @@ npm run try:mcp -- "Hello from an agent"
 | `dashboard_rename` | Renames a dashboard |
 | `dashboard_delete` | Moves a dashboard and its widgets to the trash |
 | `search` | Finds anything on the deck that contains the words given |
+| `record_read` | Reads the whole of one item that search found |
 | `widget_types` | Lists the kinds of widget and the settings each takes |
 | `widgets_add` | Adds one or more widgets |
 | `widget_update` | Changes a widget's title or settings, or moves it to another dashboard |
@@ -79,6 +80,10 @@ Completing a task that repeats creates the next one, due on the first date in it
 What counts as today depends on the time zone and the hour a new day starts, under **Settings** on the page. They start as Europe/London and midnight.
 
 On a touch screen, open a task to move it to another column. Dragging needs a mouse, and arrow keys work from a task's handle. A deck holds up to 1,000 open tasks.
+
+## Search
+
+Press Ctrl+K, or ⌘K on a Mac, to search the whole deck. Choose with the arrow keys and press Enter to open something, go to a page or run an action such as adding a widget. If nothing matches, Enter adds what you typed as a task. You can choose a note or a tracked item instead.
 
 ## Habits
 

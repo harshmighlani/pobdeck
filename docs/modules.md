@@ -5,7 +5,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | File | Purpose |
 | --- | --- |
 | `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`. |
+| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results` and `quickAdd`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
 `src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits` and `src/modules/tracker` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
@@ -39,6 +39,10 @@ A widget component reads its module's data with `useCommand`, which runs again w
 ## Screens
 
 A `screen` has a name, a title and a component. It is linked beside the dashboards and shown at `#/name`. The component gets whatever follows the name as `path`. `useDeck().today` is the owner's date, and changes when their day does. In a command, use `readToday`.
+
+## Search palette
+
+`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette.
 
 ## Migrations
 
