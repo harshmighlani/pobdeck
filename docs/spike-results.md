@@ -11,9 +11,11 @@ In progress. Last updated 22 December 2026.
 | Client | Sign-in | Read | Write | Renews its token | Name in the log |
 | --- | --- | --- | --- | --- | --- |
 | Test script (MCP SDK 2.4.0) | Passed | Passed | Passed | Passed | Client name and version |
-| Claude | Untested | Untested | Untested | Untested | |
+| Claude (custom connector, used from the desktop app's Code tab) | Passed | Passed | Passed | Untested | `claude-code` and version |
 | Microsoft 365 Copilot | Untested | Untested | Untested | Untested | |
 | Muse | Untested | Untested | Untested | Untested | |
+
+Claude's name in the log depends on which Claude app is used. Chat on the web and mobile has not been checked.
 
 Repeat the script test with `npm run try:mcp:live -- https://your-deck.example.com`.
 
