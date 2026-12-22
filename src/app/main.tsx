@@ -2,15 +2,9 @@ import { Boundary } from './boundary.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
-import {
-  runCommand,
-  SignedOutError,
-  type Activity,
-  type DashboardData,
-  type Settings,
-  type Theme,
-} from './api.js'
+import { runCommand, SignedOutError, type DashboardData, type Settings, type Theme } from './api.js'
 import { AppearanceToggle, applyLook, CHOICES, saveAppearance } from './appearance.js'
+import { isOwn, isQuiet, onAsked } from './changes.js'
 import { DashboardTabs } from './dashboard-tabs.js'
 import { Dashboard } from './dashboard.js'
 import { DeckContext } from './deck.js'
@@ -45,18 +39,23 @@ function App() {
   const [result, setResult] = useState<Result | null>(null)
   const [target, setTarget] = useState<string | null>(null)
   const settings = useRef<Settings | null>(null)
-  const shownActivity = useRef<string | null | undefined>(undefined)
+  /** The newest changes when the deck was last read. Null before the first time. */
+  const seen = useRef<Set<string> | null>(null)
+  /** Something typed here has been saved since. */
+  const behind = useRef(false)
   const loading = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
 
   const load = useCallback(async () => {
     try {
-      const { activity } = await runCommand<{ activity: Activity[] }>('activity_list', { limit: 1 })
-      // Every change is logged, so if the newest entry is the same then so is everything else.
-      const newest = activity[0]?.id ?? null
-      if (newest !== shownActivity.current) {
+      // Every change is logged, so if there are no new entries then nothing has changed.
+      const { ids } = await runCommand<{ ids: string[] }>('activity_newest')
+      const fresh = ids.filter((id) => !seen.current?.has(id))
+      if (fresh.some(isOwn)) behind.current = true
+      if (!seen.current || !fresh.every(isOwn) || (behind.current && isQuiet())) {
         const overview = await runCommand<Overview>('deck_overview')
-        shownActivity.current = newest
+        seen.current = new Set(ids)
+        behind.current = false
         settings.current = overview.settings
         applyLook({ appearance: overview.settings.appearance, theme: overview.theme })
         setDeck(overview)
@@ -81,6 +80,7 @@ function App() {
 
   useEffect(() => {
     void refresh()
+    const stopListening = onAsked(() => void refresh())
     const refreshIfShown = () => {
       if (!document.hidden && waiting.current === 0) void refresh()
     }
@@ -88,6 +88,7 @@ function App() {
     // An installed app is often opened from the background, so do not wait for the timer.
     document.addEventListener('visibilitychange', refreshIfShown)
     return () => {
+      stopListening()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshIfShown)
     }
@@ -121,7 +122,9 @@ function App() {
   function openResult(found: Result) {
     if (found.type === 'dashboard') window.location.hash = found.id
     else if (found.type === 'theme') setOpen('theme')
-    else if (found.type === 'widget') {
+    else if (resultTypes[found.type]?.address) {
+      window.location.hash = resultTypes[found.type]!.address!(found.id)
+    } else if (found.type === 'widget') {
       const home = deck?.dashboards.find(({ widgets }) => widgets.some(({ id }) => id === found.id))
       if (!home) return
       window.location.hash = home.id
@@ -161,8 +164,8 @@ function App() {
 
   return (
     <DeckContext value={context}>
-      <main className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <main className="deck-app" data-wide={screen?.wide}>
+        <header className="deck-app-header flex flex-wrap items-center justify-between gap-4">
           <h1 className="deck-page-title">POBdeck</h1>
           {deck && (
             <div className="flex flex-wrap items-center gap-2">

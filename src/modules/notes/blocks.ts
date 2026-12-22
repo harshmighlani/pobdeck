@@ -1,4 +1,4 @@
-import { readMarkdown, TOO_NESTED } from '../../shared/markdown-tree.js'
+import { splitBlocks } from '../../shared/markdown-tree.js'
 import { CommandError } from '../../worker/commands/errors.js'
 
 export interface Block {
@@ -24,21 +24,13 @@ function nameOf(text: string): string {
  * from the block's own words. It stays the same until those words change, wherever the block moves.
  */
 export function blocksOf(markdown: string): Block[] {
-  const nodes = TOO_NESTED.test(markdown) ? [] : readMarkdown(markdown).children
-  const starts = nodes.map((node) => node.position!.start.offset!)
-  const texts = nodes.length
-    ? starts.map((start, index) => markdown.slice(index === 0 ? 0 : start, starts[index + 1]))
-    : [markdown]
   const seen = new Map<string, number>()
-  return texts
-    .map((text) => text.trim())
-    .filter(Boolean)
-    .map((text) => {
-      const name = nameOf(text)
-      const count = (seen.get(name) ?? 0) + 1
-      seen.set(name, count)
-      return { id: count === 1 ? name : `${name}-${count}`, text }
-    })
+  return splitBlocks(markdown).map((text) => {
+    const name = nameOf(text)
+    const count = (seen.get(name) ?? 0) + 1
+    seen.set(name, count)
+    return { id: count === 1 ? name : `${name}-${count}`, text }
+  })
 }
 
 /** Makes the edits in order. Every id is one the note had before any of them. */

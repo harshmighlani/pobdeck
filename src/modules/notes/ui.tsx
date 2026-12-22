@@ -1,15 +1,17 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
+import { askToRefresh } from '../../app/changes.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
-import { Dialog } from '../../app/dialog.js'
 import { describe, formatTime } from '../../app/format.js'
-import { LoadRecord } from '../../app/record.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { MAX_TEXT } from './limits.js'
-import { hasDraft, NoteForm } from './note-form.js'
-import { addressOf, inTree, usePages, type Note, type NoteFields } from './notes.js'
-import { AddNote, NoteBody, NotesScreen, PageLink } from './screen.js'
+import { NoteBody } from './note-body.js'
+import { NoteEditor, SaveStatus } from './note-editor.js'
+import { addressOf, inTree, usePages, type Note } from './notes.js'
+import { NotesScreen } from './screen.js'
+import { isStarted, startNote, useSession } from './session.js'
+import { PageLink } from './sidebar.js'
 
 /** Longer notes are cut short in a list, with a link to the rest. */
 const isLong = (text: string) => text.length > 900 || text.split('\n').length > 16
@@ -20,12 +22,12 @@ function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
   })
   return (
     <div className="grid gap-4">
-      <AddNote draftKey={`widget:${widget.id}`} />
+      <WriteHere />
       <ErrorMessage error={error} />
       {data?.noteCount === 0 && <p className="pds-hint">No notes yet.</p>}
       <ul className="grid gap-3">
         {data?.notes.map((note) => (
-          <NoteCard key={note.id} note={note} />
+          <WidgetNote key={note.id} note={note} />
         ))}
       </ul>
       {data && data.noteCount > data.notes.length && (
@@ -37,16 +39,16 @@ function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
   )
 }
 
-function NoteCard({ note }: { note: Note }) {
+function WidgetNote({ note }: { note: Note }) {
   const { refresh } = useDeck()
-  const [editing, setEditing] = useState(() => hasDraft(note.id))
+  const [editing, setEditing] = useState(false)
   const { busy, error, run } = useAction()
   const name = (note.title || withoutMarks(note.text)).slice(0, 40)
 
   if (editing) {
     return (
       <li className="deck-panel">
-        <NoteForm draftKey={note.id} note={note} autoFocus onDone={() => setEditing(false)} />
+        <EditInPlace id={note.id} onDone={() => setEditing(false)} />
       </li>
     )
   }
@@ -93,6 +95,46 @@ function NoteCard({ note }: { note: Note }) {
         </button>
       </div>
     </li>
+  )
+}
+
+/** Writes in a note without leaving the dashboard. It saves by itself, as on the note's own page. */
+function EditInPlace({ id, onDone }: { id: string; onDone: () => void }) {
+  const { data, error } = useCommand<{ notes: Note[] }>('notes_list', { id })
+  const session = useSession(id, data?.notes[0])
+  if (!session) return isStarted(id) ? null : <ErrorMessage error={error} />
+  return (
+    <div className="grid gap-3">
+      <NoteEditor session={session} by={data?.notes[0]?.updatedBy} autoFocus compact />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="pds-button pds-button-sm pds-button-outline"
+          onClick={() => {
+            // Read what was typed a moment ago before the editor goes.
+            onDone()
+            setTimeout(askToRefresh, 500)
+          }}
+        >
+          Done
+        </button>
+        <SaveStatus session={session} />
+      </div>
+    </div>
+  )
+}
+
+function WriteHere() {
+  const [id, setId] = useState<string | null>(null)
+  if (id) return <EditInPlace id={id} onDone={() => setId(null)} />
+  return (
+    <button
+      type="button"
+      className="pds-button pds-button-outline justify-self-start"
+      onClick={() => setId(startNote())}
+    >
+      Write a note
+    </button>
   )
 }
 
@@ -180,46 +222,6 @@ function CaptureWidget() {
   )
 }
 
-function NoteDialog({ id, onClose }: { id: string; onClose: () => void }) {
-  return (
-    <LoadRecord<NoteFields> type="note" id={id} onClose={onClose}>
-      {(note) => <OpenNote note={note} onClose={onClose} />}
-    </LoadRecord>
-  )
-}
-
-function OpenNote({ note, onClose }: { note: Note; onClose: () => void }) {
-  const [editing, setEditing] = useState(() => hasDraft(note.id))
-  return (
-    <Dialog title="Note" onClose={onClose}>
-      {(close) =>
-        editing ? (
-          <NoteForm draftKey={note.id} note={note} autoFocus onDone={() => setEditing(false)} />
-        ) : (
-          <div className="grid gap-4">
-            <NoteBody note={note} />
-            <p className="pds-hint break-words">
-              {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="pds-button pds-button-outline"
-                onClick={() => setEditing(true)}
-              >
-                Edit
-              </button>
-              <a className="pds-button" href={addressOf(note.id)} onClick={close}>
-                Open in Notes
-              </a>
-            </div>
-          </div>
-        )
-      }
-    </Dialog>
-  )
-}
-
 /** Chooses a note for a widget. */
 function NotePicker({
   id,
@@ -262,8 +264,8 @@ export default {
     notes_recent: RecentWidget,
     note_capture: CaptureWidget,
   },
-  screen: { name: 'notes', title: 'Notes', component: NotesScreen },
-  results: { note: { label: 'Note', dialog: NoteDialog } },
+  screen: { name: 'notes', title: 'Notes', component: NotesScreen, wide: true },
+  results: { note: { label: 'Note', address: addressOf } },
   editors: { note: NotePicker },
   linkTargets: {
     label: 'Or a note',

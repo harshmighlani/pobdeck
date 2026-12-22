@@ -295,38 +295,373 @@
     gap: var(--pds-space-3) var(--pds-space-4);
     pointer-events: auto;
   }
+  .deck-app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-6);
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: var(--pds-space-4);
+  }
+  .deck-app[data-wide] {
+    max-width: none;
+  }
+  @media (min-width: 48rem) {
+    .deck-app {
+      padding: var(--pds-space-8);
+    }
+    .deck-app[data-wide] {
+      padding: var(--pds-space-4) var(--pds-space-6);
+      gap: var(--pds-space-4);
+    }
+  }
+  .deck-button-icon {
+    width: var(--pds-space-4);
+    height: var(--pds-space-4);
+  }
+
+  /* Notes: a list, the note, and details about it when they are wanted. */
   .deck-notes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
+    gap: var(--pds-space-4) var(--pds-space-8);
+  }
+  :is(.deck-notes-sidebar, .deck-note-details, .deck-notes-start) {
+    display: grid;
+    align-content: start;
     gap: var(--pds-space-4);
+    min-width: 0;
+  }
+  .deck-notes-section {
+    padding-inline: var(--pds-space-2);
+    font: var(--pds-type-heading);
+    color: var(--pds-muted-foreground);
+  }
+  .deck-notes-section a:hover {
+    text-decoration: underline;
+  }
+  .deck-notes-section a:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .deck-note-details .deck-notes-section {
+    padding-inline: 0;
+  }
+  .deck-sidebar-toggle {
+    display: none;
   }
   @media (min-width: 48rem) {
     .deck-notes {
-      grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+      grid-template-columns: 16rem minmax(0, 1fr);
+      border-top: 1px solid var(--pds-border);
+      padding-top: var(--pds-space-4);
+    }
+    .deck-notes:has(.deck-note-details) {
+      grid-template-columns: 16rem minmax(0, 1fr) 16rem;
+    }
+    :is(.deck-notes-sidebar, .deck-note-details) {
+      position: sticky;
+      top: var(--pds-space-4);
+      max-height: calc(100dvh - var(--pds-space-8));
+      overflow-y: auto;
+      /* Room for focus outlines, which scrolling would cut off. */
+      padding: var(--pds-space-1);
+      scrollbar-width: thin;
+      scrollbar-color: var(--pds-scrollbar) transparent;
+    }
+    .deck-notes {
+      position: relative;
+    }
+    /* Room for the button that hides the list. */
+    .deck-notes-sidebar > :first-child {
+      margin-inline-start: calc(var(--pds-control-sm) + var(--pds-space-2));
+    }
+    .deck-sidebar-toggle {
+      position: absolute;
+      top: var(--pds-space-4);
+      left: 0;
+      z-index: 2;
+      display: inline-flex;
+    }
+    .deck-notes[data-hidden] {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline-start: var(--pds-space-12);
+    }
+    .deck-notes[data-hidden]:has(.deck-note-details) {
+      grid-template-columns: minmax(0, 1fr) 16rem;
+    }
+    .deck-notes[data-hidden] > .deck-notes-sidebar {
+      display: none;
+    }
+    .deck-back {
+      display: none;
     }
   }
-  /* On a phone, an open note comes before the list. */
-  @media (max-width: 47.99rem) {
-    .deck-notes[data-open] > nav {
-      order: 1;
+  /* There is no room for both beside the list, so details go under the note. */
+  @media (min-width: 48rem) and (max-width: 74.99rem) {
+    .deck-notes:not([data-hidden]):has(.deck-note-details) {
+      grid-template-columns: 16rem minmax(0, 1fr);
     }
+    .deck-notes:not([data-hidden]) > .deck-note-details {
+      position: static;
+      grid-column: 2;
+      max-height: none;
+    }
+    .deck-notes:not([data-hidden]) > .deck-notes-sidebar {
+      grid-row: 1 / span 2;
+    }
+  }
+  /* One thing at a time on a phone: the list, or a note with nothing above it. */
+  @media (max-width: 47.99rem) {
+    .deck-notes[data-open] > .deck-notes-sidebar,
+    .deck-app:has(.deck-notes[data-open]) > :is(.deck-app-header, .deck-app-tabs) {
+      /* Stronger than the layout classes that they also have. */
+      display: none !important;
+    }
+  }
+  .deck-note {
+    display: grid;
+    align-content: start;
+    gap: var(--pds-space-4);
+    width: 100%;
+    /* About 70 characters, which is comfortable to read. */
+    max-width: 44rem;
+    min-width: 0;
+    margin-inline: auto;
+    padding-bottom: 30dvh;
+  }
+  .deck-note-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pds-space-1);
+    min-height: var(--pds-control-sm);
+  }
+  .deck-note-place {
+    flex: 1;
+    min-width: 0;
+  }
+  .deck-save-status {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-2);
+    padding-inline: var(--pds-space-2);
+  }
+  .deck-save-status [data-trouble] {
+    color: var(--pds-warning);
+  }
+  .deck-note-editor {
+    display: grid;
+    gap: var(--pds-space-3);
+    min-width: 0;
+  }
+  .deck-note-editor:not([data-compact]) .deck-prose {
+    font: var(--deck-type-writing);
+    gap: var(--pds-space-4);
+  }
+  .deck-note-editor:not([data-compact]) .deck-prose :is(h3, h4) {
+    margin-top: var(--pds-space-3);
+    font: var(--deck-type-writing-heading-3);
+  }
+  .deck-note-editor:not([data-compact]) .deck-prose :is([data-level='2'], h3:not([data-level])) {
+    font: var(--deck-type-writing-heading-2);
+  }
+  .deck-note-editor:not([data-compact]) .deck-prose [data-level='1'] {
+    font: var(--deck-type-writing-heading-1);
+  }
+  .deck-note-editor .deck-prose > :is(h3, h4):first-child {
+    margin-top: 0;
+  }
+  .deck-note-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pds-space-2);
+    font: var(--pds-type-section);
+  }
+  .deck-note-heading > :not(textarea) {
+    flex: none;
+    margin-top: 0.2em;
+  }
+  .deck-note-editor:not([data-compact]) > .deck-note-heading {
+    font: var(--pds-type-page);
+    letter-spacing: var(--pds-tracking-page);
+  }
+  .deck-note-editor:not([data-compact]) > .deck-note-heading > .deck-icon {
+    width: 0.8em;
+    height: 0.8em;
+  }
+  .deck-note-title-input {
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    resize: none;
+    font: inherit;
+    letter-spacing: inherit;
+    background: transparent;
+    color: inherit;
+    outline: none;
+  }
+  .deck-note-title-input::placeholder {
+    color: var(--pds-muted-foreground);
+  }
+  .deck-clash {
+    display: grid;
+    gap: var(--pds-space-3);
+    padding: var(--pds-space-4);
+    background: var(--pds-warning-subtle);
+    border: 1px solid var(--pds-warning);
+    border-radius: var(--pds-radius-card);
+  }
+  .deck-clash-sides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--pds-space-3);
+  }
+  .deck-diff {
+    display: block;
+    padding-inline-start: var(--pds-space-3);
+    border-inline-start: 3px solid var(--pds-success);
+    text-decoration: none;
+  }
+  del.deck-diff {
+    border-color: var(--pds-danger);
+    color: var(--pds-muted-foreground);
+    text-decoration: line-through;
+  }
+  .deck-note-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--pds-space-4);
+  }
+  .deck-note-card {
+    display: grid;
+    align-content: start;
+    gap: var(--pds-space-2);
+    height: 100%;
+    overflow-wrap: anywhere;
+  }
+  .deck-note-card:hover {
+    border-color: var(--pds-input-border);
+  }
+  .deck-note-card:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .deck-note-card-title {
+    display: flex;
+    gap: var(--pds-space-2);
+    font: var(--pds-type-card);
+  }
+  .deck-note-card-title > :first-child:not(:last-child) {
+    flex: none;
+    margin-top: 0.2em;
+  }
+  .deck-note-card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--pds-muted-foreground);
+    white-space: pre-line;
   }
   .deck-tree {
     display: grid;
-    gap: var(--pds-space-1);
   }
-  .deck-tree [data-depth='1'] {
+  .deck-tree > li {
+    display: flex;
+    align-items: center;
+  }
+  .deck-tree .deck-page-link {
+    flex: 1;
+    min-width: 0;
+    padding-inline-start: var(--pds-space-1);
+  }
+  @media (hover: hover) {
+    .deck-tree :is(.deck-page-link, .deck-fold) {
+      height: auto;
+      min-height: var(--pds-control-sm);
+    }
+  }
+  [data-depth='1'] {
     margin-inline-start: var(--pds-space-4);
   }
-  .deck-tree [data-depth='2'] {
+  [data-depth='2'] {
     margin-inline-start: calc(var(--pds-space-4) * 2);
   }
-  .deck-tree [data-depth='3'] {
+  [data-depth='3'] {
     margin-inline-start: calc(var(--pds-space-4) * 3);
   }
-  .deck-tree [data-depth='4'] {
+  [data-depth='4'] {
     margin-inline-start: calc(var(--pds-space-4) * 4);
+  }
+  [data-depth='5'] {
+    margin-inline-start: calc(var(--pds-space-4) * 5);
+  }
+  [data-depth='6'] {
+    margin-inline-start: calc(var(--pds-space-4) * 6);
+  }
+  .deck-fold {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--pds-space-6);
+    height: var(--pds-control-md);
+    border-radius: var(--pds-radius-sm);
+    color: var(--pds-muted-foreground);
+  }
+  button.deck-fold {
+    cursor: pointer;
+  }
+  button.deck-fold:hover {
+    background: var(--pds-hover);
+  }
+  .deck-fold > svg {
+    width: var(--pds-space-4);
+    height: var(--pds-space-4);
+    transition: transform var(--pds-motion-fast);
+  }
+  .deck-fold[aria-expanded='true'] > svg {
+    transform: rotate(90deg);
+  }
+  :is(.deck-fold, .deck-menu-item):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: -2px;
+  }
+  .deck-menu {
+    position: fixed;
+    inset: auto;
+    min-width: 12rem;
+    max-width: calc(100vw - var(--pds-space-4));
+    max-height: min(24rem, calc(100dvh - var(--pds-space-4)));
+    margin: 0;
+    padding: var(--pds-space-1);
+    overflow-y: auto;
+    background: var(--pds-surface-raised);
+    color: var(--pds-foreground);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-tile);
+    box-shadow: var(--pds-shadow-floating);
+  }
+  .deck-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pds-space-4);
+    width: 100%;
+    min-height: var(--pds-control-md);
+    padding-inline: var(--pds-space-3);
+    border-radius: var(--pds-radius-sm);
+    font: var(--pds-type-label);
+    text-align: start;
+    cursor: pointer;
+  }
+  .deck-menu-item:is(:hover, [aria-checked='true']) {
+    background: var(--pds-selected);
+  }
+  .deck-menu-item[data-destructive] {
+    color: var(--pds-danger);
   }
   .deck-page-link {
     display: flex;
@@ -552,6 +887,55 @@
   .deck-editor:focus-within {
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
+  }
+  .deck-rich-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-2);
+  }
+  .deck-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pds-space-1);
+  }
+  /* The whole page is the note, so the cursor is enough to show where typing goes. */
+  .deck-editor[data-seamless] {
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+  .deck-editor[data-seamless] .ProseMirror {
+    min-height: 40dvh;
+    padding: 0;
+  }
+  .deck-rich-text:has([data-seamless]) > .deck-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: var(--pds-space-1);
+    background: var(--pds-background);
+  }
+  /* On a phone the buttons sit on top of the keyboard, and only while there is one. */
+  @media (max-width: 47.99rem) {
+    .deck-rich-text:has([data-seamless]) > .deck-toolbar {
+      display: none;
+      position: fixed;
+      inset: auto 0 var(--deck-keyboard, 0);
+      z-index: 5;
+      flex-wrap: nowrap;
+      padding: var(--pds-space-1) var(--pds-space-2);
+      overflow-x: auto;
+      background: var(--pds-surface-raised);
+      border-top: 1px solid var(--pds-border);
+    }
+    .deck-rich-text:has([data-seamless]):focus-within > .deck-toolbar {
+      display: flex;
+    }
+    .deck-toolbar > .pds-button {
+      flex: none;
+      min-width: var(--pds-control-lg);
+      min-height: var(--pds-control-lg);
+    }
   }
   .deck-editor .ProseMirror {
     position: relative;

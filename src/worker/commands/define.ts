@@ -40,6 +40,8 @@ export interface PreparedWrite<Result> {
   /** Shown in the activity log. */
   summary: string
   undoes?: string
+  /** True if the page saved this while the owner types, so it can join the entry before it. */
+  sitting?: boolean | undefined
   result: Result
 }
 

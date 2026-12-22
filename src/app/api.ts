@@ -104,26 +104,48 @@ export interface TrashItem {
   deletedBy: Actor
 }
 
-export class SignedOutError extends Error {
+/** Why a command did not work. The other codes come from the deck, such as `conflict`. */
+export class CommandFailure extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+export class SignedOutError extends CommandFailure {
   constructor() {
-    super('Your sign-in has run out. Sign in again to carry on.')
+    super('signed_out', 'Your sign-in has run out. Sign in again to carry on.')
   }
 }
 
-export async function runCommand<Result>(name: string, input: object = {}): Promise<Result> {
+/** Browsers send up to 64 KB for a page that is closing, over all its requests. */
+const MAX_LEAVING = 60_000
+
+/** `leaving` lets it finish even if the page closes, unless it is too long. */
+export async function runCommand<Result>(
+  name: string,
+  input: object = {},
+  { leaving = false } = {},
+): Promise<Result> {
+  const body = JSON.stringify(input)
   const response = await fetch(`/api/commands/${name}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    body,
+    keepalive: leaving && new Blob([body]).size < MAX_LEAVING,
     // Access can answer with a redirect to its sign-in page, which a script cannot follow.
     redirect: 'manual',
   }).catch(() => {
-    throw new Error('The deck could not be reached. Check your connection.')
+    throw new CommandFailure('offline', 'The deck could not be reached. Check your connection.')
   })
   if (response.status === 401 || response.type === 'opaqueredirect') throw new SignedOutError()
-  const body = await response.json().catch(() => null)
-  if (!response.ok || body === null) {
-    throw new Error(body?.error?.message ?? 'The deck did not respond. Try again.')
+  const answer = await response.json().catch(() => null)
+  if (!response.ok || answer === null) {
+    throw new CommandFailure(
+      answer?.error?.code ?? 'other',
+      answer?.error?.message ?? 'The deck did not respond. Try again.',
+    )
   }
-  return body as Result
+  return answer as Result
 }

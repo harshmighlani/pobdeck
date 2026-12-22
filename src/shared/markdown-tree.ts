@@ -29,3 +29,13 @@ export const readMarkdown = (text: string, inline = false): Root =>
     ],
     mdastExtensions: [gfmFromMarkdown()],
   })
+
+/** The text of each paragraph, heading, list and so on. */
+export function splitBlocks(markdown: string): string[] {
+  const nodes = TOO_NESTED.test(markdown) ? [] : readMarkdown(markdown).children
+  const starts = nodes.map((node) => node.position!.start.offset!)
+  const texts = nodes.length
+    ? starts.map((start, index) => markdown.slice(index === 0 ? 0 : start, starts[index + 1]))
+    : [markdown]
+  return texts.map((text) => text.trim()).filter(Boolean)
+}

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { defineRead, defineWrite } from './define.js'
+import { definePageOnly, defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
 import { actorSchema, findRecords, type Snapshot } from './store.js'
 import { shorten } from './text.js'
@@ -44,10 +44,15 @@ interface ChangeRow {
   is_latest: number
 }
 
-async function changesOf(db: D1Database, activityIds: string[]): Promise<ChangeRow[]> {
+/** `before` can be long, and lists have no use for it. */
+async function changesOf(
+  db: D1Database,
+  activityIds: string[],
+  before: 'c.before' | 'NULL' = 'c.before',
+): Promise<ChangeRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.*, NOT EXISTS (
+      `SELECT c.activity_id, c.record_type, c.record_id, c.version, ${before} AS before, c.after, NOT EXISTS (
          SELECT 1 FROM changes AS later
          WHERE later.record_type = c.record_type AND later.record_id = c.record_id
            AND later.version > c.version
@@ -126,10 +131,26 @@ export const activityList = defineRead({
       await changesOf(
         db,
         rows.map((row) => row.id),
+        'NULL',
       ),
       (change) => change.activity_id,
     )
     return { activity: rows.map((row) => describe(row, changes.get(row.id) ?? [])) }
+  },
+})
+
+/** Asked every few seconds by an open page, so it reads as little as it can. */
+export const activityNewest = definePageOnly({
+  name: 'activity_newest',
+  title: 'See whether anything has changed',
+  description: 'The ids of the newest activity entries, newest first.',
+  input: z.object({}),
+  output: z.object({ ids: z.array(z.string()) }),
+  async run(_input, { db }) {
+    const { results } = await db
+      .prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10')
+      .all<{ id: string }>()
+    return { ids: results.map(({ id }) => id) }
   },
 })
 

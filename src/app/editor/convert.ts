@@ -9,7 +9,7 @@ import type {
 } from 'mdast'
 import { gfmToMarkdown } from 'mdast-util-gfm'
 import { defaultHandlers, toMarkdown, type Handle } from 'mdast-util-to-markdown'
-import { readMarkdown } from '../../shared/markdown-tree.js'
+import { readMarkdown, splitBlocks } from '../../shared/markdown-tree.js'
 
 /** A document as the editor holds it: ProseMirror's JSON. */
 export interface EditorNode {
@@ -344,4 +344,21 @@ export function toMarkdownText(document: EditorNode): string {
     extensions: [gfmToMarkdown({ tablePipeAlign: false })],
     handlers: { link },
   }).trimEnd()
+}
+
+/**
+ * Writes the editor's Markdown over the text it came from, leaving every block that was not
+ * changed exactly as it was. Otherwise typing one word would change how the whole note is laid
+ * out, which history would show and which could clash with someone else's change.
+ */
+export function keepLayout(original: string): (markdown: string) => string {
+  let known: Map<string, string> | undefined
+  return (markdown) => {
+    known ??= new Map(
+      splitBlocks(original).map((block) => [toMarkdownText(toEditor(block)), block] as const),
+    )
+    return splitBlocks(markdown)
+      .map((block) => known!.get(block) ?? block)
+      .join('\n\n')
+  }
 }

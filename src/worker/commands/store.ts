@@ -299,28 +299,51 @@ export class Draft {
   async commit(
     db: D1Database,
     files: R2Bucket | null,
-    activity: { command: string; summary: string; undoes?: string | undefined },
+    activity: {
+      command: string
+      summary: string
+      undoes?: string | undefined
+      /** True if this was saved while someone types. See `findSitting`. */
+      sitting?: boolean | undefined
+    },
   ): Promise<string> {
     if (this.#changes.length === 0) throw new Error(`${activity.command} changed nothing`)
     const activityId = crypto.randomUUID()
+    const actor = JSON.stringify(this.actor)
+    const joined =
+      activity.sitting && this.#changes.length === 1
+        ? await findSitting(db, this.#changes[0]!, actor, this.now)
+        : null
     const statements = [
       db
         .prepare(
-          `INSERT INTO activity (id, command, summary, actor, created_at, undoes)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+          `INSERT INTO activity (id, command, summary, actor, created_at, undoes, started_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
         )
         .bind(
           activityId,
-          activity.command,
-          activity.summary,
-          JSON.stringify(this.actor),
+          joined?.command ?? activity.command,
+          joined?.summary ?? activity.summary,
+          actor,
           this.now,
           activity.undoes ?? null,
+          joined?.started_at ?? (activity.sitting ? this.now : null),
         ),
       ...this.#changes.flatMap((change) => [
-        writeHistory(db, activityId, change),
+        writeHistory(
+          db,
+          activityId,
+          change,
+          joined ? joined.before : change.before && snapshot(change.before),
+        ),
         writeRecord(db, change),
       ]),
+      ...(joined
+        ? [
+            db.prepare('DELETE FROM changes WHERE activity_id = ?1').bind(joined.id),
+            db.prepare('DELETE FROM activity WHERE id = ?1').bind(joined.id),
+          ]
+        : []),
     ]
     try {
       // Files go first, so that a record never points at a file that is not there.
@@ -337,6 +360,10 @@ export class Draft {
       }
       // Another write reached this version first, so its history row already exists.
       if (/UNIQUE constraint failed: changes\./.test(String(error))) throw changedSinceRead()
+      // The entry being undone has just been replaced by a later save in the same sitting.
+      if (activity.undoes && /FOREIGN KEY constraint failed/.test(String(error))) {
+        throw changedSinceRead()
+      }
       if (/NOT NULL constraint failed: changes\.after/.test(String(error))) {
         throw new CommandError('not_found', 'This was permanently deleted, so nothing was saved.')
       }
@@ -383,10 +410,46 @@ function changedSinceRead(version?: number): CommandError {
 const snapshot = ({ data, deletedAt }: StoredRecord): string =>
   JSON.stringify({ data, deletedAt } satisfies Snapshot)
 
+const SITTING_GAP_MS = 10 * 60_000
+const SITTING_MAX_MS = 60 * 60_000
+
+interface Sitting {
+  id: string
+  command: string
+  summary: string
+  started_at: string
+  before: string | null
+}
+
+/**
+ * The entry that a save made while typing should replace: the last change to the same record, if it
+ * was also made while typing, by the same person, a short time ago. The new entry keeps the older
+ * one's `before`, so undoing it takes back the whole sitting.
+ */
+async function findSitting(
+  db: D1Database,
+  { type, before }: Change,
+  actor: string,
+  now: string,
+): Promise<Sitting | null> {
+  if (!before) return null
+  const ago = (ms: number) => new Date(Date.parse(now) - ms).toISOString()
+  return db
+    .prepare(
+      `SELECT a.id, a.command, a.summary, a.started_at, c.before
+       FROM changes AS c JOIN activity AS a ON a.id = c.activity_id
+       WHERE c.record_type = ?1 AND c.record_id = ?2 AND c.version = ?3
+         AND a.actor = ?4 AND a.created_at > ?5 AND a.started_at > ?6`,
+    )
+    .bind(type.name, before.id, before.version, actor, ago(SITTING_GAP_MS), ago(SITTING_MAX_MS))
+    .first<Sitting>()
+}
+
 function writeHistory(
   db: D1Database,
   activityId: string,
   { type, before, after }: Change,
+  earlier: string | null,
 ): D1PreparedStatement {
   // A missing state fails, and so cancels the write, if the record was just deleted for good.
   const state = before
@@ -397,14 +460,7 @@ function writeHistory(
       `INSERT INTO changes (record_type, record_id, version, activity_id, before, after)
        VALUES (?1, ?2, ?3, ?4, ?5, ${state})`,
     )
-    .bind(
-      type.name,
-      after.id,
-      after.version,
-      activityId,
-      before && snapshot(before),
-      snapshot(after),
-    )
+    .bind(type.name, after.id, after.version, activityId, earlier, snapshot(after))
 }
 
 function writeRecord(db: D1Database, { type, before, after }: Change): D1PreparedStatement {

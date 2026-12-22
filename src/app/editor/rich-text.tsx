@@ -10,28 +10,70 @@ import {
   Strikethrough,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type RefObject } from 'react'
+import { merge } from '../../shared/merge.js'
 import { linkTargets } from '../modules.js'
-import { toEditor, toMarkdownText, type EditorNode } from './convert.js'
+import { keepLayout, toEditor, toMarkdownText, type EditorNode } from './convert.js'
 import { extensions } from './schema.js'
 import { slashMenu, type SlashItem, type SlashListener, type SlashMenu } from './slash.js'
 
 export interface RichTextProps {
   label: string
-  /** Markdown to start with. Later changes to it are ignored. */
+  /** Markdown to start with. Later changes to it are ignored, unless `outside` changes too. */
   value: string
-  onChange: (value: string) => void
+  /** Goes up when `value` was changed by something other than typing here. */
+  outside?: number
+  /** Returns false if it is based on an older `outside`, and so cannot be used as it is. */
+  onChange: (value: string, outside: number) => void | false
   maxLength: number
   autoFocus?: boolean
+  /** Without a box around it, for text that has the page to itself. */
+  seamless?: boolean
+  /** Filled in with ways to move around the text. */
+  handle?: RefObject<RichTextHandle | null>
+}
+export interface RichTextHandle {
+  focus: () => void
+  /** Shows a heading, counting from the top. */
+  goToHeading: (index: number) => void
+}
+
+/** Turning a long note into Markdown takes a moment, so it waits for a gap in the typing. */
+const READ_MS = 200
+
+/** Puts new text in, touching only the part that differs so that the cursor stays where it is. */
+function replaceText(editor: Editor, markdown: string) {
+  const { state, view } = editor
+  const next = state.schema.nodeFromJSON(toEditor(markdown))
+  const start = state.doc.content.findDiffStart(next.content)
+  const ends = state.doc.content.findDiffEnd(next.content)
+  if (start === null || !ends) return
+  // Repeated words can make the two ends overlap the start.
+  const overlap = Math.max(0, start - Math.min(ends.a, ends.b))
+  const change = state.tr.replace(start, ends.a + overlap, next.slice(start, ends.b + overlap))
+  view.dispatch(change.setMeta('addToHistory', false).setMeta('outside', true))
 }
 
 /** Edits Markdown as formatted text. Loaded only when someone starts to write. */
-export default function RichText({ label, value, onChange, maxLength, autoFocus }: RichTextProps) {
-  const [start] = useState(() => {
-    const content = toEditor(value)
-    // Opening a note and leaving it alone must not count as a change, however it was laid out.
-    return { content, value, saved: toMarkdownText(content) }
-  })
+export default function RichText({
+  label,
+  value,
+  outside = 0,
+  onChange,
+  maxLength,
+  autoFocus,
+  seamless = false,
+  handle,
+}: RichTextProps) {
+  const [start] = useState(() => toEditor(value))
+  /** The text that the editor was last given, to compare what it holds with. */
+  const given = useRef<{ value: string; saved: string; write: (markdown: string) => string }>(null)
+  // Opening a note and leaving it alone must not count as a change, however it was laid out.
+  given.current ??= { value, saved: toMarkdownText(start), write: keepLayout(value) }
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Something was typed that has not been passed on. */
+  const pending = useRef(false)
+  const shown = useRef(outside)
   const [length, setLength] = useState(value.length)
   const [menu, setMenu] = useState<SlashMenu | null>(null)
   const [linking, setLinking] = useState(false)
@@ -47,7 +89,7 @@ export default function RichText({ label, value, onChange, maxLength, autoFocus 
 
   const editor = useEditor({
     extensions: [...extensions, slashMenu(() => listener.current)],
-    content: start.content,
+    content: start,
     // The deck's content policy blocks added styles, so they are in dashboard.css.
     injectCSS: false,
     autofocus: autoFocus ? 'end' : false,
@@ -72,18 +114,93 @@ export default function RichText({ label, value, onChange, maxLength, autoFocus 
         return Slice.maxOpen(view.state.schema.nodeFromJSON(node).content)
       },
     },
-    onUpdate: ({ editor }) => {
-      const markdown = toMarkdownText(editor.getJSON() as EditorNode)
-      const next = markdown === start.saved ? start.value : markdown
-      setLength(next.length)
-      change.current(next)
+    onUpdate: ({ transaction }) => {
+      if (transaction.getMeta('outside')) return
+      pending.current = true
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => read.current(), READ_MS)
     },
+    onBlur: () => read.current(),
   })
 
+  /** Passes on what has been typed, if anything has since the last time. */
+  const read = useRef(() => {})
+  const current = () => {
+    const { value, saved, write } = given.current!
+    const markdown = toMarkdownText(editor.getJSON() as EditorNode)
+    return markdown === saved ? value : write(markdown)
+  }
+  useEffect(() => {
+    read.current = () => {
+      clearTimeout(timer.current)
+      if (!pending.current) return
+      const next = current()
+      setLength(next.length)
+      // If it is refused, newer text is about to arrive below, and what was typed joins it there.
+      if (change.current(next, shown.current) !== false) pending.current = false
+    }
+  })
+  useEffect(() => {
+    // Before the page itself hears of it, as that is when it saves.
+    const leave = () => read.current()
+    window.addEventListener('visibilitychange', leave, true)
+    return () => {
+      window.removeEventListener('visibilitychange', leave, true)
+      leave()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (shown.current === outside) return
+    shown.current = outside
+    // Words typed in the last moment have not been passed on, so they are not in the new text.
+    const text = pending.current ? merge(given.current!.value, current(), value).text : value
+    replaceText(editor, text)
+    given.current = {
+      value,
+      saved: toMarkdownText(editor.getJSON() as EditorNode),
+      write: keepLayout(value),
+    }
+    setLength(text.length)
+    if (pending.current) read.current()
+  }, [editor, outside, value])
+
+  // How much of the window a phone's keyboard covers, for the buttons to sit on top of it.
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!seamless || !view) return
+    const measure = () => {
+      const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop)
+      document.documentElement.style.setProperty('--deck-keyboard', `${covered}px`)
+    }
+    measure()
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => {
+      view.removeEventListener('resize', measure)
+      view.removeEventListener('scroll', measure)
+      document.documentElement.style.removeProperty('--deck-keyboard')
+    }
+  }, [seamless])
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      focus: () => editor.commands.focus('start'),
+      goToHeading: (index) => {
+        const heading = editor.view.dom.querySelectorAll('[data-level]')[index]
+        if (!heading) return
+        editor.commands.focus(editor.view.posAtDOM(heading, 0), { scrollIntoView: false })
+        heading.scrollIntoView({ block: 'center' })
+      },
+    }),
+    [editor],
+  )
+
   return (
-    <div className="grid gap-2">
+    <div className="deck-rich-text">
       <Toolbar editor={editor} linking={linking} setLinking={setLinking} />
-      <div className="deck-editor">
+      <div className="deck-editor" data-seamless={seamless || undefined}>
         <EditorContent editor={editor} />
       </div>
       {menu && menu.items.length > 0 && (
@@ -175,7 +292,7 @@ function Toolbar({
 
   return (
     <>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Formatting">
+      <div className="deck-toolbar" role="group" aria-label="Formatting">
         {BUTTONS.map(({ label, icon: Icon, run }, index) => (
           <button
             key={label}

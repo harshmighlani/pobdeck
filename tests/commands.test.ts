@@ -29,10 +29,10 @@ describe('commands over the web API', () => {
 
   it.each([
     ['blank text', { text: '   ' }, 400],
-    ['long text', { text: 'x'.repeat(20_001) }, 400],
+    ['long text', { text: 'x'.repeat(100_001) }, 400],
     ['missing text', {}, 400],
     ['broken JSON', '{', 400],
-    ['a huge body', { text: 'x'.repeat(100_000) }, 413],
+    ['a huge body', { text: 'x'.repeat(500_000) }, 413],
   ])('refuses %s', async (_name, input, status) => {
     expect((await command('notes_add', input)).status).toBe(status)
     expect(await countSaved()).toBe(0)

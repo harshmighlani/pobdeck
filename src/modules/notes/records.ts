@@ -33,7 +33,10 @@ export const NOTE: RecordType<NoteData> = {
   notSearched: ['$.parent', '$.cover', '$.icon'],
 }
 
-export const noteSchema = noteData.extend(recordFields)
+export const noteSchema = noteData.extend({
+  ...recordFields,
+  cut: z.literal(true).optional().describe('Present if only the start of the text is here.'),
+})
 export type Note = z.infer<typeof noteSchema>
 export const toNote = ({ data, ...record }: StoredRecord<NoteData>) =>
   noteSchema.parse({ ...record, ...data })

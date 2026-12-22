@@ -24,7 +24,7 @@ export function DashboardTabs({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="deck-app-tabs flex flex-wrap items-center gap-2">
         <nav aria-label="Pages">
           <ul className="flex flex-wrap gap-1">
             {dashboards.map(({ id, name }) => (

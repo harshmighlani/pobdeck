@@ -1,10 +1,14 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { TOO_NESTED } from '../shared/markdown-tree.js'
 import type { RichTextProps } from './editor/rich-text.js'
 import { MarkdownInput } from './markdown-input.js'
 
-const PlainInput = ({ value, ...props }: RichTextProps) => (
-  <MarkdownInput {...props} value={value} rows={8} />
+const PlainInput = ({ outside = 0, onChange, seamless, handle: _, ...props }: RichTextProps) => (
+  <MarkdownInput
+    {...props}
+    onChange={(value) => void onChange(value, outside)}
+    rows={seamless ? 20 : 8}
+  />
 )
 
 // If it cannot be downloaded, such as just after an update, notes can still be written.
@@ -16,10 +20,15 @@ const RichText = lazy(() =>
 )
 
 /** A box for writing formatted text, saved as Markdown. */
-export function RichTextInput(props: RichTextProps) {
+export function RichTextInput({
+  whileLoading = <p className="pds-hint">Opening the editor…</p>,
+  ...props
+}: RichTextProps & {
+  whileLoading?: ReactNode
+}) {
   if (TOO_NESTED.test(props.value)) return <PlainInput {...props} />
   return (
-    <Suspense fallback={<p className="pds-hint">Opening the editor…</p>}>
+    <Suspense fallback={whileLoading}>
       <RichText {...props} />
     </Suspense>
   )

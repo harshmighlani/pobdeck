@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ComponentType } from 'react'
-import { runCommand, type Widget } from './api.js'
+import { CommandFailure, runCommand, type Widget } from './api.js'
 
 interface DeckState {
   /** Changes whenever anything in the deck does. */
@@ -21,7 +21,7 @@ export const useDeck = () => useContext(DeckContext)
 export function useCommand<Result>(name: string, input: object = {}) {
   const { revision, today } = useDeck()
   const [data, setData] = useState<Result | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Error | null>(null)
   const body = JSON.stringify(input)
 
   useEffect(() => {
@@ -33,14 +33,18 @@ export function useCommand<Result>(name: string, input: object = {}) {
         setError(null)
       },
       (failure: Error) => {
-        if (current) setError(failure.message)
+        if (current) setError(failure)
       },
     )
     return () => {
       current = false
     }
   }, [name, body, revision, today])
-  return { data, error }
+  return {
+    data,
+    error: error && error.message,
+    code: error instanceof CommandFailure ? error.code : null,
+  }
 }
 
 export interface ModuleScreen {
@@ -48,6 +52,8 @@ export interface ModuleScreen {
   title: string
   /** `path` is what follows the name in the address, such as `board` in `#/tasks/board`. */
   component: ComponentType<{ path: string }>
+  /** True if it uses the whole width of the window. */
+  wide?: boolean
 }
 
 /** What a module's `ui.tsx` exports: a component for each of its widget types. */
@@ -84,7 +90,9 @@ export type SettingEditor = ComponentType<{
 export interface ResultType {
   label: string
   /** Shows one record. Open while it is on the page. */
-  dialog: ComponentType<{ id: string; onClose: () => void }>
+  dialog?: ComponentType<{ id: string; onClose: () => void }>
+  /** In place of a dialog: the address of the record's own page. */
+  address?: (id: string) => string
 }
 
 export interface QuickAdd {

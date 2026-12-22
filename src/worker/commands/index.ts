@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { modules } from '../registry.js'
-import { activityGet, activityList, undo } from './activity.js'
+import { activityGet, activityList, activityNewest, undo } from './activity.js'
 import { connectionCheck } from './connection.js'
 import { dashboardEdit } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
@@ -74,6 +74,7 @@ export const commands: readonly Command[] = [
   ...modules.flatMap((module) => module.commands ?? []),
   activityList,
   activityGet,
+  activityNewest,
   undo,
   trashList,
   trashRestore,
@@ -109,8 +110,17 @@ export async function executeCommand(
 
   const { dryRun, ...change } = input
   const draft = new Draft(actor, now)
-  const { result, summary, undoes } = await command.prepare(change, { db, files, now }, draft)
+  const { result, summary, undoes, sitting } = await command.prepare(
+    change,
+    { db, files, now },
+    draft,
+  )
   if (dryRun) return { ...result, dryRun: true }
-  const activityId = await draft.commit(db, files, { command: command.name, summary, undoes })
+  const activityId = await draft.commit(db, files, {
+    command: command.name,
+    summary,
+    undoes,
+    sitting: sitting && actor.via === 'ui',
+  })
   return { ...result, activityId }
 }

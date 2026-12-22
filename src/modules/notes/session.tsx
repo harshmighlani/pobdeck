@@ -1,0 +1,170 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { CommandFailure, runCommand } from '../../app/api.js'
+import { askToRefresh, savedQuietly } from '../../app/changes.js'
+import {
+  NoteSession,
+  type Content,
+  type Draft,
+  type FailureCode,
+  type SessionTools,
+} from './saving.js'
+import type { Note } from './notes.js'
+
+/** Notes that are open or have words still to be saved. */
+const sessions = new Map<string, NoteSession>()
+const listeners = new Set<() => void>()
+let unsaved: string[] = []
+
+function noticeUnsaved() {
+  const next = [...sessions.values()].filter(({ isDirty }) => isDirty).map(({ id }) => id)
+  if (next.join() === unsaved.join()) return
+  unsaved = next
+  listeners.forEach((listener) => listener())
+}
+
+// Drafts are kept by tab, because the same note can be open in two. A tab holds a lock for as long
+// as it lives, so that another can tell when what it left behind is free to pick up.
+const PREFIX = 'pobdeck:draft:'
+const tab = crypto.randomUUID()
+const lockOf = (name: string) => `pobdeck-tab-${name}`
+void navigator.locks?.request(lockOf(tab), () => new Promise(() => {}))
+const keyOf = (id: string) => `${PREFIX}${tab}:${id}`
+
+/** Ids of notes whose words could not be kept in the browser, so closing the page would lose them. */
+const atRisk = new Set<string>()
+
+const CODES: Record<string, FailureCode> = {
+  offline: 'offline',
+  signed_out: 'signed_out',
+  conflict: 'conflict',
+  not_found: 'not_found',
+  invalid_input: 'invalid_input',
+}
+const tools: SessionTools = {
+  run: runCommand,
+  codeOf: (error) => (error instanceof CommandFailure ? (CODES[error.code] ?? 'other') : 'other'),
+  keep(id, draft) {
+    try {
+      localStorage.setItem(keyOf(id), JSON.stringify(draft))
+      atRisk.delete(id)
+    } catch (error) {
+      console.error('Unsaved words could not be kept in the browser', error)
+      atRisk.add(id)
+    }
+    noticeUnsaved()
+  },
+  forget(id) {
+    localStorage.removeItem(keyOf(id))
+    atRisk.delete(id)
+    queueMicrotask(noticeUnsaved)
+  },
+  onSaved(activityId, added) {
+    if (added) askToRefresh()
+    else savedQuietly(activityId)
+  },
+}
+
+/** Picks up what closed tabs left unsaved, and saves it. */
+async function adopt() {
+  if (!navigator.locks) return
+  await navigator.locks.request('pobdeck-adopt', async () => {
+    const { held = [] } = await navigator.locks.query()
+    const alive = new Set(held.map(({ name }) => name))
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith(PREFIX))) {
+      const [owner = '', id = ''] = key.slice(PREFIX.length).split(':')
+      // One note cannot take two sets of changes at once, so the second waits for the next look.
+      if (owner === tab || alive.has(lockOf(owner)) || sessions.has(id)) continue
+      const kept = localStorage.getItem(key)
+      if (kept === null) continue
+      try {
+        const session = new NoteSession(id, JSON.parse(kept) as Draft, tools)
+        sessions.set(id, session)
+        localStorage.setItem(keyOf(id), kept)
+        localStorage.removeItem(key)
+        void session.save().then(() => release(session))
+      } catch (error) {
+        console.error('Kept words could not be read', error)
+      }
+    }
+  })
+  noticeUnsaved()
+}
+void adopt()
+
+const saveAll = (options?: { leaving: boolean }) => {
+  for (const session of sessions.values()) if (session.isDirty) void session.save(options)
+}
+window.addEventListener('online', () => saveAll())
+// The last moment that every browser promises, on a phone too.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveAll({ leaving: true })
+})
+window.addEventListener('beforeunload', (event) => {
+  if (atRisk.size > 0) event.preventDefault()
+})
+
+function release(session: NoteSession) {
+  if (!session.isDirty && !session.isWatched) sessions.delete(session.id)
+}
+
+/** Starts a note that the deck does not have yet. It is added once something is written. */
+export function startNote(
+  start: object = {},
+  id: string = crypto.randomUUID(),
+  content?: Partial<Content>,
+): string {
+  const session = new NoteSession(id, { saved: null, start }, tools)
+  sessions.set(id, session)
+  if (content) session.change(content)
+  return id
+}
+export const isStarted = (id: string) => sessions.has(id)
+
+/** The session for a note, once the note has been read or if it is a new one. */
+export function useSession(id: string, note: Note | undefined): NoteSession | null {
+  const [session, setSession] = useState<NoteSession | null>(() => sessions.get(id) ?? null)
+
+  useEffect(() => {
+    if (session) {
+      if (note) session.receive(note)
+      return
+    }
+    if (!note) return
+    let current = true
+    void adopt().then(() => {
+      if (!current) return
+      const found = sessions.get(id) ?? new NoteSession(id, { saved: note }, tools)
+      sessions.set(id, found)
+      found.receive(note)
+      setSession(found)
+    })
+    return () => {
+      current = false
+    }
+  }, [id, note, session])
+
+  useEffect(() => {
+    if (!session) return
+    sessions.set(id, session)
+    const stop = session.subscribe(() => {})
+    return () => {
+      stop()
+      void session.save().then(() => release(session))
+    }
+  }, [id, session])
+  return session
+}
+
+export const useSessionState = (session: NoteSession) =>
+  useSyncExternalStore(session.subscribe, session.getState)
+
+/** Ids of the notes with words that the deck does not have yet. */
+export const useUnsaved = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => unsaved,
+  )
+export const sessionOf = (id: string) => sessions.get(id)

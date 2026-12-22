@@ -8,3 +8,13 @@
     --pds-radius-panel: 0.5rem;
   }
 }
+
+/* Type for writing in, which is larger than the design system has. */
+@layer theme {
+  :root {
+    --deck-type-writing: 400 1rem/1.65 var(--pds-font-sans);
+    --deck-type-writing-heading-1: 700 1.75rem/1.25 var(--pds-font-display);
+    --deck-type-writing-heading-2: 600 1.375rem/1.3 var(--pds-font-display);
+    --deck-type-writing-heading-3: 600 1.125rem/1.4 var(--pds-font-display);
+  }
+}
