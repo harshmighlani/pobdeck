@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runScheduled } from '../src/worker/scheduled.js'
+import { commands, executeCommand } from '../src/worker/commands/index.js'
 import worker from '../src/worker/index.js'
 import { command, configuredEnv, ok, refused, testEnv } from './helpers.js'
 
@@ -191,6 +192,40 @@ describe('calendar feeds', () => {
     expect(web).not.toHaveBeenCalled()
     await worker.scheduled({} as ScheduledController, configuredEnv)
     expect(web).toHaveBeenCalledOnce()
+  })
+
+  it('cannot be broken or slowed down by a hostile event', async () => {
+    const bad = [
+      ['DTSTART:20260710T100000Z', 'RDATE:20261399T100000Z'],
+      ['DTSTART:20260230T100000Z', 'RRULE:FREQ=DAILY'],
+      ['DTSTART:20260710T990000Z'],
+      ['DTSTART:20260710T100000Z', 'DURATION:P999999999999D', 'RRULE:FREQ=DAILY'],
+    ]
+    const slow = Array.from({ length: 900 }, (_, index) =>
+      event(`UID:s${index}`, 'DTSTART:20250101T100000Z', 'RRULE:FREQ=DAILY;COUNT=99999999'),
+    )
+    const text = file(
+      ...event('UID:1', 'SUMMARY:Good', 'DTSTART:20260710', 'DTEND:20260711'),
+      ...bad.flatMap((lines, index) => event(`UID:b${index}`, ...lines)),
+      ...slow.flat(),
+    )
+    site(() => new Response(text))
+    await feed()
+    const { events, more } = await list('2026-07-10', '2026-07-10', { query: 'good' })
+    expect(events).toHaveLength(1)
+    expect(more).toBe(false)
+    expect((await list('2026-07-01', '2026-07-31')).more).toBe(true)
+  })
+
+  it('cannot be restored by an agent once the owner has stopped them', async () => {
+    site(() => new Response(MEETING))
+    const id = await feed()
+    await ok('calendar_feed_edit', { action: 'delete', id, version: 1 })
+    const actor = { subject: 'a', name: 'owner', via: 'mcp', client: 'agent' } as const
+    const restore = commands.find(({ name }) => name === 'trash_restore')!
+    await expect(
+      executeCommand(restore, { type: 'calendar_feed', id }, { db: testEnv.DB, actor }),
+    ).rejects.toThrow(/Only the owner/)
   })
 
   it('stop and start again, and lose their address when deleted for good', async () => {

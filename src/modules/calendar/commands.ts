@@ -15,7 +15,8 @@ import {
 } from '../../worker/commands/store.js'
 import { anyRecord } from '../../worker/modules.js'
 import { feedSchema, KEPT_AFTER, KEPT_BEFORE, readFeeds } from './feeds.js'
-import { inOrder, whenFeed, whenOwn, type OwnEvent } from './occurrences.js'
+import type { FeedEvent } from './ics.js'
+import { inOrder, whenFeed, whenOwn, type Occurrence, type OwnEvent } from './occurrences.js'
 
 const MAX_EVENTS = 5000
 const MAX_DAYS = 100
@@ -67,6 +68,23 @@ const shown = z.object({
   repeats: z.boolean(),
 })
 
+/** Enough for a busy calendar. A hostile one could have millions, and stop the page from loading. */
+const MAX_TIMES = 3000
+
+function timesIn(events: FeedEvent[], from: string, to: string, timeZone: string): Occurrence[] {
+  const found: Occurrence[] = []
+  for (const event of events) {
+    try {
+      found.push(...whenFeed(event, from, to, timeZone))
+    } catch (error) {
+      // One bad event must not hide the others. The error could name it, so it is not logged.
+      console.error('An event in a followed calendar could not be read', (error as Error).name)
+    }
+    if (found.length >= MAX_TIMES) break
+  }
+  return found
+}
+
 export const calendarList = defineRead({
   name: 'calendar_list',
   title: 'Read the calendar',
@@ -115,15 +133,13 @@ export const calendarList = defineRead({
         })),
       ),
       ...feeds.flatMap(({ feed, events }) =>
-        events.flatMap((event) =>
-          whenFeed(event, from, to, timeZone).map((when) => ({
-            id: null,
-            version: null,
-            calendar: feed.id,
-            colour: feed.colour,
-            ...when,
-          })),
-        ),
+        timesIn(events, from, to, timeZone).map((when) => ({
+          id: null,
+          version: null,
+          calendar: feed.id,
+          colour: feed.colour,
+          ...when,
+        })),
       ),
     ]
     const wanted = query?.toLowerCase()

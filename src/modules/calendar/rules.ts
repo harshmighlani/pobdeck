@@ -17,6 +17,7 @@ export interface Rule {
   weekStart: number
 }
 
+const MAX_INTERVAL = 1000
 /** Enough for a daily event that began 40 years ago. */
 const MAX_PERIODS = 15_000
 
@@ -59,7 +60,10 @@ export function readRule(text: string): Rule | null {
     ...(rule.positions ?? []),
     ...(days ?? []).map(({ nth }) => nth),
   ]
-  const valid = all.every(Number.isInteger) && (days ?? []).every(({ day }) => day >= 0)
+  const valid =
+    all.every(Number.isInteger) &&
+    rule.interval <= MAX_INTERVAL &&
+    (days ?? []).every(({ day }) => day >= 0)
   return valid && rule.weekStart >= 0 ? rule : null
 }
 
@@ -175,6 +179,17 @@ export function* datesOf(
       if (day >= low) yield toDate(day)
     }
   }
+}
+
+/** The last date of a rule with a count, or `to` if it goes on past that. */
+export function endOf(rule: Rule, start: string, to: string): string {
+  let last = start
+  let left = rule.count ?? Infinity
+  for (const date of datesOf(rule, start, start, to)) {
+    last = date
+    if (--left <= 0) return last
+  }
+  return to
 }
 
 function daysOfMonthOnly(monthDays: number[], day: number): boolean {

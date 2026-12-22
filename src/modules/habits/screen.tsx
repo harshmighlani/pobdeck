@@ -150,7 +150,7 @@ function RecentDays({ habit, today }: { habit: Habit; today: string }) {
               key={date}
               type="button"
               className="deck-day"
-              aria-label={formatDate(date)}
+              aria-label={date === today ? `Today, ${formatDate(date)}` : formatDate(date)}
               aria-pressed={level === 2 ? true : level === 1 ? 'mixed' : false}
               disabled={busy}
               onClick={() => set(date, level === 2 ? 0 : dailyGoal(habit))}

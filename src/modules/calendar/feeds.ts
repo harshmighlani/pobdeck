@@ -40,6 +40,7 @@ export const FEED: RecordType<FeedData> = {
   schema: feedData,
   title: ({ name }) => name,
   companion: 'calendar_sources',
+  ownerOnly: true,
   checkRestore: checkRoom,
 }
 

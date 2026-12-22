@@ -1,6 +1,6 @@
 import { toDate, toNumber } from '../../shared/dates.js'
 import { CommandError } from '../../worker/commands/errors.js'
-import { readRule, type Rule } from './rules.js'
+import { endOf, readRule, type Rule } from './rules.js'
 import { clockAt, momentOf, zoneLike, zoneNamed } from './zones.js'
 
 /** An event from a feed, with only what the deck shows. */
@@ -24,6 +24,9 @@ export interface FeedEvent {
 const MAX_EVENTS = 1000
 const MAX_TITLE = 200
 const MAX_NOTE = 300
+const MAX_LENGTH_DAYS = 3660
+/** Dates that an event leaves out, or adds to its rule. */
+const MAX_LISTED = 1000
 
 interface Line {
   params: Record<string, string>
@@ -80,6 +83,11 @@ const readText = (line: Line | undefined, limit: number) => {
 }
 
 const day = (value: string) => `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
+
+const isDate = (value: string) => {
+  const time = Date.parse(value)
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value)
+}
 
 /** A length such as P1DT2H30M, in minutes. */
 function readLength(value: string): number {
@@ -176,7 +184,9 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
 
   /** A date, or a clock time and its zone. */
   const readTime = ({ params, value }: Line) => {
-    if (!/^\d{8}(T\d{6}Z?)?$/i.test(value)) return null
+    // Dates such as 31 February, or an hour of 25, would break everything that uses them later.
+    if (!/^[1-8]\d{7}(T([01]\d|2[0-3])[0-5]\d[0-6]\dZ?)?$/i.test(value)) return null
+    if (!isDate(day(value))) return null
     if (params.VALUE === 'DATE' || value.length === 8) return { value: day(value), zone: undefined }
     const clock = `${day(value)}T${value.slice(9, 11)}:${value.slice(11, 13)}`
     return { value: clock, zone: /z$/i.test(value) ? 'UTC' : zoneOf(params.TZID) }
@@ -187,12 +197,14 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
       ? time.value
       : clockAt(zone, momentOf(time.zone, time.value))
   const times = (lines: Line[] | undefined, zone: string | undefined) =>
-    (lines ?? []).flatMap(({ params, value }) =>
-      value.split(',').flatMap((one) => {
-        const time = readTime({ params, value: one.split('/')[0]!.trim() })
-        return time ? inZone(time, zone) : []
-      }),
-    )
+    (lines ?? [])
+      .flatMap(({ params, value }) =>
+        value.split(',').flatMap((one) => {
+          const time = readTime({ params, value: one.split('/')[0]!.trim() })
+          return time ? inZone(time, zone) : []
+        }),
+      )
+      .slice(0, MAX_LISTED)
 
   const early = from.replaceAll('-', '')
   const late = to.replaceAll('-', '')
@@ -216,7 +228,7 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
     const allDay = start.value.length === 10
     const finish = one('DTEND') && readTime(one('DTEND')!)
     const lasts = readLength(one('DURATION')?.value ?? '')
-    const length = allDay
+    const whole = allDay
       ? Math.max(
           1,
           finish
@@ -232,12 +244,21 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
             : lasts,
         )
 
+    const length = Math.min(whole, MAX_LENGTH_DAYS * (allDay ? 1 : 1440))
+
     const repeats = one('RRULE')?.value
     const rule = repeats && !replaces ? readRule(repeats) : null
     if (rule) {
       const until = /UNTIL=(\d{8}(?:T\d{6}Z?)?)/i.exec(repeats!)?.[1]
       const limit = until && readTime({ params: {}, value: until })
       if (limit) rule.until = allDay ? limit.value.slice(0, 10) : inZone(limit, start.zone)
+    }
+    if (rule?.count !== undefined) {
+      // Counting from the first one is slow, so it is done here and not each time it is shown.
+      const last = endOf(rule, start.value.slice(0, 10), to)
+      const ends = allDay ? last : `${last}T23:59`
+      if (rule.until === undefined || ends < rule.until) rule.until = ends
+      delete rule.count
     }
     const except = times(lines.get('EXDATE'), start.zone)
     const also = replaces ? [] : times(lines.get('RDATE'), start.zone)
