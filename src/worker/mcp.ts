@@ -1,3 +1,4 @@
+import { version } from '../../package.json'
 import { McpServer } from '@modelcontextprotocol/server'
 import { createMcpHandler } from 'agents/mcp/server'
 import type { Identity } from './access.js'
@@ -30,7 +31,7 @@ export function handleMcp(
 
   const handler = createMcpHandler(
     () => {
-      const server = new McpServer({ name: 'pobdeck', version: '0.0.0' })
+      const server = new McpServer({ name: 'pobdeck', version })
       for (const command of offered) {
         server.registerTool(
           command.name,

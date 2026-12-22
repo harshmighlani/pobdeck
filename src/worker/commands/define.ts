@@ -61,16 +61,22 @@ export interface WriteCommand<
   ): Promise<PreparedWrite<z.output<O>>>
 }
 
+export interface PageContext extends CommandContext {
+  actor: Actor
+  /** The deck's own address. */
+  origin: string
+}
+
 /**
- * Runs from the page and is never offered to agents. It saves its own changes, so it is the one
- * way round the history. Only permanent deletion needs that.
+ * Runs from the page and is never offered to agents. It saves its own changes, if any, so it is
+ * the one way round the history.
  */
 export interface PageOnlyCommand<
   I extends z.ZodObject = z.ZodObject,
   O extends z.ZodObject = z.ZodObject,
 > extends CommandBase<I, O> {
   access: 'page'
-  run(input: z.output<I>, context: CommandContext & { actor: Actor }): Promise<z.output<O>>
+  run(input: z.output<I>, context: PageContext): Promise<z.output<O>>
 }
 
 export type Command = ReadCommand | WriteCommand | PageOnlyCommand

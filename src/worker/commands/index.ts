@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import { modules } from '../registry.js'
 import { activityGet, activityList, undo } from './activity.js'
+import { connectionCheck } from './connection.js'
 import { dashboardEdit } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
 import { trashErase } from './erase.js'
 import { CommandError } from './errors.js'
+import { exportRead } from './export.js'
 import { recordRead, search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
@@ -79,6 +81,8 @@ export const commands: readonly Command[] = [
   settingsUpdate,
   themesList,
   themeEdit,
+  connectionCheck,
+  exportRead,
 ]
 
 /**
@@ -88,14 +92,19 @@ export const commands: readonly Command[] = [
 export async function executeCommand(
   command: Command,
   rawInput: unknown,
-  { db, files = null, actor }: { db: D1Database; files?: R2Bucket | null; actor: Actor },
+  {
+    db,
+    files = null,
+    actor,
+    origin = '',
+  }: { db: D1Database; files?: R2Bucket | null; actor: Actor; origin?: string },
 ): Promise<Record<string, unknown>> {
   const input = command.input.parse(rawInput)
   const now = new Date().toISOString()
   if (command.access === 'read') return command.run(input, { db, files, now })
   if (command.access === 'page') {
     if (actor.via !== 'ui') throw new CommandError('conflict', 'This can only be done on the page.')
-    return command.run(input, { db, files, now, actor })
+    return command.run(input, { db, files, now, actor, origin })
   }
 
   const { dryRun, ...change } = input

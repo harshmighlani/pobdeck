@@ -34,6 +34,8 @@ describe.each<[Era, string]>([
     expect(tools.map((tool) => tool.name).sort()).toEqual(offered.map((c) => c.name).sort())
     expect(tools.map((tool) => tool.name)).not.toContain('trash_erase')
     expect(tools.map((tool) => tool.name)).not.toContain('calendar_feed_edit')
+    expect(tools.map((tool) => tool.name)).not.toContain('export_read')
+    expect(tools.map((tool) => tool.name)).not.toContain('connection_check')
     // Agents choose better from a short list.
     expect(tools.length).toBeLessThan(40)
     for (const tool of tools) {

@@ -247,7 +247,8 @@ function App() {
         )}
         {dashboard?.widgets.length === 0 && (
           <p className="pds-card">
-            This dashboard is empty. Add a widget here, or ask an agent to build one over MCP.
+            This dashboard is empty. Add a widget here, or ask an agent to build one. The address to
+            give an agent is under Settings.
           </p>
         )}
         {deck && dashboard && (

@@ -111,6 +111,52 @@ describe('a deck without valid Access settings', () => {
   })
 })
 
+describe('the setup guide', () => {
+  const PAGE = { Accept: 'text/html,*/*' }
+  const status = async (token?: string, options = {}) =>
+    (await send('/setup/status', withToken({}, token), options)).json()
+
+  it('says what is wrong with the settings, but not what they are', async () => {
+    const env = { ...configuredEnv, ACCESS_TEAM_DOMAIN: 'typo.example.com', ACCESS_AUD: undefined }
+    expect(await status(undefined, { env })).toEqual({
+      teamDomain: 'malformed',
+      audience: 'missing',
+      signIn: 'missing',
+    })
+    expect(await status(await signToken(), { env })).toMatchObject({ signIn: 'unchecked' })
+  })
+
+  it.each([
+    ['missing', async () => undefined],
+    ['invalid', async () => 'not-a-token'],
+    ['expired', () => signToken({ expires: '-30m' })],
+    ['invalid', () => signToken({ signedBy: 'untrusted' })],
+    ['wrong_team', () => signToken({ issuer: 'https://other.cloudflareaccess.com' })],
+    ['wrong_audience', () => signToken({ audience: 'b'.repeat(64) })],
+    ['invalid', () => signToken({ claims: {} })],
+    ['ok', () => signToken()],
+  ] as [string, () => Promise<string | undefined>][])(
+    'explains a sign-in that is %s',
+    async (signIn, makeToken) => {
+      const token = await makeToken()
+      const found = await status(token)
+      expect(found).toEqual({ teamDomain: 'ok', audience: 'ok', signIn })
+      const headers = { ...PAGE, ...(token && { 'Cf-Access-Jwt-Assertion': token }) }
+      const page = await send('/', { headers })
+      expect(page.status).toBe(signIn === 'ok' ? 200 : 401)
+      expect(await page.text()).toBe(signIn === 'ok' ? 'asset:/' : 'asset:/setup')
+    },
+  )
+
+  it('never opens data, even to something that asks for a page', async () => {
+    for (const path of ['/api/commands/deck_overview', '/mcp', '/frames/x', '/files/images/x']) {
+      const response = await send(path, { headers: PAGE })
+      expect(response.status).toBe(401)
+      expect(await response.json()).toMatchObject({ error: { code: 'unauthorized' } })
+    }
+  })
+})
+
 it('accepts the team domain with or without https', () => {
   for (const domain of ['Team.cloudflareaccess.com', 'https://team.cloudflareaccess.com/']) {
     expect(

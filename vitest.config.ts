@@ -8,7 +8,7 @@ export default defineConfig({
       main: './src/worker/index.ts',
       miniflare: {
         compatibilityDate: '2026-12-01',
-        compatibilityFlags: ['nodejs_compat'],
+        compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
         d1Databases: ['DB'],
         r2Buckets: ['FILES'],
         bindings: {

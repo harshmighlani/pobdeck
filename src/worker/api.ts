@@ -46,6 +46,7 @@ export async function handleApi(
         db: env.DB,
         files: env.FILES ?? null,
         actor: { ...identity, via: 'ui', client: null },
+        origin: url.origin,
       }),
     )
   } catch (error) {

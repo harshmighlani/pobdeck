@@ -12,7 +12,7 @@ const app = createApp({
   authenticate: async (request) =>
     LOCAL_HOSTS.has(new URL(request.url).hostname)
       ? { status: 'ok', identity: { subject: 'pobdeck-local-dev', name: 'Local developer' } }
-      : { status: 'denied' },
+      : { status: 'denied', reason: 'missing' },
   contentSecurityPolicy: null,
 })
 

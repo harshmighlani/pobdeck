@@ -38,6 +38,8 @@ export interface RecordType<Data extends object = object> {
   hasFile?: boolean
   /** A table with more about each record, by `record_id`, that history must not keep. */
   companion?: string
+  /** True if agents cannot change it, even by undoing or restoring. */
+  ownerOnly?: boolean
   /** Refuses to bring back something that has nowhere to go. */
   checkRestore?(db: D1Database, data: Data): Promise<void>
 }
@@ -177,6 +179,33 @@ export async function listRecords<Data extends object>(
     .bind(limit, ...(from === 'live' ? (only.bind ?? []) : []))
     .all<Row>()
   return results.map((row) => fromRow(type, row))
+}
+
+const EXPORT_PAGE = 50
+
+/**
+ * A page of every record of one kind, oldest first. Data is as it was saved, because a backup
+ * should not fail over a record that no longer fits its schema.
+ */
+export async function exportRecords(db: D1Database, type: RecordType, after: number) {
+  const { results } = await db
+    .prepare(`SELECT * FROM ${type.table} WHERE seq > ?1 ORDER BY seq LIMIT ?2`)
+    .bind(after, EXPORT_PAGE)
+    .all<Row & { seq: number }>()
+  const by = (actor: string) => actorSchema.parse(JSON.parse(actor))
+  return {
+    records: results.map((row) => ({
+      id: row.id,
+      version: row.version,
+      createdAt: row.created_at,
+      createdBy: by(row.created_by),
+      updatedAt: row.updated_at,
+      updatedBy: by(row.updated_by),
+      deletedAt: row.deleted_at,
+      data: JSON.parse(row.data) as unknown,
+    })),
+    next: results.length < EXPORT_PAGE ? null : results.at(-1)!.seq,
+  }
 }
 
 export async function countRecords(
@@ -321,6 +350,9 @@ export class Draft {
     before: StoredRecord<Data> | null,
     after: StoredRecord<Data>,
   ): StoredRecord<Data> {
+    if (type.ownerOnly && this.actor.via !== 'ui') {
+      throw new CommandError('conflict', 'Only the owner can change this, on the page.')
+    }
     this.#changes.push({ type: type as unknown as RecordType, before, after })
     return after
   }

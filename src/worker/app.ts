@@ -1,9 +1,9 @@
-import type { Authenticate } from './access.js'
+import { describeSetup, type Authenticate } from './access.js'
 import { handleApi } from './api.js'
 import type { DeckEnv } from './env.js'
 import { handleFile } from './files.js'
 import { handleFrame } from './frames.js'
-import { errorResponse, secure } from './http.js'
+import { errorResponse, json, secure } from './http.js'
 import { handleMcp } from './mcp.js'
 
 export interface AppOptions {
@@ -21,18 +21,25 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
     const url = new URL(request.url)
     const auth = await authenticate(request, env)
 
+    // Says what is wrong with the setup, and holds nothing else, so it needs no sign-in.
+    if (url.pathname === '/setup/status') return json(describeSetup(request, env, auth))
+    if (auth.status !== 'ok') {
+      // Built scripts and styles are public code and hold no owner data. The setup guide needs them.
+      if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request)
+    }
+
     if (auth.status === 'unconfigured') {
       if (isDataRoute(url.pathname)) {
         return errorResponse(503, 'setup_required', 'Set up Cloudflare Access to use this deck.')
       }
-      // Built scripts and styles are public code and hold no owner data.
-      if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request)
-      return serveSetupGuide(url, env)
+      return serveSetupGuide(url, env, 200)
     }
     if (auth.status === 'unavailable') {
+      if (isPage(request, url)) return serveSetupGuide(url, env, 503)
       return errorResponse(503, 'sign_in_unavailable', 'Sign-in could not be checked. Try again.')
     }
     if (auth.status === 'denied') {
+      if (isPage(request, url)) return serveSetupGuide(url, env, 401)
       return errorResponse(401, 'unauthorized', 'Sign in through Cloudflare Access.')
     }
 
@@ -59,9 +66,15 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
   }
 }
 
-async function serveSetupGuide(url: URL, env: DeckEnv): Promise<Response> {
+/** Whether a browser is opening a page, so that the answer should be one too. */
+const isPage = (request: Request, url: URL) =>
+  request.method === 'GET' &&
+  !isDataRoute(url.pathname) &&
+  (request.headers.get('Accept')?.includes('text/html') ?? false)
+
+async function serveSetupGuide(url: URL, env: DeckEnv, status: number): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL('/setup', url)))
-  const response = new Response(page.body, page)
+  const response = new Response(page.body, { status, headers: page.headers })
   response.headers.set('Cache-Control', 'no-store')
   return response
 }

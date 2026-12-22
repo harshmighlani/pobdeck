@@ -291,6 +291,8 @@ export const widgetsAdd = defineWrite({
   }),
   output: z.object({ widgets: z.array(widgetSchema) }),
   destructive: false,
+  // An embed asks another site for its page.
+  openWorld: true,
   async prepare({ dashboard: chosen, widgets: added }, { db }, draft) {
     const dashboard = chosen ?? (await readDashboards(db))[0]?.id
     if (dashboard === undefined) {
@@ -360,6 +362,8 @@ export const widgetUpdate = defineWrite({
   }),
   output: z.object({ widget: widgetSchema }),
   destructive: true,
+  // An embed asks another site for its page.
+  openWorld: true,
   async prepare({ id, version, title, settings, dashboard, ...changes }, { db }, draft) {
     const before = await findRecord(db, widgetType, id)
     const data: WidgetData = {
