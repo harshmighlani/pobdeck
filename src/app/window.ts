@@ -5,7 +5,7 @@ function onHashChange(notify: () => void) {
   return () => window.removeEventListener('hashchange', notify)
 }
 
-/** The part of the address after `#`, which names the dashboard being shown. */
+/** The part of the address after `#`, which names the dashboard or page being shown. */
 export const useHash = () => useSyncExternalStore(onHashChange, () => window.location.hash.slice(1))
 
 // Matches the width at which dashboard.css changes layout.

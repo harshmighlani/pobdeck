@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
-import { actorSchema, findRecord, type Snapshot } from './store.js'
+import { actorSchema, findRecords, type Snapshot } from './store.js'
 import { shorten } from './text.js'
 import { recordType, recordTypes } from './types.js'
 
@@ -192,10 +192,16 @@ export const undo = defineWrite({
     if (changes.length === 0) {
       throw new CommandError('conflict', 'This entry has no saved history to undo.')
     }
+    const found = await Promise.all(
+      [...Map.groupBy(changes, (change) => change.record_type)].map(async ([name, group]) => {
+        const type = recordType(name)
+        const ids = group.map((change) => change.record_id)
+        const records = await findRecords(db, type, ids)
+        return group.map((change, index) => ({ change, type, current: records[index]! }))
+      }),
+    )
     await Promise.all(
-      changes.map(async (change) => {
-        const type = recordType(change.record_type)
-        const current = await findRecord(db, type, change.record_id)
+      found.flat().map(async ({ change, type, current }) => {
         if (current.version !== change.version) {
           throw new CommandError(
             'conflict',

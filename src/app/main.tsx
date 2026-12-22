@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
 import { runCommand, type Activity, type DashboardData, type Settings, type Theme } from './api.js'
 import { AppearanceToggle, applyLook } from './appearance.js'
@@ -7,6 +8,8 @@ import { Dashboard } from './dashboard.js'
 import { DeckContext } from './deck.js'
 import { HistoryDialog } from './history.js'
 import { mount } from './mount.js'
+import { screens } from './modules.js'
+import { SettingsDialog } from './settings-dialog.js'
 import { ThemeDialog } from './theme-dialog.js'
 import { useHash, useIsPhone } from './window.js'
 import { AddWidgetDialog } from './widget-dialogs.js'
@@ -22,9 +25,11 @@ interface Overview {
 function App() {
   const [deck, setDeck] = useState<Overview | null>(null)
   const [revision, setRevision] = useState(0)
+  const [today, setToday] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState<'add' | 'history' | 'theme' | null>(null)
+  const [open, setOpen] = useState<'add' | 'history' | 'settings' | 'theme' | null>(null)
+  const settings = useRef<Settings | null>(null)
   const shownActivity = useRef<string | null | undefined>(undefined)
   const loading = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
@@ -37,10 +42,13 @@ function App() {
       if (newest !== shownActivity.current) {
         const overview = await runCommand<Overview>('deck_overview')
         shownActivity.current = newest
+        settings.current = overview.settings
         applyLook({ appearance: overview.settings.appearance, theme: overview.theme })
         setDeck(overview)
         setRevision((value) => value + 1)
       }
+      // A new day changes what is due, though nobody has changed anything.
+      if (settings.current) setToday(todayIn(settings.current, new Date()))
       setLoadError(null)
     } catch (error) {
       setLoadError((error as Error).message)
@@ -62,11 +70,16 @@ function App() {
     return () => clearInterval(timer)
   }, [refresh])
 
-  const context = useMemo(() => ({ revision, refresh }), [revision, refresh])
+  const context = useMemo(() => ({ revision, today, refresh }), [revision, today, refresh])
   const close = () => setOpen(null)
   const hash = useHash()
   const phone = useIsPhone()
-  const dashboard = deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0]
+  const [, screenName, path = ''] = hash.split('/')
+  const screen = screens.find(({ name }) => name === screenName)
+  const Screen = screen?.component
+  const dashboard = screen
+    ? undefined
+    : (deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0])
 
   return (
     <DeckContext value={context}>
@@ -86,12 +99,21 @@ function App() {
               <button
                 type="button"
                 className="pds-button pds-button-outline"
-                aria-pressed={editing}
-                onClick={() => setEditing(!editing)}
+                onClick={() => setOpen('settings')}
               >
-                {editing ? 'Done' : 'Edit dashboard'}
+                Settings
               </button>
-              {editing && (
+              {dashboard && (
+                <button
+                  type="button"
+                  className="pds-button pds-button-outline"
+                  aria-pressed={editing}
+                  onClick={() => setEditing(!editing)}
+                >
+                  {editing ? 'Done' : 'Edit dashboard'}
+                </button>
+              )}
+              {dashboard && editing && (
                 <button
                   type="button"
                   className="pds-button pds-button-outline"
@@ -115,8 +137,14 @@ function App() {
 
         <ErrorMessage error={loadError} />
         {deck && (
-          <DashboardTabs dashboards={deck.dashboards} current={dashboard} editing={editing} />
+          <DashboardTabs
+            dashboards={deck.dashboards}
+            current={dashboard}
+            screen={screen?.name}
+            editing={editing && !screen}
+          />
         )}
+        {deck && Screen && <Screen path={path} />}
         {dashboard?.widgets.length === 0 && (
           <p className="pds-card">
             This dashboard is empty. Add a widget here, or ask an agent to build one over MCP.
@@ -134,6 +162,7 @@ function App() {
       </main>
       {open === 'add' && dashboard && <AddWidgetDialog dashboard={dashboard.id} onClose={close} />}
       {open === 'theme' && deck && <ThemeDialog settings={deck.settings} onClose={close} />}
+      {open === 'settings' && deck && <SettingsDialog settings={deck.settings} onClose={close} />}
       {open === 'history' && <HistoryDialog onClose={close} />}
     </DeckContext>
   )

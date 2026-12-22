@@ -6,10 +6,14 @@ await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS)
 
 beforeEach(async () => {
   await testEnv.DB.exec(
-    'DELETE FROM changes; DELETE FROM activity; DELETE FROM notes; DELETE FROM widgets; DELETE FROM themes;',
+    'DELETE FROM changes; DELETE FROM activity; DELETE FROM notes; DELETE FROM widgets; DELETE FROM themes; DELETE FROM tasks; DELETE FROM task_categories;',
   )
   await testEnv.DB.exec(
     `UPDATE settings SET version = 1, data = '{"appearance":"system"}' WHERE id = 'deck'`,
+  )
+  await testEnv.DB.exec("DELETE FROM task_columns WHERE id NOT IN ('todo', 'doing', 'done')")
+  await testEnv.DB.exec(
+    `UPDATE task_columns SET version = 1, deleted_at = NULL, data = CASE id WHEN 'todo' THEN '{"name":"To do","order":0}' WHEN 'doing' THEN '{"name":"Doing","order":1}' ELSE '{"name":"Done","order":2}' END`,
   )
   await testEnv.DB.exec("DELETE FROM dashboards WHERE id <> 'home'")
   await testEnv.DB.exec(

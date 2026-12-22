@@ -63,6 +63,7 @@ export const widgetType: RecordType<WidgetData> = {
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
+  notSearched: ['$.type', '$.dashboard'],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   belongsTo: { type: 'dashboard', id: DASHBOARD_ID, of: ({ dashboard }) => dashboard },
   async checkRestore(db, { dashboard }) {

@@ -27,6 +27,8 @@ export interface RecordType<Data extends object = object> {
   title(data: Data): string
   /** SQL that is false for live records the owner cannot see. Search leaves those out. */
   visible?: string
+  /** Starts of the JSON paths of text that is not content, such as ids. Search ignores it. */
+  notSearched?: string[]
   /** What it is part of, and SQL for that record's id. Deleting that for good deletes this too. */
   belongsTo?: { type: string; id: string; of(data: Data): string }
   /** Refuses to bring back something that has nowhere to go. */
@@ -89,6 +91,24 @@ export async function findRecord<Data extends object>(
   return fromRow(type, row)
 }
 
+/** Finds several records with one query, because D1 limits how many a request can make. */
+export async function findRecords<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  ids: string[],
+): Promise<StoredRecord<Data>[]> {
+  const { results } = await db
+    .prepare(`SELECT * FROM ${type.table} WHERE id IN (SELECT value FROM json_each(?1))`)
+    .bind(JSON.stringify(ids))
+    .all<Row>()
+  const found = new Map(results.map((row) => [row.id, row]))
+  return ids.map((id) => {
+    const row = found.get(id)
+    if (!row) throw new CommandError('not_found', `There is no ${type.name} with the id ${id}.`)
+    return fromRow(type, row)
+  })
+}
+
 /** Live records whose text contains every word, most recently changed first. */
 export async function searchRecords<Data extends object>(
   db: D1Database,
@@ -97,10 +117,13 @@ export async function searchRecords<Data extends object>(
   limit: number,
 ): Promise<StoredRecord<Data>[]> {
   // instr has no wildcards to escape, and D1 limits the length of LIKE patterns.
+  const ignored = (type.notSearched ?? [])
+    .map((path) => `AND part.fullkey NOT GLOB '${path}*'`)
+    .join(' ')
   const matches = words.map(
     (_, index) => `AND EXISTS (
       SELECT 1 FROM json_tree(${type.table}.data) AS part
-      WHERE part.type = 'text' AND part.fullkey NOT IN ('$.type', '$.dashboard')
+      WHERE part.type = 'text' ${ignored}
         AND instr(lower(part.value), ?${index + 2}) > 0
     )`,
   )
@@ -115,15 +138,17 @@ export async function searchRecords<Data extends object>(
   return results.map((row) => fromRow(type, row))
 }
 
+/** `only` narrows live records and orders them. It is written into SQL, so it must be a constant. */
 export async function listRecords<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
   from: 'live' | 'trash',
   limit: number,
+  only: { where: string; orderBy: string } = { where: 'TRUE', orderBy: 'seq DESC' },
 ): Promise<StoredRecord<Data>[]> {
   const rest =
     from === 'live'
-      ? 'deleted_at IS NULL ORDER BY seq DESC'
+      ? `deleted_at IS NULL AND ${only.where} ORDER BY ${only.orderBy}`
       : 'deleted_at IS NOT NULL ORDER BY deleted_at DESC, seq DESC'
   const { results } = await db
     .prepare(`SELECT * FROM ${type.table} WHERE ${rest} LIMIT ?1`)

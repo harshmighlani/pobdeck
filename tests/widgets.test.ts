@@ -34,6 +34,9 @@ const examples: Record<string, object> = {
   list: { items: [{ text: 'Milk' }] },
   link: { label: 'Example', url: 'https://example.com' },
   notes: {},
+  tasks_due: {},
+  tasks_column: {},
+  tasks_count: {},
 }
 
 describe('modules', () => {

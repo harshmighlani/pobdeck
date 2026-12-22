@@ -10,6 +10,8 @@ export type Appearance = 'system' | 'light' | 'dark'
 export interface Settings {
   appearance: Appearance
   theme: string
+  timeZone: string
+  dayStart: number
   version: number
 }
 export interface Theme {
@@ -46,6 +48,10 @@ export interface FieldSchema {
   description?: string
   default?: unknown
   enum?: string[]
+  /** What to call each choice, in place of its value. */
+  labels?: Record<string, string>
+  /** A read command and the list in its result to choose from, by `id` and `name`. */
+  optionsFrom?: { command: string; list: string }
   format?: string
   minLength?: number
   maxLength?: number

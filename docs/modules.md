@@ -5,10 +5,10 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | File | Purpose |
 | --- | --- |
 | `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type. |
+| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks` also has a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -16,7 +16,9 @@ Each command becomes both a web API route and an MCP tool. A write puts its chan
 
 ## Records
 
-Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to.
+Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to. List the paths of ids and other values that are not content in `notSearched`.
+
+D1 limits how many queries one request can make, to 50 on the free plan. Read several records with `findRecords`, not one at a time.
 
 ## Widgets
 
@@ -26,7 +28,13 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 - give every field a title with `.meta({ title: '…' })`
 - give every field a default unless it is required
 
+A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result.
+
 A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
+
+## Screens
+
+A `screen` has a name, a title and a component. It is linked beside the dashboards and shown at `#/name`. The component gets whatever follows the name as `path`. `useDeck().today` is the owner's date, and changes when their day does. In a command, use `readToday`.
 
 ## Migrations
 
@@ -36,4 +44,4 @@ Once a migration is committed, add a new one instead of changing it. The build f
 
 ## Not in the contract yet
 
-Module settings, full-page screens and switching a module off. They will be added with Tasks, the first module that needs them.
+Module settings and switching a module off. Tasks needed neither, because its columns and categories are records.

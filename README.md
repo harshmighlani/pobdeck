@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML and notes widgets, separate desktop and phone layouts, and custom themes. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes and task widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -25,7 +25,7 @@ npm run try:mcp -- "Hello from an agent"
 
 | Tool | What it does |
 | --- | --- |
-| `deck_overview` | Reads every dashboard, recent notes, trash count, settings and theme |
+| `deck_overview` | Reads every dashboard, recent notes, tasks due soon, trash count, settings and theme |
 | `dashboard_add` | Adds a dashboard |
 | `dashboard_rename` | Renames a dashboard |
 | `dashboard_delete` | Moves a dashboard and its widgets to the trash |
@@ -39,12 +39,18 @@ npm run try:mcp -- "Hello from an agent"
 | `notes_add` | Adds a plain-text note |
 | `notes_update` | Replaces a note's text |
 | `notes_delete` | Moves a note to the trash |
+| `tasks_list` | Reads tasks, with the board's columns, the categories, counts and today's date |
+| `tasks_add` | Adds one or more tasks |
+| `tasks_update` | Edits, moves, completes or reopens one or more tasks |
+| `tasks_delete` | Moves one or more tasks to the trash |
+| `task_column_add`, `task_column_update`, `task_column_delete` | Add, rename, move or delete a column of the board |
+| `task_category_add`, `task_category_update`, `task_category_delete` | Add, edit or delete a category |
 | `activity_list` | Lists recent changes, who made them and whether they can be undone |
 | `activity_get` | Shows what one change replaced |
 | `undo` | Undoes one change, whoever made it |
 | `trash_list` | Lists deleted items |
 | `trash_restore` | Puts a deleted item back |
-| `settings_update` | Sets the theme, and light, dark or follow the device |
+| `settings_update` | Sets the theme, light or dark, the time zone and when a new day starts |
 | `themes_list` | Lists the themes and their colours |
 | `theme_add` | Adds a custom theme, if its text is readable |
 | `theme_update` | Changes a custom theme |
@@ -57,6 +63,14 @@ Every tool that writes takes `dryRun: true`, which checks the change and returns
 Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since.
 
 Deleted items stay in the trash until you delete them for good under **History** on the page. That also removes every saved version of them, and cannot be undone. Agents are not given a tool for it. Cloudflare keeps its own [database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on the free plan or 30 on the paid one, so the text can still be recovered from those until they expire.
+
+## Tasks
+
+Completing a task that repeats creates the next one, due on the first date in its series that is still to come. A series counts from its first due date, so a task due on the 31st goes back to the 31st after a shorter month. Reopening the task takes the next one back, unless you have changed it.
+
+What counts as today depends on the time zone and the hour a new day starts, under **Settings** on the page. They start as Europe/London and midnight.
+
+On a touch screen, open a task to move it to another column. Dragging needs a mouse, and arrow keys work from a task's handle. A deck holds up to 1,000 open tasks.
 
 ## Custom HTML and embeds
 

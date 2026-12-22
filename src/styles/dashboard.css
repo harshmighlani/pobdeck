@@ -99,6 +99,111 @@
     outline-offset: 2px;
   }
 
+  .deck-task-title {
+    justify-self: start;
+    max-width: 100%;
+    font: var(--pds-type-body);
+    color: var(--pds-foreground);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .deck-task-title:hover {
+    text-decoration-line: underline;
+    text-underline-offset: var(--pds-space-1);
+  }
+  .deck-overdue {
+    color: var(--pds-danger);
+  }
+  .deck-summary {
+    font: var(--pds-type-label);
+    cursor: pointer;
+  }
+  .deck-count {
+    display: grid;
+    justify-items: start;
+  }
+  :is(.deck-task-title, .deck-summary, .deck-count):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+
+  /* The dot is decoration: the name beside it says which category it is. */
+  .deck-category {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pds-space-1);
+  }
+  .deck-category::before {
+    content: '';
+    width: var(--pds-space-2);
+    height: var(--pds-space-2);
+    border-radius: var(--pds-radius-pill);
+    background: var(--deck-category-colour, var(--pds-muted-foreground));
+  }
+  .deck-category[data-colour='blue'] {
+    --deck-category-colour: var(--pds-info);
+  }
+  .deck-category[data-colour='green'] {
+    --deck-category-colour: var(--pds-success);
+  }
+  .deck-category[data-colour='amber'] {
+    --deck-category-colour: var(--pds-warning);
+  }
+  .deck-category[data-colour='red'] {
+    --deck-category-colour: var(--pds-danger);
+  }
+
+  .deck-board {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(calc(var(--pds-space-16) * 4), 1fr);
+    align-items: start;
+    gap: var(--pds-space-4);
+    overflow-x: auto;
+    /* Room for focus outlines, which scrolling would cut off. */
+    padding: var(--pds-space-1);
+  }
+  .deck-board-column {
+    display: grid;
+    gap: var(--pds-space-3);
+    min-width: 0;
+    padding: var(--pds-space-4);
+    background: var(--pds-panel);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-panel);
+  }
+  .deck-board-task {
+    padding: var(--pds-space-3);
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+    cursor: grab;
+  }
+  .deck-board-task[data-dragging] {
+    opacity: 0.5;
+  }
+  .deck-board-column[data-target] {
+    outline: 2px solid var(--pds-ring);
+  }
+  .deck-board-task[data-target] {
+    box-shadow: 0 calc(-1 * var(--pds-space-1)) 0 var(--pds-ring);
+  }
+  /* Only the keyboard uses it, and touch screens rarely have one. */
+  @media (hover: none) {
+    .deck-board-handle {
+      display: none;
+    }
+  }
+  .deck-filter,
+  .deck-colour-choice {
+    width: auto;
+  }
+  .deck-name-input {
+    flex: 1;
+    min-width: calc(var(--pds-space-16) * 2);
+  }
+
   .deck-bar-track {
     position: relative;
     height: var(--pds-space-3);

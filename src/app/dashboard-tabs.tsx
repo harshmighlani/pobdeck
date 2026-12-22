@@ -3,21 +3,25 @@ import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
+import { screens } from './modules.js'
 
 export function DashboardTabs({
   dashboards,
   current,
+  screen,
   editing,
 }: {
   dashboards: DashboardInfo[]
   current: DashboardInfo | undefined
+  /** The name of the module page being shown, in place of a dashboard. */
+  screen: string | undefined
   editing: boolean
 }) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const [naming, setNaming] = useState<'add' | 'rename' | null>(null)
 
-  if (dashboards.length === 1 && !editing) return null
+  if (dashboards.length + screens.length === 1 && !editing) return null
 
   const remove = (dashboard: DashboardInfo) =>
     run(async () => {
@@ -28,7 +32,7 @@ export function DashboardTabs({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Dashboards">
+        <nav aria-label="Pages">
           <ul className="flex flex-wrap gap-1">
             {dashboards.map(({ id, name }) => (
               <li key={id}>
@@ -38,6 +42,17 @@ export function DashboardTabs({
                   aria-current={id === current?.id ? 'page' : undefined}
                 >
                   {name}
+                </a>
+              </li>
+            ))}
+            {screens.map(({ name, title }) => (
+              <li key={name}>
+                <a
+                  href={`#/${name}`}
+                  className="pds-button pds-button-toggle"
+                  aria-current={name === screen ? 'page' : undefined}
+                >
+                  {title}
                 </a>
               </li>
             ))}

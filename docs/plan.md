@@ -108,7 +108,7 @@ Built in four stages, each usable on a live deck:
 | 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Live, 22 December 2026 |
 | 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Live, 22 December 2026 |
 | 3. Look and layout | 6, phone layouts and several dashboards from 5 | Live, 22 December 2026 |
-| 4. Richer widgets | The rest of 7 and 9 | Built, 22 December 2026 |
+| 4. Richer widgets | The rest of 7 and 9 | Live, 22 December 2026 |
 
 How stage 1 works, for later stages to build on:
 
@@ -133,7 +133,7 @@ How stage 1 works, for later stages to build on:
 
 How stage 2 works:
 
-- Modules are described in [modules.md](modules.md). Module settings, screens and switching a module off wait for Tasks, because nothing uses them yet.
+- Modules are described in [modules.md](modules.md). Screens were added with Tasks. Module settings and switching a module off wait until something needs them.
 - Notes became a module, so the contract is tested by one with its own records and commands as well as by the deck widgets.
 - The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
 - A move that pushes other widgets aside changes them too. Undoing it is refused if any of them has changed since.
@@ -169,7 +169,17 @@ How stage 4 works:
 5. **Batch tools**, so an agent can plan a week in a few calls.
 6. **Installable web app** for phone use.
 
-**Decide first:** the owner's time zone and day-start setting, since due dates, repeats and streaks all depend on it. Repeats create the next task when the current one is completed.
+The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
+
+**Status:** item 1 built, 22 December 2026.
+
+How tasks work:
+
+- A task is done when it is in the `done` column. That column can be renamed and moved, but not deleted.
+- Deleting a column or category leaves its tasks as they are, so restoring it puts them back. Until then they show in the first column, or with no category.
+- Completing a repeating task creates the next one in the same change, so one undo reverses both.
+- Adding, changing and deleting tasks all take several at once, which covers item 5 for tasks.
+- Every task command reads all open tasks, up to 1,000. This keeps ordering simple.
 
 **Done when:** the owner has used it daily for two weeks without needing another task app.
 

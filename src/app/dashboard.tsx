@@ -16,15 +16,9 @@ import {
 } from '../shared/grid.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget } from './api.js'
-import { useDeck, type ModuleUi } from './deck.js'
+import { useDeck } from './deck.js'
+import { widgetComponents } from './modules.js'
 import { EditWidgetDialog } from './widget-dialogs.js'
-
-const components = Object.assign(
-  {},
-  ...Object.values(
-    import.meta.glob<ModuleUi>('../modules/*/ui.tsx', { eager: true, import: 'default' }),
-  ).map((ui) => ui.widgets),
-) as NonNullable<ModuleUi['widgets']>
 
 // Pixels from the edge of the window, and pixels a frame.
 const SCROLL_EDGE = 56
@@ -236,7 +230,7 @@ export function Dashboard({
 }
 
 function WidgetBody({ widget }: { widget: Widget }) {
-  const Component = components[widget.type]
+  const Component = widgetComponents[widget.type]
   return (
     <div className="deck-widget-body">
       {Component ? (

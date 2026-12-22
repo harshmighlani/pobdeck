@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { FieldSchema } from './api.js'
+import { useCommand } from './deck.js'
 
 type Values = Record<string, unknown>
 
@@ -78,14 +79,24 @@ function Field(props: FieldProps) {
       <label htmlFor={id} className="pds-label">
         {label}
       </label>
-      {schema.enum ? (
+      {schema.optionsFrom ? (
+        <OptionsField
+          {...common}
+          from={schema.optionsFrom}
+          value={String(value)}
+          onChange={onChange}
+          allowNone={schema.default === ''}
+        />
+      ) : schema.enum ? (
         <select
           {...common}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
         >
           {schema.enum.map((option) => (
-            <option key={option}>{option}</option>
+            <option key={option} value={option}>
+              {schema.labels?.[option] ?? option}
+            </option>
           ))}
         </select>
       ) : schema.type === 'number' || schema.type === 'integer' ? (
@@ -123,6 +134,39 @@ function Field(props: FieldProps) {
         </p>
       )}
     </div>
+  )
+}
+
+/** A choice of things in the deck, such as a task category. */
+function OptionsField({
+  from,
+  value,
+  onChange,
+  allowNone,
+  ...select
+}: {
+  from: { command: string; list: string }
+  value: string
+  onChange: (value: string) => void
+  allowNone: boolean
+  id: string
+  required: boolean
+  className: string
+}) {
+  const { data } = useCommand<Record<string, unknown>>(from.command)
+  const options = (data?.[from.list] ?? []) as { id: string; name: string }[]
+  return (
+    <select {...select} value={value} onChange={(event) => onChange(event.target.value)}>
+      {allowNone && <option value="">All</option>}
+      {value !== '' && !options.some(({ id }) => id === value) && (
+        <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>
+      )}
+      {options.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
   )
 }
 
