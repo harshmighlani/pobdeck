@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { modules } from '../registry.js'
 import { activityGet, activityList, undo } from './activity.js'
-import { dashboardAdd, dashboardDelete, dashboardRename } from './dashboards.js'
+import { dashboardEdit } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
 import { trashErase } from './erase.js'
 import { CommandError } from './errors.js'
@@ -63,9 +63,7 @@ export const commands: readonly Command[] = [
   deckOverview,
   search,
   recordRead,
-  dashboardAdd,
-  dashboardRename,
-  dashboardDelete,
+  dashboardEdit,
   widgetTypesList,
   widgetsAdd,
   widgetUpdate,

@@ -24,7 +24,7 @@ interface Dashboard {
 const read = async () => (await ok<{ dashboards: Dashboard[] }>('deck_overview', {})).dashboards
 const names = async () => (await read()).map(({ name, widgets }) => [name, widgets.length])
 const addDashboard = async (name: string) =>
-  (await ok<{ dashboard: Dashboard }>('dashboard_add', { name })).dashboard
+  (await ok<{ dashboard: Dashboard }>('dashboard_edit', { action: 'add', name })).dashboard
 const addWidgets = async (titles: string[], dashboard?: string) =>
   (
     await ok<{ widgets: Widget[] }>('widgets_add', {
@@ -47,13 +47,19 @@ describe('several dashboards', () => {
   })
 
   it('can be renamed, and undone', async () => {
-    const renamed = await ok<{ activityId: string }>('dashboard_rename', {
+    const renamed = await ok<{ activityId: string }>('dashboard_edit', {
+      action: 'update',
       id: 'home',
       version: 1,
       name: 'House',
     })
     expect(await names()).toEqual([['House', 0]])
-    await refused('dashboard_rename', { id: 'home', version: 1, name: 'x' }, 409, /version 2/)
+    await refused(
+      'dashboard_edit',
+      { action: 'update', id: 'home', version: 1, name: 'x' },
+      409,
+      /version 2/,
+    )
     await ok('undo', { activityId: renamed.activityId })
     expect(await names()).toEqual([['Home', 0]])
   })
@@ -62,7 +68,7 @@ describe('several dashboards', () => {
     const work = await addDashboard('Work')
     const [kept, deleted] = await addWidgets(['A', 'B'], work.id)
     await ok('widget_delete', { id: deleted!.id, version: 1 })
-    await ok('dashboard_delete', { id: work.id, version: 1 })
+    await ok('dashboard_edit', { action: 'delete', id: work.id, version: 1 })
     expect(await names()).toEqual([['Home', 0]])
 
     await refused('widgets_add', { dashboard: work.id, widgets: [example] }, 409, /in the trash/)
@@ -75,14 +81,19 @@ describe('several dashboards', () => {
   it('stop at 20, even when restoring one', async () => {
     const first = await addDashboard('First')
     for (let count = 2; count < 20; count++) await addDashboard(`Number ${count}`)
-    await refused('dashboard_add', { name: 'Too many' }, 409, /up to 20/)
-    await ok('dashboard_delete', { id: first.id, version: 1 })
+    await refused('dashboard_edit', { action: 'add', name: 'Too many' }, 409, /up to 20/)
+    await ok('dashboard_edit', { action: 'delete', id: first.id, version: 1 })
     await addDashboard('Last')
     await refused('trash_restore', { type: 'dashboard', id: first.id }, 409, /up to 20/)
   })
 
   it('cannot all be deleted', async () => {
-    await refused('dashboard_delete', { id: 'home', version: 1 }, 409, /at least one/)
+    await refused(
+      'dashboard_edit',
+      { action: 'delete', id: 'home', version: 1 },
+      409,
+      /at least one/,
+    )
   })
 
   it('can pass a widget from one to another', async () => {

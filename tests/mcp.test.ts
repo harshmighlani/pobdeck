@@ -33,6 +33,9 @@ describe.each<[Era, string]>([
     const offered = commands.filter(({ access }) => access !== 'page')
     expect(tools.map((tool) => tool.name).sort()).toEqual(offered.map((c) => c.name).sort())
     expect(tools.map((tool) => tool.name)).not.toContain('trash_erase')
+    expect(tools.map((tool) => tool.name)).not.toContain('calendar_feed_edit')
+    // Agents choose better from a short list.
+    expect(tools.length).toBeLessThan(40)
     for (const tool of tools) {
       const { access } = commands.find((c) => c.name === tool.name)!
       expect(tool.annotations?.readOnlyHint).toBe(access === 'read')
@@ -45,8 +48,8 @@ describe.each<[Era, string]>([
           'widget_update',
           'widget_delete',
           'dashboard_arrange',
-          'dashboard_rename',
-          'dashboard_delete',
+          'dashboard_edit',
+          'events_edit',
           'theme_edit',
           'image_edit',
           'tasks_update',
@@ -144,7 +147,7 @@ describe.each<[Era, string]>([
       expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
       return result.structuredContent as Record<string, any>
     }
-    const { dashboard } = await call('dashboard_add', { name: 'Work' })
+    const { dashboard } = await call('dashboard_edit', { action: 'add', name: 'Work' })
     await call('widgets_add', {
       dashboard: dashboard.id,
       widgets: [{ type: 'text', settings: { text: 'x' } }],

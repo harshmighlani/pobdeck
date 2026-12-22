@@ -66,7 +66,16 @@ export const trashErase = definePageOnly({
             ? erase(db, child.name, child.table, child.belongsTo.id, list)
             : [],
         )
-        return [...contents, ...erase(db, type.name, type.table, 'id', list)]
+        const companion = type.companion
+          ? [
+              db
+                .prepare(
+                  `DELETE FROM ${type.companion} WHERE record_id IN (SELECT value FROM json_each(?1))`,
+                )
+                .bind(list),
+            ]
+          : []
+        return [...contents, ...companion, ...erase(db, type.name, type.table, 'id', list)]
       }),
     ]
     try {

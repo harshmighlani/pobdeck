@@ -4,8 +4,8 @@ import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { MarkdownInput } from '../../app/markdown-input.js'
-import { Field, WeekdayPicker } from '../../app/fields.js'
-import type { Unit } from '../../shared/dates.js'
+import { Field } from '../../app/fields.js'
+import { RepeatFields } from '../../app/repeat-fields.js'
 import {
   PRIORITIES,
   updateTask,
@@ -14,15 +14,8 @@ import {
   type Priority,
   type Subtask,
   type Task,
-  type TaskRepeat,
 } from './tasks.js'
 
-const UNITS: Record<Unit, string> = {
-  day: 'Daily',
-  week: 'Weekly',
-  month: 'Monthly',
-  year: 'Yearly',
-}
 const values = ({ title, notes, column, category, due, priority, subtasks, repeat }: Task) => ({
   title,
   notes,
@@ -190,74 +183,6 @@ export function TaskDialog({
         </form>
       )}
     </Dialog>
-  )
-}
-
-function RepeatFields({
-  repeat,
-  onChange,
-}: {
-  repeat: TaskRepeat | null
-  onChange: (repeat: TaskRepeat | null) => void
-}) {
-  return (
-    <div className="grid gap-3">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Repeat">
-          {(id) => (
-            <select
-              id={id}
-              className="pds-input"
-              value={repeat?.unit ?? ''}
-              onChange={(event) =>
-                onChange(
-                  event.target.value === ''
-                    ? null
-                    : {
-                        every: repeat?.every ?? 1,
-                        unit: event.target.value as Unit,
-                        weekdays: [],
-                      },
-                )
-              }
-            >
-              <option value="">Never</option>
-              {Object.entries(UNITS).map(([unit, label]) => (
-                <option key={unit} value={unit}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {repeat && (
-          <Field label={`Every how many ${repeat.unit}s`}>
-            {(id) => (
-              <input
-                id={id}
-                type="number"
-                className="pds-input"
-                required
-                min={1}
-                max={365}
-                value={repeat.every || ''}
-                onChange={(event) => onChange({ ...repeat, every: Number(event.target.value) })}
-              />
-            )}
-          </Field>
-        )}
-      </div>
-      {repeat?.unit === 'week' && (
-        <fieldset>
-          <legend className="pds-label mb-2">On these days</legend>
-          <WeekdayPicker
-            chosen={repeat.weekdays}
-            onChange={(weekdays) => onChange({ ...repeat, weekdays })}
-          />
-          <p className="pds-hint mt-2">Choose none to use the weekday it is due.</p>
-        </fieldset>
-      )}
-    </div>
   )
 }
 

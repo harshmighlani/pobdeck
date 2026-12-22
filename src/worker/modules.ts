@@ -31,6 +31,8 @@ export interface DeckModule {
   recordTypes?: RecordType[]
   commands?: Command[]
   widgets?: WidgetType[]
+  /** Runs every ten minutes, with nobody signed in. Keep it short: the free plan allows 10 ms. */
+  scheduled?(context: CommandContext): Promise<void>
   /** A small summary for `deck_overview`. */
   overview?(context: CommandContext): Promise<Record<string, unknown>>
 }

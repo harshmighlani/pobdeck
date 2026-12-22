@@ -6,7 +6,7 @@ await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS)
 
 beforeEach(async () => {
   await testEnv.DB.exec(
-    'DELETE FROM changes; DELETE FROM activity; DELETE FROM notes; DELETE FROM widgets; DELETE FROM themes; DELETE FROM tasks; DELETE FROM task_categories; DELETE FROM habits; DELETE FROM habit_check_ins; DELETE FROM tracked_items; DELETE FROM images;',
+    'DELETE FROM changes; DELETE FROM activity; DELETE FROM notes; DELETE FROM widgets; DELETE FROM themes; DELETE FROM tasks; DELETE FROM task_categories; DELETE FROM habits; DELETE FROM habit_check_ins; DELETE FROM tracked_items; DELETE FROM images; DELETE FROM calendar_events; DELETE FROM calendar_feeds; DELETE FROM calendar_sources;',
   )
   await testEnv.DB.exec(
     `UPDATE settings SET version = 1, data = '{"appearance":"system"}' WHERE id = 'deck'`,

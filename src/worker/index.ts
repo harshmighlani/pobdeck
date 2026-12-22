@@ -1,4 +1,5 @@
-import { createAccessAuthenticator } from './access.js'
+import { createAccessAuthenticator, readAccessConfig } from './access.js'
+import { runScheduled } from './scheduled.js'
 import { createApp } from './app.js'
 import type { DeckEnv } from './env.js'
 
@@ -11,4 +12,8 @@ const app = createApp({
 
 export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
+  // Until Access is set up, the deck does nothing at all.
+  scheduled: async (_controller, env) => {
+    if (readAccessConfig(env)) await runScheduled(env)
+  },
 } satisfies ExportedHandler<DeckEnv>

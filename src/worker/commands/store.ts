@@ -36,6 +36,8 @@ export interface RecordType<Data extends object = object> {
   belongsTo?: { type: string; id: string; of(data: Data): string }
   /** True if each record has a file, saved with `attach`. Deleting it for good deletes the file. */
   hasFile?: boolean
+  /** A table with more about each record, by `record_id`, that history must not keep. */
+  companion?: string
   /** Refuses to bring back something that has nowhere to go. */
   checkRestore?(db: D1Database, data: Data): Promise<void>
 }
@@ -152,13 +154,19 @@ export async function searchRecords<Data extends object>(
   return results.map((row) => fromRow(type, row))
 }
 
-/** `only` narrows live records and orders them. It is written into SQL, so it must be a constant. */
+/**
+ * `only` narrows live records and orders them. It is written into SQL, so it must be a constant,
+ * with `bind` for its values from ?2.
+ */
 export async function listRecords<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
   from: 'live' | 'trash',
   limit: number,
-  only: { where: string; orderBy: string } = { where: 'TRUE', orderBy: 'seq DESC' },
+  only: { where: string; orderBy: string; bind?: string[] } = {
+    where: 'TRUE',
+    orderBy: 'seq DESC',
+  },
 ): Promise<StoredRecord<Data>[]> {
   const rest =
     from === 'live'
@@ -166,7 +174,7 @@ export async function listRecords<Data extends object>(
       : 'deleted_at IS NOT NULL ORDER BY deleted_at DESC, seq DESC'
   const { results } = await db
     .prepare(`SELECT * FROM ${type.table} WHERE ${rest} LIMIT ?1`)
-    .bind(limit)
+    .bind(limit, ...(from === 'live' ? (only.bind ?? []) : []))
     .all<Row>()
   return results.map((row) => fromRow(type, row))
 }

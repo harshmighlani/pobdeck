@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { checkAddress, imageType } from '../src/modules/images/content.js'
+import { imageType } from '../src/modules/images/content.js'
+import { checkAddress } from '../src/worker/fetch.js'
 import { command, configuredEnv, ok, refused, send, signToken, testEnv } from './helpers.js'
 
 const PNG = Uint8Array.from(

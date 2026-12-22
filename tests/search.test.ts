@@ -14,7 +14,7 @@ const titles = async (query: string) => (await find(query)).map(({ title }) => t
 it('finds notes, widgets and dashboards that contain every word', async () => {
   await ok('notes_add', { text: 'Buy oat milk\nand “good” bread' })
   await ok('notes_add', { text: 'Buy stamps' })
-  await ok('dashboard_add', { name: 'Milk round' })
+  await ok('dashboard_edit', { action: 'add', name: 'Milk round' })
   const items = [{ text: 'Milk the cow' }]
   await ok('widgets_add', { widgets: [{ type: 'list', title: 'Farm', settings: { items } }] })
 
@@ -40,12 +40,15 @@ it('treats wildcards as text and ignores the names of settings', async () => {
 
 it('leaves out the trash, and widgets on a dashboard in the trash', async () => {
   const { note } = await ok<{ note: { id: string } }>('notes_add', { text: 'secret plan' })
-  const { dashboard } = await ok<{ dashboard: { id: string } }>('dashboard_add', { name: 'Old' })
+  const { dashboard } = await ok<{ dashboard: { id: string } }>('dashboard_edit', {
+    action: 'add',
+    name: 'Old',
+  })
   const widgets = [{ type: 'text', settings: { text: 'secret widget' } }]
   await ok('widgets_add', { dashboard: dashboard.id, widgets })
   expect(await titles('secret')).toHaveLength(2)
   await ok('notes_delete', { id: note.id, version: 1 })
-  await ok('dashboard_delete', { id: dashboard.id, version: 1 })
+  await ok('dashboard_edit', { action: 'delete', id: dashboard.id, version: 1 })
   expect(await titles('secret')).toEqual([])
 })
 

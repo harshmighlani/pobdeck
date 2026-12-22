@@ -14,14 +14,15 @@ export interface Repeat {
 
 const DAY_MS = 86_400_000
 
-const toNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
-const toDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
+/** Days since 1 January 1970, for counting. */
+export const toNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
+export const toDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
 
 export const addDays = (date: string, days: number) => toDate(toNumber(date) + days)
 export const daysBetween = (from: string, to: string) => toNumber(to) - toNumber(from)
 
-/** 1 January 1970, day 0, was a Thursday. */
-const weekdayIndex = (day: number) => (((day + 3) % 7) + 7) % 7
+/** 0 for Monday. 1 January 1970, day 0, was a Thursday. */
+export const weekdayIndex = (day: number) => (((day + 3) % 7) + 7) % 7
 export const weekdayOf = (date: string): Weekday => WEEKDAYS[weekdayIndex(toNumber(date))]!
 
 /** The Monday on or before a date. */

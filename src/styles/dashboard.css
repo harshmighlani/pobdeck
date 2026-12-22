@@ -381,6 +381,151 @@
   .deck-tile:hover {
     text-decoration: underline;
   }
+  /* A name that opens something, in a list where a button's own look would be too much. */
+  .deck-text-button {
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .deck-text-button:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--pds-space-1);
+  }
+  :is(.deck-text-button, .deck-month a, .deck-month button):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+    border-radius: var(--pds-radius-sm);
+  }
+  .deck-month-names,
+  .deck-month-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .deck-month-names {
+    padding-bottom: var(--pds-space-2);
+    font: var(--pds-type-caption);
+    color: var(--pds-muted-foreground);
+    text-align: center;
+  }
+  .deck-month-days > li {
+    min-height: calc(var(--pds-space-16) * 1.75);
+    padding: var(--pds-space-1);
+    border-top: 1px solid var(--pds-border);
+  }
+  .deck-month-days > [data-other] {
+    color: var(--pds-muted-foreground);
+  }
+  .deck-month-days > li > a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-width: var(--pds-space-8);
+    min-height: var(--pds-space-8);
+    font: var(--pds-type-label);
+    border-radius: var(--pds-radius-tile);
+  }
+  .deck-month-days > li > a:hover {
+    background: var(--pds-selected);
+  }
+  .deck-month-days > [data-today] > a {
+    background: var(--pds-primary);
+    color: var(--pds-primary-foreground);
+  }
+  .deck-month-events {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-top: var(--pds-space-1);
+    font: var(--pds-type-caption);
+  }
+  .deck-month-events :is(button, a) {
+    display: block;
+    width: 100%;
+    padding-inline-start: var(--pds-space-2);
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .deck-month-events button {
+    border-inline-start: 3px solid var(--pds-tone, var(--pds-muted-foreground));
+  }
+  .deck-month-events :is(button, a):hover {
+    text-decoration: underline;
+  }
+  .deck-month-events button > span {
+    color: var(--pds-muted-foreground);
+  }
+  .deck-month-dots {
+    display: none;
+    gap: 2px;
+    height: var(--pds-space-1);
+  }
+  .deck-month-dots > span {
+    width: var(--pds-space-1);
+    height: var(--pds-space-1);
+    background: var(--pds-tone, var(--pds-muted-foreground));
+    border-radius: var(--pds-radius-pill);
+  }
+  .deck-month-days > [data-today] .deck-month-dots > span {
+    background: currentColor;
+  }
+  .deck-month[data-small] .deck-month-dots {
+    display: flex;
+  }
+  .deck-month[data-small] .deck-month-days > li {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  .deck-month[data-small] .deck-month-days > li > a {
+    min-height: var(--pds-control-md);
+  }
+  .deck-week {
+    display: grid;
+    gap: var(--pds-space-4);
+  }
+  .deck-week > li {
+    display: grid;
+    align-content: start;
+    gap: var(--pds-space-3);
+    padding-top: var(--pds-space-3);
+    border-top: 2px solid var(--pds-border);
+  }
+  .deck-week > [data-today] {
+    border-color: var(--pds-primary);
+  }
+  .deck-week > [data-today] > h3 {
+    color: var(--pds-primary);
+  }
+  .deck-week-events {
+    display: grid;
+    gap: var(--pds-space-3);
+  }
+  @media (min-width: 48rem) {
+    .deck-week {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--pds-space-3);
+    }
+  }
+  /* Names do not fit in a phone's month, so it has dots and each day opens its list. */
+  @media (max-width: 47.99rem) {
+    .deck-month-events {
+      display: none;
+    }
+    .deck-month .deck-month-dots {
+      display: flex;
+    }
+    .deck-month .deck-month-days > li {
+      min-height: 0;
+      padding: 0;
+    }
+    .deck-month .deck-month-days > li > a {
+      min-height: calc(var(--pds-space-8) * 1.75);
+    }
+  }
   /* The editor. Its text looks as it will when saved, so most of its style is .deck-prose. */
   .deck-editor {
     background: var(--pds-surface);

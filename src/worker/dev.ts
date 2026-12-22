@@ -2,6 +2,7 @@
  * Local development entry. Only the Vite dev server loads this file, through
  * wrangler.dev.jsonc. `npm run check:bundle` fails if it ever reaches a build.
  */
+import { runScheduled } from './scheduled.js'
 import { createApp } from './app.js'
 import type { DeckEnv } from './env.js'
 
@@ -17,4 +18,5 @@ const app = createApp({
 
 export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
+  scheduled: (_controller, env) => runScheduled(env),
 } satisfies ExportedHandler<DeckEnv>

@@ -52,7 +52,10 @@ describe('deleting for good', () => {
   })
 
   it('takes a dashboard’s widgets, live or in the trash, and no others', async () => {
-    const { dashboard } = await ok<{ dashboard: { id: string } }>('dashboard_add', { name: 'Old' })
+    const { dashboard } = await ok<{ dashboard: { id: string } }>('dashboard_edit', {
+      action: 'add',
+      name: 'Old',
+    })
     const add = async (text: string, on?: string) =>
       (
         await ok<{ widgets: { id: string }[] }>('widgets_add', {
@@ -68,7 +71,7 @@ describe('deleting for good', () => {
       version: 1,
       dashboard: 'home',
     })
-    await ok('dashboard_delete', { id: dashboard.id, version: 1 })
+    await ok('dashboard_edit', { action: 'delete', id: dashboard.id, version: 1 })
     // Undoing the move would put the widget where nobody can see it.
     await refused('undo', { activityId: move.activityId }, 409, /in the trash/)
 

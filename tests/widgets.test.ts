@@ -29,6 +29,9 @@ const rows = async () => (await read()).map(({ title, position: { x, y } }) => [
 
 const examples: Record<string, object> = {
   agenda: { events: [{ title: 'Dentist', date: '2026-12-31', time: '09:30' }] },
+  calendar_today: {},
+  calendar_next: {},
+  calendar_month: {},
   chart: { kind: 'line', points: [{ label: 'Mon', value: -1.5 }] },
   embed: { url: 'https://example.com/map' },
   html: { html: '<p>Hello</p>' },

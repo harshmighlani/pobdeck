@@ -25,7 +25,11 @@ export function DashboardTabs({
 
   const remove = (dashboard: DashboardInfo) =>
     run(async () => {
-      await runCommand('dashboard_delete', { id: dashboard.id, version: dashboard.version })
+      await runCommand('dashboard_edit', {
+        action: 'delete',
+        id: dashboard.id,
+        version: dashboard.version,
+      })
       await refresh()
     })
 
@@ -119,10 +123,13 @@ function NameDialog({
     void run(async () => {
       if (dashboard) {
         const { id, version } = dashboard
-        await runCommand('dashboard_rename', { id, version, name })
+        await runCommand('dashboard_edit', { action: 'update', id, version, name })
         await refresh()
       } else {
-        const added = await runCommand<{ dashboard: DashboardInfo }>('dashboard_add', { name })
+        const added = await runCommand<{ dashboard: DashboardInfo }>('dashboard_edit', {
+          action: 'add',
+          name,
+        })
         await refresh()
         window.location.hash = added.dashboard.id
       }
