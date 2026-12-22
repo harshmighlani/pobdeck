@@ -1,9 +1,10 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { WEEKDAYS, type Unit, type Weekday } from '../../shared/dates.js'
+import { Field, WeekdayPicker } from '../../app/fields.js'
+import type { Unit } from '../../shared/dates.js'
 import {
   PRIORITIES,
   updateTask,
@@ -21,16 +22,6 @@ const UNITS: Record<Unit, string> = {
   month: 'Monthly',
   year: 'Yearly',
 }
-const DAY_NAMES: Record<Weekday, string> = {
-  mon: 'Mon',
-  tue: 'Tue',
-  wed: 'Wed',
-  thu: 'Thu',
-  fri: 'Fri',
-  sat: 'Sat',
-  sun: 'Sun',
-}
-
 const values = ({ title, notes, column, category, due, priority, subtasks, repeat }: Task) => ({
   title,
   notes,
@@ -201,18 +192,6 @@ export function TaskDialog({
   )
 }
 
-export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
-  const id = useId()
-  return (
-    <div className="grid content-start gap-2">
-      <label htmlFor={id} className="pds-label">
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  )
-}
-
 function RepeatFields({
   repeat,
   onChange,
@@ -270,29 +249,10 @@ function RepeatFields({
       {repeat?.unit === 'week' && (
         <fieldset>
           <legend className="pds-label mb-2">On these days</legend>
-          <div className="flex flex-wrap gap-1">
-            {WEEKDAYS.map((day) => {
-              const chosen = repeat.weekdays.includes(day)
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  className="pds-button pds-button-sm pds-button-toggle"
-                  aria-pressed={chosen}
-                  onClick={() =>
-                    onChange({
-                      ...repeat,
-                      weekdays: WEEKDAYS.filter((other) =>
-                        other === day ? !chosen : repeat.weekdays.includes(other),
-                      ),
-                    })
-                  }
-                >
-                  {DAY_NAMES[day]}
-                </button>
-              )
-            })}
-          </div>
+          <WeekdayPicker
+            chosen={repeat.weekdays}
+            onChange={(weekdays) => onChange({ ...repeat, weekdays })}
+          />
           <p className="pds-hint mt-2">Choose none to use the weekday it is due.</p>
         </fieldset>
       )}

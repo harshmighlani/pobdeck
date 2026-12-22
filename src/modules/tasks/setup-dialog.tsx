@@ -3,7 +3,9 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOURS, type Category, type CategoryColour, type Column } from './tasks.js'
+import { COLOUR_NAMES } from '../../app/fields.js'
+import type { LabelColour } from '../../shared/colours.js'
+import type { Category, Column } from './tasks.js'
 
 /** Changes save as they are made, like the rest of the board. */
 export function SetupDialog({
@@ -103,11 +105,11 @@ export function SetupDialog({
                       void save('task_category_update', {
                         id,
                         version,
-                        colour: event.target.value as CategoryColour,
+                        colour: event.target.value as LabelColour,
                       })
                     }
                   >
-                    {Object.entries(COLOURS).map(([value, label]) => (
+                    {Object.entries(COLOUR_NAMES).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>

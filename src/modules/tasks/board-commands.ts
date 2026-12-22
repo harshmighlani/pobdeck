@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { LABEL_COLOURS } from '../../shared/colours.js'
+import { arrange } from '../../worker/commands/arrange.js'
 import { defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { findRecord } from '../../worker/commands/store.js'
 import {
-  CATEGORY_COLOURS,
   categorySchema,
   categoryType,
   columnSchema,
@@ -15,7 +16,7 @@ import {
 } from './records.js'
 
 const name = z.string().trim().min(1).max(50)
-const colour = z.enum(CATEGORY_COLOURS)
+const colour = z.enum(LABEL_COLOURS)
 const target = {
   id: z.string().min(1).max(100).describe('Its id, from tasks_list.'),
   version: z.number().int().min(1).describe('The version you last read.'),
@@ -55,17 +56,7 @@ export const columnUpdate = defineWrite({
     const before = await findRecord(db, columnType, id)
     draft.check(columnType, before, version)
     const columns = await readColumns(db)
-    const others = columns.filter((column) => column.id !== id)
-    const at = position ?? columns.findIndex((column) => column.id === id)
-    const arranged = others.toSpliced(at, 0, before).map((column, index) => {
-      const data = {
-        name: column.id === id ? (name ?? column.data.name) : column.data.name,
-        order: position === undefined ? column.data.order : index,
-      }
-      return data.name === column.data.name && data.order === column.data.order
-        ? column
-        : draft.set(columnType, column, { data, deletedAt: null })
-    })
+    const arranged = arrange(draft, columnType, columns, id, name ? { name } : {}, position)
     if (draft.isEmpty) throw new CommandError('conflict', 'The column is already like that.')
     return { summary: 'Changed a task column', result: { columns: arranged.map(toColumn) } }
   },

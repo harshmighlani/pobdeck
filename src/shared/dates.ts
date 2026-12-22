@@ -24,6 +24,9 @@ export const daysBetween = (from: string, to: string) => toNumber(to) - toNumber
 const weekdayIndex = (day: number) => (((day + 3) % 7) + 7) % 7
 export const weekdayOf = (date: string): Weekday => WEEKDAYS[weekdayIndex(toNumber(date))]!
 
+/** The Monday on or before a date. */
+export const startOfWeek = (date: string) => addDays(date, -weekdayIndex(toNumber(date)))
+
 function addMonths(date: string, months: number): string {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number]
   const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate()

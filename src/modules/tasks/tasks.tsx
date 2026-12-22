@@ -1,5 +1,6 @@
 import { runCommand } from '../../app/api.js'
 import { useCommand } from '../../app/deck.js'
+import type { LabelColour } from '../../shared/colours.js'
 import { daysBetween, type Unit, type Weekday } from '../../shared/dates.js'
 
 export const DONE = 'done'
@@ -12,15 +13,6 @@ export const PRIORITIES: Record<Priority, string> = {
   medium: 'Medium',
   high: 'High',
 }
-export type CategoryColour = 'grey' | 'blue' | 'green' | 'amber' | 'red'
-export const COLOURS: Record<CategoryColour, string> = {
-  grey: 'Grey',
-  blue: 'Blue',
-  green: 'Green',
-  amber: 'Amber',
-  red: 'Red',
-}
-
 export interface Subtask {
   text: string
   done: boolean
@@ -53,7 +45,7 @@ export interface Category {
   id: string
   version: number
   name: string
-  colour: CategoryColour
+  colour: LabelColour
 }
 export interface TaskList {
   today: string

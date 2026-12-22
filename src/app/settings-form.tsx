@@ -157,7 +157,11 @@ function OptionsField({
   const options = (data?.[from.list] ?? []) as { id: string; name: string }[]
   return (
     <select {...select} value={value} onChange={(event) => onChange(event.target.value)}>
-      {allowNone && <option value="">All</option>}
+      {allowNone ? (
+        <option value="">All</option>
+      ) : (
+        value === '' && <option value="">Choose…</option>
+      )}
       {value !== '' && !options.some(({ id }) => id === value) && (
         <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>
       )}

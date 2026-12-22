@@ -168,10 +168,11 @@ How stage 4 works:
 4. **Command palette.** Search across modules and add items from the keyboard.
 5. **Batch tools**, so an agent can plan a week in a few calls.
 6. **Installable web app** for phone use.
+7. **Tracker.** Things an agent is following for the owner, such as a delivery or a renewal. Each has a group, a headline, details, a source, a next date and a status: needs you, watching or waiting. It can hold a suggested request to copy back to the agent. Widgets: needs your attention, and the list by group with filters.
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** item 1 built, 22 December 2026.
+**Status:** item 1 live, and items 2 and 3 built, 22 December 2026.
 
 How tasks work:
 
@@ -181,7 +182,36 @@ How tasks work:
 - Adding, changing and deleting tasks all take several at once, which covers item 5 for tasks.
 - Every task command reads all open tasks, up to 1,000. This keeps ordering simple.
 
+What the module review found:
+
+- The contract held. Habits needed no change to it.
+- Form parts, colours, reordering and reading several records moved from Tasks into shared code.
+- Agents now have 39 tools, and the PRD aims for under 40. Before the next module, decide how to stay near that: merge tools such as the six for task columns and categories, or let the owner switch modules off.
+
+How habits work:
+
+- There is one check-in record for each habit and day. Its id is made from both, so two agents cannot create it twice.
+- Clearing a day sets its count to 0 instead of moving it to the trash.
+- Streaks are worked out when read, from the last year of check-ins. Older ones are read only when a streak runs back that far.
+
 **Done when:** the owner has used it daily for two weeks without needing another task app.
+
+### Replacing the owner's current dashboard
+
+POBdeck should be able to recreate the page the owner uses now, which an agent republishes as a snapshot. Compared on 22 December 2026:
+
+| Part of the current page | In POBdeck |
+| --- | --- |
+| Items an agent tracks, with status filters and details | Missing. The Tracker, item 7 above |
+| Banner for what needs attention | Missing. A Tracker widget |
+| Summary of the day, and headline numbers | Text, list and number widgets, which an agent can update |
+| Habit streaks | Habits |
+| Coming up, from work and family calendars | Release 4. An agent could show it in a list widget until then |
+| Picture of the day | Release 3, image widget |
+| Small game | Custom HTML widget. Not yet tried with a game |
+| Search | Agents only until the command palette, item 4 above |
+| Show or hide sections | Add, remove and arrange widgets |
+| Compact layout | Missing. A density setting would fit with the themes |
 
 ## Release 3: capture
 

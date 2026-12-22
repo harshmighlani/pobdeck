@@ -1,0 +1,174 @@
+import { useState } from 'react'
+import { ErrorMessage, useAction } from '../../app/action.js'
+import { runCommand } from '../../app/api.js'
+import { useDeck } from '../../app/deck.js'
+import { DAY_NAMES } from '../../app/fields.js'
+import { addDays, weekdayOf } from '../../shared/dates.js'
+import { HabitDialog } from './habit-dialog.js'
+import { HabitToday, useCheckIn } from './habit-items.js'
+import {
+  dailyGoal,
+  describeSchedule,
+  formatDate,
+  isScheduled,
+  levelOf,
+  plural,
+  useHabits,
+  type Habit,
+} from './habits.js'
+import { Heatmap } from './heatmap.js'
+
+const WEEKS = 53
+const RECENT_DAYS = 7
+
+export function HabitsScreen() {
+  const { data, error } = useHabits({ days: WEEKS * 7 })
+  const [editing, setEditing] = useState<Habit | 'new' | null>(null)
+  if (!data) return <ErrorMessage error={error} />
+
+  return (
+    <>
+      <ErrorMessage error={error} />
+      <button
+        type="button"
+        className="pds-button pds-button-outline justify-self-start"
+        onClick={() => setEditing('new')}
+      >
+        Add habit
+      </button>
+      {data.habits.length === 0 && (
+        <p className="pds-card">No habits yet. Add one here, or ask an agent to.</p>
+      )}
+      <ul className="grid gap-4">
+        {data.habits.map((habit, index) => (
+          <HabitCard
+            key={habit.id}
+            habit={habit}
+            today={data.today}
+            index={index}
+            last={index === data.habits.length - 1}
+            edit={() => setEditing(habit)}
+          />
+        ))}
+      </ul>
+      {editing && (
+        <HabitDialog
+          habit={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  )
+}
+
+function HabitCard({
+  habit,
+  today,
+  index,
+  last,
+  edit,
+}: {
+  habit: Habit
+  today: string
+  index: number
+  last: boolean
+  edit: () => void
+}) {
+  const { refresh } = useDeck()
+  const { busy, error, run } = useAction()
+  const move = (position: number) =>
+    void run(async () => {
+      await runCommand('habits_update', { id: habit.id, version: habit.version, position })
+      await refresh()
+    })
+
+  return (
+    <li className="pds-card grid gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <HabitToday habit={habit} today={today} />
+        </div>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            className="pds-button pds-button-sm"
+            aria-label={`Move ${habit.name} up`}
+            disabled={busy || index === 0}
+            onClick={() => move(index - 1)}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            className="pds-button pds-button-sm"
+            aria-label={`Move ${habit.name} down`}
+            disabled={busy || last}
+            onClick={() => move(index + 1)}
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            className="pds-button pds-button-sm pds-button-outline"
+            aria-label={`Edit ${habit.name}`}
+            onClick={edit}
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+      <ErrorMessage error={error} />
+      <p className="pds-hint">
+        {describeSchedule(habit)} · Best in the last year: {plural(habit.bestStreak, habit.every)}
+      </p>
+      <RecentDays habit={habit} today={today} />
+      <Heatmap habit={habit} today={today} weeks={WEEKS} />
+    </li>
+  )
+}
+
+/** Fills in or clears a day that was missed. */
+function RecentDays({ habit, today }: { habit: Habit; today: string }) {
+  const { busy, error, set } = useCheckIn(habit)
+  const counts = new Map(habit.checkIns.map(({ date, count }) => [date, count]))
+  const days = Array.from({ length: RECENT_DAYS }, (_, day) =>
+    addDays(today, day + 1 - RECENT_DAYS),
+  )
+  return (
+    <>
+      <div
+        className="deck-days"
+        data-colour={habit.colour}
+        role="group"
+        aria-label={`${habit.name}, last ${RECENT_DAYS} days`}
+      >
+        {days.map((date) => {
+          const count = counts.get(date) ?? 0
+          const level = levelOf(habit, count)
+          return (
+            <button
+              key={date}
+              type="button"
+              className="deck-day"
+              aria-label={formatDate(date)}
+              aria-pressed={level === 2 ? true : level === 1 ? 'mixed' : false}
+              disabled={busy}
+              onClick={() => set(date, level === 2 ? 0 : dailyGoal(habit))}
+            >
+              {date === today ? 'Today' : DAY_NAMES[weekdayOf(date)]}
+              <span
+                className="deck-day-mark"
+                data-level={level}
+                data-off={(level === 0 && !isScheduled(habit, date)) || undefined}
+                aria-hidden="true"
+              >
+                {level === 2 ? '✓' : level === 1 ? count : ''}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <ErrorMessage error={error} />
+    </>
+  )
+}

@@ -8,7 +8,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks` also has a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks` and `src/modules/habits` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Each command becomes both a web API route and an MCP tool. A write puts its chan
 
 Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to. List the paths of ids and other values that are not content in `notSearched`.
 
-D1 limits how many queries one request can make, to 50 on the free plan. Read several records with `findRecords`, not one at a time.
+D1 limits how many queries one request can make, to 50 on the free plan. Read several records with `findRecords`, not one at a time. `arrange` changes the order of records that have an `order`.
 
 ## Widgets
 
@@ -31,6 +31,10 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result.
 
 A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
+
+## Shared form parts
+
+`src/app/fields.tsx` has a labelled field, a weekday picker and colour names. Give an element `data-colour` with a name from `src/shared/colours.ts`, and use `--deck-colour` in its styles.
 
 ## Screens
 

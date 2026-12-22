@@ -55,6 +55,9 @@ describe.each<[Era, string]>([
           'task_column_delete',
           'task_category_update',
           'task_category_delete',
+          'habits_update',
+          'habits_delete',
+          'habits_check_in',
         ].includes(tool.name),
       )
     }

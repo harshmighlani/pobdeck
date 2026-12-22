@@ -37,6 +37,9 @@ const examples: Record<string, object> = {
   tasks_due: {},
   tasks_column: {},
   tasks_count: {},
+  habits_today: {},
+  habit_streak: { habit: 'any' },
+  habit_heatmap: { habit: 'any' },
 }
 
 describe('modules', () => {

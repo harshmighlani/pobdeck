@@ -17,9 +17,9 @@ export const DeckContext = createContext<DeckState>({
 })
 export const useDeck = () => useContext(DeckContext)
 
-/** Runs a read command, and again whenever the deck changes. */
+/** Runs a read command, and again whenever the deck changes or a new day starts. */
 export function useCommand<Result>(name: string, input: object = {}) {
-  const { revision } = useDeck()
+  const { revision, today } = useDeck()
   const [data, setData] = useState<Result | null>(null)
   const [error, setError] = useState<string | null>(null)
   const body = JSON.stringify(input)
@@ -39,7 +39,7 @@ export function useCommand<Result>(name: string, input: object = {}) {
     return () => {
       current = false
     }
-  }, [name, body, revision])
+  }, [name, body, revision, today])
   return { data, error }
 }
 

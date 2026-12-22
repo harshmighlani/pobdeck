@@ -91,21 +91,30 @@ export async function findRecord<Data extends object>(
   return fromRow(type, row)
 }
 
-/** Finds several records with one query, because D1 limits how many a request can make. */
+/** The records that exist, by id, found with one query because D1 limits how many a request makes. */
+export async function findExisting<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  ids: string[],
+): Promise<Map<string, StoredRecord<Data>>> {
+  const { results } = await db
+    .prepare(`SELECT * FROM ${type.table} WHERE id IN (SELECT value FROM json_each(?1))`)
+    .bind(JSON.stringify(ids))
+    .all<Row>()
+  return new Map(results.map((row) => [row.id, fromRow(type, row)]))
+}
+
+/** Like `findExisting`, but refuses if any is missing. */
 export async function findRecords<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
   ids: string[],
 ): Promise<StoredRecord<Data>[]> {
-  const { results } = await db
-    .prepare(`SELECT * FROM ${type.table} WHERE id IN (SELECT value FROM json_each(?1))`)
-    .bind(JSON.stringify(ids))
-    .all<Row>()
-  const found = new Map(results.map((row) => [row.id, row]))
+  const found = await findExisting(db, type, ids)
   return ids.map((id) => {
-    const row = found.get(id)
-    if (!row) throw new CommandError('not_found', `There is no ${type.name} with the id ${id}.`)
-    return fromRow(type, row)
+    const record = found.get(id)
+    if (!record) throw new CommandError('not_found', `There is no ${type.name} with the id ${id}.`)
+    return record
   })
 }
 

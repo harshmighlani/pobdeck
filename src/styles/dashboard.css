@@ -139,19 +139,95 @@
     width: var(--pds-space-2);
     height: var(--pds-space-2);
     border-radius: var(--pds-radius-pill);
-    background: var(--deck-category-colour, var(--pds-muted-foreground));
+    background: var(--deck-colour);
   }
-  .deck-category[data-colour='blue'] {
-    --deck-category-colour: var(--pds-info);
+  [data-colour] {
+    --deck-colour: var(--pds-muted-foreground);
   }
-  .deck-category[data-colour='green'] {
-    --deck-category-colour: var(--pds-success);
+  [data-colour='blue'] {
+    --deck-colour: var(--pds-info);
   }
-  .deck-category[data-colour='amber'] {
-    --deck-category-colour: var(--pds-warning);
+  [data-colour='green'] {
+    --deck-colour: var(--pds-success);
   }
-  .deck-category[data-colour='red'] {
-    --deck-category-colour: var(--pds-danger);
+  [data-colour='amber'] {
+    --deck-colour: var(--pds-warning);
+  }
+  [data-colour='red'] {
+    --deck-colour: var(--pds-danger);
+  }
+
+  /* The last seven days of a habit. */
+  .deck-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--pds-space-1);
+    max-width: calc(var(--pds-space-16) * 6);
+  }
+  .deck-day {
+    display: grid;
+    justify-items: center;
+    gap: var(--pds-space-1);
+    padding-block: var(--pds-space-2);
+    border-radius: var(--pds-radius-card);
+    font: var(--pds-type-caption);
+    color: var(--pds-foreground);
+    cursor: pointer;
+  }
+  .deck-day:hover {
+    background: var(--pds-hover);
+  }
+  .deck-day:focus-visible {
+    outline: 2px solid var(--pds-ring);
+  }
+  .deck-day:disabled {
+    cursor: not-allowed;
+  }
+  .deck-day-mark {
+    display: grid;
+    place-items: center;
+    width: var(--pds-space-6);
+    height: var(--pds-space-6);
+    border: 1px solid var(--pds-input-border);
+    border-radius: var(--pds-radius-pill);
+    font: var(--pds-type-label);
+  }
+  .deck-day-mark[data-level='1'] {
+    border-color: var(--deck-colour);
+  }
+  .deck-day-mark[data-level='2'] {
+    background: var(--deck-colour);
+    border-color: var(--deck-colour);
+    color: var(--pds-surface);
+  }
+  .deck-day-mark[data-off] {
+    border-style: dashed;
+    border-color: var(--pds-border);
+  }
+
+  /* One column for each week, Monday first. Newest is on the right, so scrolling starts there. */
+  .deck-heatmap-scroll {
+    display: flex;
+    flex-direction: row-reverse;
+    overflow-x: auto;
+  }
+  .deck-heatmap {
+    flex: none;
+    margin-inline-end: auto;
+  }
+  .deck-heatmap rect {
+    fill: var(--pds-disabled);
+    stroke: var(--pds-border);
+  }
+  .deck-heatmap rect[data-off] {
+    fill: transparent;
+  }
+  .deck-heatmap rect[data-level='1'] {
+    fill: color-mix(in srgb, var(--deck-colour) 45%, var(--pds-surface));
+  }
+  .deck-heatmap rect[data-level='2'] {
+    fill: var(--deck-colour);
+    stroke: var(--deck-colour);
   }
 
   .deck-board {

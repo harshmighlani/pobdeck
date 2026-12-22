@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LABEL_COLOURS } from '../../shared/colours.js'
 import { WEEKDAYS } from '../../shared/dates.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
@@ -15,7 +16,6 @@ const MAX_COLUMNS = 12
 const MAX_CATEGORIES = 50
 
 export const PRIORITIES = ['none', 'low', 'medium', 'high'] as const
-export const CATEGORY_COLOURS = ['grey', 'blue', 'green', 'amber', 'red'] as const
 
 const repeat = z.object({
   every: z.number().int(),
@@ -63,7 +63,7 @@ export const columnType: RecordType<ColumnData> = {
   checkRestore: async (db) => checkRoom((await readColumns(db)).length, MAX_COLUMNS, 'columns'),
 }
 
-const categoryData = z.object({ name: z.string(), colour: z.enum(CATEGORY_COLOURS) })
+const categoryData = z.object({ name: z.string(), colour: z.enum(LABEL_COLOURS) })
 export type CategoryData = z.infer<typeof categoryData>
 export const categoryType: RecordType<CategoryData> = {
   name: 'task category',
