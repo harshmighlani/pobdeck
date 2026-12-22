@@ -165,6 +165,15 @@ it('accepts the team domain with or without https', () => {
   }
 })
 
+it('lets the browser keep built files, but not pages or data', async () => {
+  const keeps = async (path: string, token?: string) =>
+    (await send(path, withToken({}, token))).headers.get('Cache-Control') ?? ''
+  expect(await keeps('/assets/index-abc.js')).toContain('immutable')
+  expect(await keeps('/assets/index-abc.js', await signToken())).toContain('immutable')
+  expect(await keeps('/', await signToken())).not.toContain('immutable')
+  expect(await keeps('/setup/status')).toBe('no-store')
+})
+
 it('serves the app with security headers to a signed-in owner', async () => {
   const response = await send('/', withToken({}, await signToken()))
   expect(await response.text()).toBe('asset:/')

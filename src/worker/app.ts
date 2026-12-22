@@ -23,10 +23,8 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
 
     // Says what is wrong with the setup, and holds nothing else, so it needs no sign-in.
     if (url.pathname === '/setup/status') return json(describeSetup(request, env, auth))
-    if (auth.status !== 'ok') {
-      // Built scripts and styles are public code and hold no owner data. The setup guide needs them.
-      if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request)
-    }
+    // Built scripts and styles are public code and hold no owner data. The setup guide needs them.
+    if (url.pathname.startsWith('/assets/')) return serveAsset(request, env)
 
     if (auth.status === 'unconfigured') {
       if (isDataRoute(url.pathname)) {
@@ -64,6 +62,15 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
       return secure(response, contentSecurityPolicy)
     },
   }
+}
+
+/** A built file's name changes with its content, so the browser need not ask for it again. */
+async function serveAsset(request: Request, env: DeckEnv): Promise<Response> {
+  const asset = await env.ASSETS.fetch(request)
+  if (!asset.ok || asset.headers.get('Content-Type')?.startsWith('text/html')) return asset
+  const response = new Response(asset.body, asset)
+  response.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+  return response
 }
 
 /** Whether a browser is opening a page, so that the answer should be one too. */
