@@ -43,6 +43,7 @@ export interface SessionState {
   error: string | null
   mine: Content
   saved: Saved | null
+  start: object
   clashes: TitleOrTextClash[]
   /** Goes up when `mine` changes in some other way than by typing, so the editor must follow. */
   outside: number
@@ -84,7 +85,7 @@ const isSame = (a: Content, b: Content) =>
 export class NoteSession {
   #saved: Saved | null
   #mine: Content
-  readonly #start: object
+  #start: object
   #clashes: TitleOrTextClash[]
   #outside = 0
   #status: Status = 'saved'
@@ -144,6 +145,13 @@ export class NoteSession {
     if (this.#status !== 'offline' && this.#status !== 'signed-out') this.#setStatus('saving')
     const left = this.#waitingSince + LONGEST_MS - Date.now()
     this.#schedule(Math.max(0, Math.min(PAUSE_MS, left)))
+  }
+
+  /** Adds to what a note that is not on the deck yet starts with. */
+  startWith(changes: object) {
+    this.#start = { ...this.#start, ...changes }
+    if (this.isDirty) this.#keep()
+    this.#announce()
   }
 
   /** Puts the note as it was at another time, as an entry of its own in the history. */
@@ -347,6 +355,7 @@ export class NoteSession {
       error: this.#error,
       mine: this.#mine,
       saved: this.#saved,
+      start: this.#start,
       clashes: this.#clashes,
       outside: this.#outside,
     }

@@ -9,7 +9,7 @@ const addNote = async (text: string) =>
   (await ok<{ note: { id: string } }>('notes_add', { text })).note.id
 const trashNote = async (text: string) => {
   const id = await addNote(text)
-  await ok('notes_delete', { id, version: 1 })
+  await ok('notes_organise', { action: 'delete', notes: [id] })
   return { type: 'note', id }
 }
 const trashItems = async () => (await ok<{ items: { id: string }[] }>('trash_list', {})).items
@@ -32,7 +32,7 @@ describe('deleting for good', () => {
   it('leaves none of the text anywhere, but logs that it happened', async () => {
     const id = await addNote('zebra one')
     await ok('notes_update', { id, version: 1, text: 'zebra two' })
-    await ok('notes_delete', { id, version: 2 })
+    await ok('notes_organise', { action: 'delete', notes: [id] })
     const kept = await trashNote('giraffe')
     expect(await everything()).toContain('zebra one')
 

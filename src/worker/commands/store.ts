@@ -38,6 +38,8 @@ export interface RecordType<Data extends object = object> {
   hasFile?: boolean
   /** A table with more about each record, by `record_id`, that history must not keep. */
   companion?: string
+  /** True if it only supports other records, so nobody would look for it in the trash. */
+  unlisted?: boolean
   /** True if agents cannot change it, even by undoing or restoring. */
   ownerOnly?: boolean
   /** Refuses to bring back something that has nowhere to go. */
@@ -134,26 +136,48 @@ export async function searchRecords<Data extends object>(
   words: string[],
   limit: number,
 ): Promise<StoredRecord<Data>[]> {
-  // instr has no wildcards to escape, and D1 limits the length of LIKE patterns.
-  const ignored = (type.notSearched ?? [])
-    .map((path) => `AND part.fullkey NOT GLOB '${path}*'`)
-    .join(' ')
-  const matches = words.map(
-    (_, index) => `AND EXISTS (
-      SELECT 1 FROM json_tree(${type.table}.data) AS part
-      WHERE part.type = 'text' ${ignored}
-        AND instr(lower(part.value), ?${index + 2}) > 0
-    )`,
-  )
   const { results } = await db
     .prepare(
       `SELECT * FROM ${type.table}
-       WHERE deleted_at IS NULL ${type.visible ? `AND ${type.visible}` : ''} ${matches.join(' ')}
+       WHERE deleted_at IS NULL ${type.visible ? `AND ${type.visible}` : ''}
+         AND ${wordTests(type, words, 2)}
        ORDER BY updated_at DESC LIMIT ?1`,
     )
     .bind(limit, ...words)
     .all<Row>()
   return results.map((row) => fromRow(type, row))
+}
+
+/** The ids of live records whose text contains every word. */
+export async function matching<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  words: string[],
+): Promise<Set<string>> {
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM ${type.table} WHERE deleted_at IS NULL AND ${wordTests(type, words, 1)}`,
+    )
+    .bind(...words)
+    .all<{ id: string }>()
+  return new Set(results.map(({ id }) => id))
+}
+
+/** SQL that is true for records with every word, which are bound from `first`. */
+function wordTests<Data extends object>(type: RecordType<Data>, words: string[], first: number) {
+  // instr has no wildcards to escape, and D1 limits the length of LIKE patterns.
+  const ignored = (type.notSearched ?? [])
+    .map((path) => `AND part.fullkey NOT GLOB '${path}*'`)
+    .join(' ')
+  return words
+    .map(
+      (_, index) => `EXISTS (
+      SELECT 1 FROM json_tree(${type.table}.data) AS part
+      WHERE part.type = 'text' ${ignored}
+        AND instr(lower(part.value), ?${index + first}) > 0
+    )`,
+    )
+    .join(' AND ')
 }
 
 /**
@@ -358,8 +382,9 @@ export class Draft {
           .delete(this.#files.map(({ key }) => key))
           .catch((failure) => console.error('Unused files were left behind', failure))
       }
-      // Another write reached this version first, so its history row already exists.
-      if (/UNIQUE constraint failed: changes\./.test(String(error))) throw changedSinceRead()
+      // Another write reached this version first, so its history row already exists, or has just
+      // taken a name that must be unique.
+      if (/UNIQUE constraint failed/.test(String(error))) throw changedSinceRead()
       // The entry being undone has just been replaced by a later save in the same sitting.
       if (activity.undoes && /FOREIGN KEY constraint failed/.test(String(error))) {
         throw changedSinceRead()

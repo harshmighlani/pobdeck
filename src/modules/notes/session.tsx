@@ -13,14 +13,7 @@ import type { Note } from './notes.js'
 /** Notes that are open or have words still to be saved. */
 const sessions = new Map<string, NoteSession>()
 const listeners = new Set<() => void>()
-let unsaved: string[] = []
-
-function noticeUnsaved() {
-  const next = [...sessions.values()].filter(({ isDirty }) => isDirty).map(({ id }) => id)
-  if (next.join() === unsaved.join()) return
-  unsaved = next
-  listeners.forEach((listener) => listener())
-}
+const tellListeners = () => listeners.forEach((listener) => listener())
 
 // Drafts are kept by tab, because the same note can be open in two. A tab holds a lock for as long
 // as it lives, so that another can tell when what it left behind is free to pick up.
@@ -51,12 +44,12 @@ const tools: SessionTools = {
       console.error('Unsaved words could not be kept in the browser', error)
       atRisk.add(id)
     }
-    noticeUnsaved()
+    tellListeners()
   },
   forget(id) {
     localStorage.removeItem(keyOf(id))
     atRisk.delete(id)
-    queueMicrotask(noticeUnsaved)
+    queueMicrotask(tellListeners)
   },
   onSaved(activityId, added) {
     if (added) askToRefresh()
@@ -87,7 +80,7 @@ async function adopt() {
       }
     }
   })
-  noticeUnsaved()
+  tellListeners()
 }
 void adopt()
 
@@ -158,13 +151,12 @@ export function useSession(id: string, note: Note | undefined): NoteSession | nu
 export const useSessionState = (session: NoteSession) =>
   useSyncExternalStore(session.subscribe, session.getState)
 
-/** Ids of the notes with words that the deck does not have yet. */
-export const useUnsaved = () =>
+/** The title of a note as it is being typed, or null if it is not open. */
+export const useOpenTitle = (id: string) =>
   useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    () => unsaved,
+    () => sessions.get(id)?.getState().mine.title ?? null,
   )
-export const sessionOf = (id: string) => sessions.get(id)

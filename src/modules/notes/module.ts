@@ -1,14 +1,15 @@
 import { z } from 'zod'
 import { anyRecord, defineModule } from '../../worker/modules.js'
 import { cutShort, noteCommands, readNotes } from './commands.js'
-import { NOTE } from './records.js'
+import { NOTE, ORDER } from './records.js'
+import { readTags, TAG } from './tags.js'
 
 const count = z.number().int().min(1).max(50).default(5).meta({ title: 'How many to show' })
 
 export default defineModule({
   name: 'notes',
   title: 'Notes',
-  recordTypes: [anyRecord(NOTE)],
+  recordTypes: [anyRecord(NOTE), anyRecord(TAG), anyRecord(ORDER)],
   commands: noteCommands,
   widgets: [
     {
@@ -32,9 +33,17 @@ export default defineModule({
     {
       type: 'notes_recent',
       title: 'Recent notes',
-      description: 'Links to the notes changed most recently, by title.',
+      description: 'Links to the notes changed most recently, by title. Can show only one tag.',
       size: { w: 4, h: 4 },
-      settings: z.strictObject({ count }),
+      settings: z.strictObject({
+        count,
+        tag: z
+          .string()
+          .max(100)
+          .default('')
+          .describe('A tag id from notes_list with outline, or empty for all.')
+          .meta({ title: 'Tag', editor: 'note_tag' }),
+      }),
     },
     {
       type: 'note_capture',
@@ -46,7 +55,12 @@ export default defineModule({
   ],
   // The start of each is enough to choose from, and notes can be long.
   async overview({ db }) {
-    const { noteCount, notes } = await readNotes(db, 5)
-    return { noteCount, notes: notes.map((note) => cutShort(note, 500)) }
+    const tags = await readTags(db)
+    const { noteCount, notes } = await readNotes(db, { limit: 5 }, tags)
+    return {
+      noteCount,
+      notes: notes.map((note) => cutShort(note, 500)),
+      tags: tags.pathsOf(tags.all.map(({ id }) => id)),
+    }
   },
 })

@@ -1,31 +1,36 @@
 import { inTree, usePages } from './notes.js'
 
+/** Chooses the note that others go inside. */
 export function ParentPicker({
   id,
-  child,
+  children,
   value,
+  choose = false,
   onChange,
 }: {
-  id: string
-  child: string | undefined
+  id?: string
+  /** What is moving, which cannot go inside itself. */
+  children: string[]
   value: string | null
+  /** True if nothing is chosen yet, so that the top is a choice too. */
+  choose?: boolean
   onChange: (value: string | null) => void
 }) {
   const { data } = usePages()
-  const tree = inTree(data?.pages ?? [])
-  // A page cannot go inside itself, nor inside the ones it holds, which follow it.
-  const own = tree.findIndex((page) => page.id === child)
-  const following = tree.slice(own + 1)
-  const next = following.findIndex(({ depth }) => depth <= (tree[own]?.depth ?? 0))
-  const held = own < 0 ? 0 : 1 + (next < 0 ? following.length : next)
-  const allowed = tree.toSpliced(Math.max(own, 0), held)
+  const barred = new Set(children)
+  const allowed = inTree(data?.pages ?? []).filter(({ id, parent, archived }) => {
+    // A note comes after the one that holds it, so those inside are barred in turn.
+    if (parent !== null && barred.has(parent)) barred.add(id)
+    return !barred.has(id) && (!archived || id === value)
+  })
   return (
     <select
       id={id}
       className="pds-input"
-      value={value ?? ''}
+      value={choose ? 'choose' : (value ?? '')}
       onChange={(event) => onChange(event.target.value || null)}
     >
+      {choose && <option value="choose">Choose…</option>}
       <option value="">No other note</option>
       {value !== null && !allowed.some((page) => page.id === value) && (
         <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>

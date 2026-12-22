@@ -1,5 +1,6 @@
 import type { Actor } from '../../app/api.js'
 import { useCommand } from '../../app/deck.js'
+import type { LabelColour } from '../../shared/colours.js'
 
 export interface NoteFields {
   text: string
@@ -13,6 +14,11 @@ export interface Note extends NoteFields {
   version: number
   updatedAt: string
   updatedBy: Actor
+  tags: string[]
+  favourite: boolean
+  archived: boolean
+  /** The words around what was searched for. */
+  match?: string
 }
 /** A note without its text. */
 export interface Page {
@@ -21,11 +27,31 @@ export interface Page {
   title: string
   icon: string
   parent: string | null
+  tags: string[]
+  favourite: boolean
+  /** Also true if a note it is inside is in the archive. */
+  archived: boolean
+  createdAt: string
   updatedAt: string
 }
+export interface Tag {
+  id: string
+  /** With the tags it is inside, such as work/clients. */
+  path: string
+  name: string
+  colour: LabelColour
+  parent: string | null
+  count: number
+}
 
-export const usePages = () => useCommand<{ pages: Page[] }>('notes_list', { outline: true })
+export const usePages = () =>
+  useCommand<{ pages: Page[]; tags: Tag[] }>('notes_list', { outline: true })
 export const addressOf = (id: string) => `#/notes/${id}`
+
+/** A list of notes in place of one note: all of them, some, or those with a tag. */
+export const viewOf = (view: 'favourites' | 'archive' | `tag:${string}`) => `#/notes/${view}`
+export const isView = (path: string) =>
+  path === '' || path === 'favourites' || path === 'archive' || path.startsWith('tag:')
 
 export interface TreePage extends Page {
   depth: number

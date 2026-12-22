@@ -17,8 +17,10 @@ interface Log {
 const add = (text: string) => ok<Written>('notes_add', { text })
 const edit = ({ note }: Written, text: string) =>
   ok<Written>('notes_update', { id: note.id, version: note.version, text })
-const remove = ({ note }: Written) =>
-  ok<Written>('notes_delete', { id: note.id, version: note.version })
+const remove = async ({ note }: Written) => ({
+  ...(await ok<Written>('notes_organise', { action: 'delete', notes: [note.id] })),
+  note,
+})
 const undo = ({ activityId }: { activityId: string }) =>
   ok<{ activityId: string }>('undo', { activityId })
 const overview = async () => {
@@ -46,7 +48,6 @@ describe('editing', () => {
     await edit(added, 'Second')
     const stale = { id: added.note.id, version: 1 }
     await refused('notes_update', { ...stale, text: 'Lost' }, 409, /version 2/)
-    await refused('notes_delete', stale, 409, /changed since/)
     await refused('notes_update', { ...stale, version: 3, text: 'Lost' }, 409, /changed since/)
   })
 
@@ -95,7 +96,7 @@ describe('the trash', () => {
 
     const { id } = deleted.note
     await refused('notes_update', { id, version: 2, text: 'x' }, 409, /in the trash/)
-    await refused('notes_delete', { id, version: 2 }, 409, /in the trash/)
+    await refused('notes_organise', { action: 'delete', notes: [id] }, 409, /in the trash/)
 
     await ok('trash_restore', { type: 'note', id })
     expect(await overview()).toMatchObject({ noteCount: 2, trashCount: 0 })
@@ -117,7 +118,10 @@ describe('undo', () => {
     expect(await overview()).toMatchObject({ notes: [{ text: 'First', version: 3 }] })
 
     const current = (await overview()).notes[0]!
-    const deleted = await ok<Written>('notes_delete', { id: current.id, version: current.version })
+    const deleted = await ok<Written>('notes_organise', {
+      action: 'delete',
+      notes: [current.id],
+    })
     await undo(deleted)
     expect(await overview()).toMatchObject({ noteCount: 1, trashCount: 0 })
 

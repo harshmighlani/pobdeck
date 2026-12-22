@@ -1,82 +1,247 @@
-import { ChevronRight, SquarePen } from 'lucide-react'
+import { Archive, ChevronRight, SquarePen, Star } from 'lucide-react'
+import { useState, type DragEvent, type ReactNode } from 'react'
+import { ErrorMessage } from '../../app/action.js'
+import { ColourLabel } from '../../app/fields.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
-import { addressOf, inTree, pagesAround, type Page } from './notes.js'
-import { startNote } from './session.js'
+import {
+  addressOf,
+  inTree,
+  pagesAround,
+  viewOf,
+  type Page,
+  type Tag,
+  type TreePage,
+} from './notes.js'
+import { startNote, useOpenTitle } from './session.js'
+import { useOrganise } from './tags-input.js'
 
 export const openNew = (start: object = {}) => {
   window.location.hash = addressOf(startNote(start))
 }
 
 export function PageLink({ page, current = false }: { page: Page; current?: boolean }) {
+  // The open note is called what its page says, which the deck may not have yet.
+  const title = useOpenTitle(page.id)
   return (
     <a
       href={addressOf(page.id)}
       className="deck-page-link"
       aria-current={current ? 'page' : undefined}
+      draggable={false}
     >
       <PageIcon icon={page.icon || 'note'} />
-      <span>{page.title}</span>
+      <span>{title || page.title}</span>
     </a>
   )
 }
 
-export function Sidebar({ pages, current }: { pages: Page[]; current: string }) {
-  const [folded, setFolded] = useRemembered<string[]>('notes-folded', [])
-  // The way to the open note is always shown.
-  const open = new Set(pagesAround(pages, current).map(({ id }) => id))
-  const isFolded = (id: string) => folded.includes(id) && !open.has(id)
-  const tree = inTree(pages)
-  const hidden = new Set<string>()
-  for (const { id, parent } of tree) {
-    if (parent !== null && (hidden.has(parent) || isFolded(parent))) hidden.add(id)
+/** What starts folded can be opened, and stays as it was left. */
+function useFolds(name: string) {
+  const [folded, setFolded] = useRemembered<string[]>(name, [])
+  return {
+    isFolded: (id: string) => folded.includes(id),
+    toggle: (id: string) =>
+      setFolded(folded.includes(id) ? folded.filter((other) => other !== id) : [...folded, id]),
   }
-  const holders = new Set(pages.map(({ parent }) => parent))
+}
 
+function Fold({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="deck-fold"
+      aria-expanded={open}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <ChevronRight aria-hidden="true" />
+    </button>
+  )
+}
+
+export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; current: string }) {
+  const sections = useFolds('notes-sections')
+  const live = pages.filter(({ archived }) => !archived)
+  const favourites = live.filter(({ favourite }) => favourite)
+  const section = (name: string, link: ReactNode, content: ReactNode) => (
+    <section>
+      <div className="deck-notes-section-bar">
+        <Fold open={!sections.isFolded(name)} label={name} onClick={() => sections.toggle(name)} />
+        <h2 className="deck-notes-section">{link}</h2>
+      </div>
+      {!sections.isFolded(name) && content}
+    </section>
+  )
   return (
     <nav className="deck-notes-sidebar" aria-label="Notes">
       <button
         type="button"
         className="pds-button pds-button-primary justify-self-start"
-        onClick={() => openNew()}
+        onClick={() => {
+          const tag = tags.find(({ id }) => current === `tag:${id}`)
+          openNew(tag && { tags: [tag.path] })
+        }}
       >
         <SquarePen aria-hidden="true" className="deck-button-icon" />
         New note
       </button>
-      <section className="grid gap-1">
-        <h2 className="deck-notes-section">
-          <a href="#/notes">All notes</a>
-        </h2>
-        {pages.length === 0 && <p className="pds-hint">No notes yet.</p>}
-        <ul className="deck-tree">
-          {tree
-            .filter(({ id }) => !hidden.has(id))
-            .map((page) => (
-              <li key={page.id} data-depth={Math.min(page.depth, 6)}>
-                {holders.has(page.id) ? (
-                  <button
-                    type="button"
-                    className="deck-fold"
-                    aria-expanded={!isFolded(page.id)}
-                    aria-label={`Notes inside ${page.title}`}
-                    onClick={() =>
-                      setFolded(
-                        folded.includes(page.id)
-                          ? folded.filter((id) => id !== page.id)
-                          : [...folded, page.id],
-                      )
-                    }
-                  >
-                    <ChevronRight aria-hidden="true" />
-                  </button>
-                ) : (
-                  <span className="deck-fold" />
-                )}
+      {favourites.length > 0 &&
+        section(
+          'Favourites',
+          <a href={viewOf('favourites')}>Favourites</a>,
+          <ul>
+            {favourites.map((page) => (
+              <li key={page.id}>
                 <PageLink page={page} current={page.id === current} />
               </li>
             ))}
-        </ul>
-      </section>
+          </ul>,
+        )}
+      {tags.length > 0 && section('Tags', 'Tags', <TagTree tags={tags} current={current} />)}
+      {section(
+        'All notes',
+        <a href="#/notes">All notes</a>,
+        live.length === 0 ? (
+          <p className="pds-hint">No notes yet.</p>
+        ) : (
+          <NoteTree pages={live} current={current} />
+        ),
+      )}
+      {live.length < pages.length && (
+        <a
+          href={viewOf('archive')}
+          className="deck-page-link"
+          aria-current={current === 'archive' ? 'page' : undefined}
+        >
+          <Archive aria-hidden="true" className="deck-button-icon" />
+          <span>Archive</span>
+        </a>
+      )}
     </nav>
+  )
+}
+
+function TagTree({ tags, current }: { tags: Tag[]; current: string }) {
+  const { isFolded, toggle } = useFolds('notes-tags-folded')
+  const hidden = new Set<string>()
+  // They come in order of path, so one that holds others is always before them.
+  for (const { id, parent } of tags) {
+    if (parent !== null && (hidden.has(parent) || isFolded(parent))) hidden.add(id)
+  }
+  return (
+    <ul className="deck-tree">
+      {tags
+        .filter(({ id }) => !hidden.has(id))
+        .map((tag) => (
+          <li key={tag.id} data-depth={tag.path.split('/').length - 1}>
+            {tags.some(({ parent }) => parent === tag.id) ? (
+              <Fold
+                open={!isFolded(tag.id)}
+                label={`Tags inside ${tag.name}`}
+                onClick={() => toggle(tag.id)}
+              />
+            ) : (
+              <span className="deck-fold" />
+            )}
+            <a
+              href={viewOf(`tag:${tag.id}`)}
+              className="deck-page-link"
+              aria-current={current === `tag:${tag.id}` ? 'page' : undefined}
+            >
+              <ColourLabel colour={tag.colour}>{tag.name}</ColourLabel>
+              <span className="pds-hint">{tag.count}</span>
+            </a>
+          </li>
+        ))}
+    </ul>
+  )
+}
+
+type Place = 'before' | 'inside' | 'after'
+
+function NoteTree({ pages, current }: { pages: Page[]; current: string }) {
+  const { isFolded, toggle } = useFolds('notes-folded')
+  const { error, organise } = useOrganise()
+  const [dragged, setDragged] = useState<string | null>(null)
+  const [target, setTarget] = useState<{ id: string; place: Place } | null>(null)
+  // The way to the open note is always shown.
+  const open = new Set(pagesAround(pages, current).map(({ id }) => id))
+  const isShut = (id: string) => isFolded(id) && !open.has(id)
+  const tree = inTree(pages)
+  const hidden = new Set<string>()
+  for (const { id, parent } of tree) {
+    if (parent !== null && (hidden.has(parent) || isShut(parent))) hidden.add(id)
+  }
+  const holders = new Set(pages.map(({ parent }) => parent))
+
+  /** Where a note would go if it were let go here. Not inside itself. */
+  function placeAt(event: DragEvent<HTMLElement>, page: TreePage): Place | null {
+    if (dragged === null || dragged === page.id) return null
+    if (pagesAround(pages, page.id).some(({ id }) => id === dragged)) return null
+    const { top, height } = event.currentTarget.getBoundingClientRect()
+    const down = (event.clientY - top) / height
+    return down < 0.3 ? 'before' : down > 0.7 ? 'after' : 'inside'
+  }
+  function drop(page: TreePage, place: Place) {
+    if (place === 'inside') return organise([dragged!], { parent: page.id })
+    const beside = tree.filter(({ parent, id }) => parent === page.parent && id !== dragged)
+    const at = beside.findIndex(({ id }) => id === page.id) + (place === 'after' ? 1 : 0)
+    return organise([dragged!], { parent: page.parent, before: beside[at]?.id ?? null })
+  }
+
+  return (
+    <>
+      <ErrorMessage error={error} />
+      <ul className="deck-tree">
+        {tree
+          .filter(({ id }) => !hidden.has(id))
+          .map((page) => (
+            <li
+              key={page.id}
+              data-depth={Math.min(page.depth, 6)}
+              data-drop={target?.id === page.id ? target.place : undefined}
+              draggable
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move'
+                // Dropped in some text, it is a link to the note.
+                event.dataTransfer.setData('text/plain', `[${page.title}](${addressOf(page.id)})`)
+                setDragged(page.id)
+              }}
+              onDragEnd={() => {
+                setDragged(null)
+                setTarget(null)
+              }}
+              onDragOver={(event) => {
+                const place = placeAt(event, page)
+                if (place) event.preventDefault()
+                if (target?.id !== page.id || target.place !== place) {
+                  setTarget(place && { id: page.id, place })
+                }
+              }}
+              onDrop={(event) => {
+                const place = placeAt(event, page)
+                if (!place) return
+                event.preventDefault()
+                void drop(page, place)
+              }}
+            >
+              {holders.has(page.id) ? (
+                <Fold
+                  open={!isShut(page.id)}
+                  label={`Notes inside ${page.title}`}
+                  onClick={() => toggle(page.id)}
+                />
+              ) : (
+                <span className="deck-fold" />
+              )}
+              <PageLink page={page} current={page.id === current} />
+              {page.favourite && (
+                <Star aria-label="Favourite" role="img" className="deck-button-icon deck-star" />
+              )}
+            </li>
+          ))}
+      </ul>
+    </>
   )
 }

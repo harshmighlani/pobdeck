@@ -96,7 +96,7 @@ export async function ok<Result>(name: string, input: object): Promise<Result> {
 /** Counts everything saved except the starter dashboard and task columns, so a test can show that a refused request saved nothing. */
 export async function countSaved(): Promise<number> {
   const total = await testEnv.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM dashboards WHERE id <> 'home') + (SELECT COUNT(*) FROM themes) + (SELECT COUNT(*) FROM activity)
+    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM note_tags) + (SELECT COUNT(*) FROM note_orders) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM dashboards WHERE id <> 'home') + (SELECT COUNT(*) FROM themes) + (SELECT COUNT(*) FROM activity)
        + (SELECT COUNT(*) FROM tasks) + (SELECT COUNT(*) FROM task_categories)
        + (SELECT COUNT(*) FROM habits) + (SELECT COUNT(*) FROM habit_check_ins) + (SELECT COUNT(*) FROM tracked_items) + (SELECT COUNT(*) FROM images)
        + (SELECT COUNT(*) FROM calendar_events) + (SELECT COUNT(*) FROM calendar_feeds) + (SELECT COUNT(*) FROM calendar_sources)

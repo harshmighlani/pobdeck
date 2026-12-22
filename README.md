@@ -47,47 +47,47 @@ npm run try:mcp -- "Hello from an agent"
 
 ## MCP tools
 
-| Tool | What it does |
-| --- | --- |
-| `deck_overview` | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
-| `dashboard_edit` | Adds, renames or deletes a dashboard |
-| `search` | Finds anything on the deck that contains the words given |
-| `record_read` | Reads the whole of one item that search found |
-| `widget_types` | Lists the kinds of widget and the settings each takes, with advice on layout |
-| `widgets_add` | Adds one or more widgets |
-| `widget_update` | Changes a widget's title, settings or look, or moves it to another dashboard |
-| `widget_delete` | Moves a widget to the trash |
-| `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout |
-| `notes_list` | Reads the most recent notes, one note with its blocks, or the titles of all of them |
-| `notes_add` | Adds a note, with an optional title, icon, cover and the note it is inside |
-| `notes_update` | Changes a note, all at once or single blocks of it, or moves it |
-| `notes_delete` | Moves a note and those inside it to the trash |
-| `tasks_list` | Reads tasks, with the board's columns, the categories, counts and today's date |
-| `tasks_add` | Adds one or more tasks |
-| `tasks_update` | Edits, moves, completes or reopens one or more tasks |
-| `tasks_delete` | Moves one or more tasks to the trash |
-| `task_column_edit` | Adds, renames, moves or deletes a column of the board |
-| `task_category_edit` | Adds, changes or deletes a category |
-| `habits_list` | Reads habits, with progress, streaks and recent check-ins |
-| `habits_add` | Adds a habit |
-| `habits_update` | Edits or moves a habit |
-| `habits_delete` | Moves a habit to the trash |
-| `habits_check_in` | Records doing one or more habits, today or on earlier days |
-| `tracker_list` | Reads tracked items, by status or group, with counts |
-| `tracker_save` | Adds or updates up to 50 tracked items as one change |
-| `tracker_delete` | Moves a tracked item to the trash |
-| `calendar_list` | Reads what is on between two dates, from the owner's events and the calendars they follow |
-| `events_edit` | Adds, changes or deletes up to 30 of the owner's events as one change |
-| `images_list` | Reads the names, descriptions and ids of images |
-| `image_edit` | Adds an image from the web or as data, changes its words or deletes it |
-| `activity_list` | Lists recent changes, who made them and whether they can be undone |
-| `activity_get` | Shows what one change replaced |
-| `undo` | Undoes one change, whoever made it |
-| `trash_list` | Lists deleted items |
-| `trash_restore` | Puts a deleted item back |
-| `settings_update` | Sets the theme, light or dark, the time zone and when a new day starts |
-| `themes_list` | Lists the themes and their colours |
-| `theme_edit` | Adds, changes or deletes a custom theme. Its text must be readable |
+| Tool                 | What it does                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `deck_overview`      | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
+| `dashboard_edit`     | Adds, renames or deletes a dashboard                                                                                |
+| `search`             | Finds anything on the deck that contains the words given                                                            |
+| `record_read`        | Reads the whole of one item that search found                                                                       |
+| `widget_types`       | Lists the kinds of widget and the settings each takes, with advice on layout                                        |
+| `widgets_add`        | Adds one or more widgets                                                                                            |
+| `widget_update`      | Changes a widget's title, settings or look, or moves it to another dashboard                                        |
+| `widget_delete`      | Moves a widget to the trash                                                                                         |
+| `dashboard_arrange`  | Moves and resizes widgets, on the desktop or phone layout                                                           |
+| `notes_list`         | Reads the most recent notes, one note with its blocks, or the titles of all of them                                 |
+| `notes_add`          | Adds a note, with an optional title, icon, cover and the note it is inside                                          |
+| `notes_update`       | Changes a note, all at once or single blocks of it, or moves it                                                     |
+| `notes_organise`     | Tags, moves, orders, archives or deletes several notes at once, and edits tags                                      |
+| `tasks_list`         | Reads tasks, with the board's columns, the categories, counts and today's date                                      |
+| `tasks_add`          | Adds one or more tasks                                                                                              |
+| `tasks_update`       | Edits, moves, completes or reopens one or more tasks                                                                |
+| `tasks_delete`       | Moves one or more tasks to the trash                                                                                |
+| `task_column_edit`   | Adds, renames, moves or deletes a column of the board                                                               |
+| `task_category_edit` | Adds, changes or deletes a category                                                                                 |
+| `habits_list`        | Reads habits, with progress, streaks and recent check-ins                                                           |
+| `habits_add`         | Adds a habit                                                                                                        |
+| `habits_update`      | Edits or moves a habit                                                                                              |
+| `habits_delete`      | Moves a habit to the trash                                                                                          |
+| `habits_check_in`    | Records doing one or more habits, today or on earlier days                                                          |
+| `tracker_list`       | Reads tracked items, by status or group, with counts                                                                |
+| `tracker_save`       | Adds or updates up to 50 tracked items as one change                                                                |
+| `tracker_delete`     | Moves a tracked item to the trash                                                                                   |
+| `calendar_list`      | Reads what is on between two dates, from the owner's events and the calendars they follow                           |
+| `events_edit`        | Adds, changes or deletes up to 30 of the owner's events as one change                                               |
+| `images_list`        | Reads the names, descriptions and ids of images                                                                     |
+| `image_edit`         | Adds an image from the web or as data, changes its words or deletes it                                              |
+| `activity_list`      | Lists recent changes, who made them and whether they can be undone                                                  |
+| `activity_get`       | Shows what one change replaced                                                                                      |
+| `undo`               | Undoes one change, whoever made it                                                                                  |
+| `trash_list`         | Lists deleted items                                                                                                 |
+| `trash_restore`      | Puts a deleted item back                                                                                            |
+| `settings_update`    | Sets the theme, light or dark, the time zone and when a new day starts                                              |
+| `themes_list`        | Lists the themes and their colours                                                                                  |
+| `theme_edit`         | Adds, changes or deletes a custom theme. Its text must be readable                                                  |
 
 The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
 
@@ -202,22 +202,23 @@ npm run deploy
 2. In **Zero Trust > Access controls > Applications**, edit the new application. Under **Advanced settings**, turn on **Managed OAuth**.
 3. Under **Allowed redirect URIs**, add the addresses for the agents you use:
 
-   | Agent | Redirect URI |
-   | --- | --- |
-   | Claude | `https://claude.ai/api/mcp/auth_callback` |
-   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect` |
-   | Muse | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback` |
+   | Agent                 | Redirect URI                                                                                    |
+   | --------------------- | ----------------------------------------------------------------------------------------------- |
+   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                       |
+   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                   |
+   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback` |
 
    Meta does not document Muse's address, so it may change. An agent whose address is missing fails to register before you reach the sign-in page.
+
 4. Set the two secrets below under the Worker's **Settings > Variables and Secrets**, or with `npx wrangler secret put <name>`.
 5. Add `https://<your deck>/mcp` to your agent as an MCP server that uses OAuth.
 
 A deployed deck serves only a setup guide until both Worker secrets are set:
 
-| Secret | Value |
-| --- | --- |
-| `ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain, such as `your-team.cloudflareaccess.com` |
-| `ACCESS_AUD` | The Audience (AUD) tag of the Access application that protects the deck |
+| Secret               | Value                                                                   |
+| -------------------- | ----------------------------------------------------------------------- |
+| `ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain, such as `your-team.cloudflareaccess.com`   |
+| `ACCESS_AUD`         | The Audience (AUD) tag of the Access application that protects the deck |
 
 After that, every request must carry an Access token with a valid signature, issuer and audience.
 

@@ -12,6 +12,7 @@ describe('commands over the web API', () => {
     const overview = await (await command('notes_list', {})).json()
     expect(overview).toEqual({
       noteCount: 1,
+      found: 1,
 
       notes: [{ ...note, text: 'Buy milk', version: 1, createdBy: by, updatedBy: by }],
     })

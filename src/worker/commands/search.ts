@@ -1,36 +1,11 @@
 import { z } from 'zod'
 import { defineRead } from './define.js'
 import { CommandError } from './errors.js'
-import {
-  findRecord,
-  recordFields,
-  searchRecords,
-  type RecordType,
-  type StoredRecord,
-} from './store.js'
-import { shorten } from './text.js'
+import { findRecord, recordFields, searchRecords, type RecordType } from './store.js'
+import { excerpt, shorten } from './text.js'
 import { recordType, recordTypes } from './types.js'
 
 const MAX_WORDS = 8
-const CONTEXT = 30
-
-/** Every piece of text in a record, except the names of its parts. */
-function* texts(value: unknown): Generator<string> {
-  if (typeof value === 'string') yield value
-  else if (value && typeof value === 'object')
-    for (const part of Object.values(value)) yield* texts(part)
-}
-
-/** The text around the first match, for telling results apart. */
-function excerpt(record: StoredRecord, words: string[]): string {
-  for (const text of texts(record.data)) {
-    const at = text.toLowerCase().indexOf(words[0]!)
-    if (at < 0) continue
-    const start = Math.max(0, at - CONTEXT)
-    return `${start > 0 ? '…' : ''}${shorten(text.slice(start))}`
-  }
-  return ''
-}
 
 async function searchType(db: D1Database, type: RecordType, words: string[], limit: number) {
   return (await searchRecords(db, type, words, limit)).map((record) => ({
@@ -38,7 +13,7 @@ async function searchType(db: D1Database, type: RecordType, words: string[], lim
     id: record.id,
     version: record.version,
     title: shorten(type.title(record.data)),
-    excerpt: excerpt(record, words),
+    excerpt: excerpt(record.data, words),
     updatedAt: record.updatedAt,
   }))
 }

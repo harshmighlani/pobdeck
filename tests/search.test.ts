@@ -47,7 +47,7 @@ it('leaves out the trash, and widgets on a dashboard in the trash', async () => 
   const widgets = [{ type: 'text', settings: { text: 'secret widget' } }]
   await ok('widgets_add', { dashboard: dashboard.id, widgets })
   expect(await titles('secret')).toHaveLength(2)
-  await ok('notes_delete', { id: note.id, version: 1 })
+  await ok('notes_organise', { action: 'delete', notes: [note.id] })
   await ok('dashboard_edit', { action: 'delete', id: dashboard.id, version: 1 })
   expect(await titles('secret')).toEqual([])
 })
@@ -78,6 +78,6 @@ it('reads the whole of a result, unless it is in the trash', async () => {
   expect(await ok('record_read', target)).toMatchObject({ id: note.id, version: 1, data: { text } })
   await refused('record_read', { ...target, type: 'poem' }, 404, /poem/)
   await refused('record_read', { ...target, id: 'nope' }, 404, /no note/)
-  await ok('notes_delete', { id: note.id, version: 1 })
+  await ok('notes_organise', { action: 'delete', notes: [note.id] })
   await refused('record_read', target, 404, /trash/)
 })

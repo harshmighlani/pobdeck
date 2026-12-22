@@ -11,7 +11,7 @@ import { recordRead, search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
 import { resolveTheme, themeEdit, themeSchema, themesList } from './themes.js'
-import { trashList, trashRestore } from './trash.js'
+import { listedTypes, trashList, trashRestore } from './trash.js'
 import { recordTypes } from './types.js'
 import {
   dashboardArrange,
@@ -47,7 +47,7 @@ const deckOverview = defineRead({
             : [],
         ),
       ),
-      Promise.all(recordTypes.map((type) => countRecords(db, type, 'trash'))),
+      Promise.all(listedTypes.map((type) => countRecords(db, type, 'trash'))),
       readSettings(db),
     ])
     return {

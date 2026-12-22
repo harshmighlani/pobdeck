@@ -16,14 +16,15 @@ import { withoutMarks } from '../../shared/markdown.js'
 import { fileName, writeFile } from './files.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { NoteHistory } from './note-history.js'
-import { addressOf, pagesAround, type Note, type Page } from './notes.js'
+import { addressOf, pagesAround, type Note, type Page, type Tag } from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState } from './session.js'
 import { openNew, PageLink } from './sidebar.js'
+import { NoteTags, useOrganise } from './tags-input.js'
 
 /** A note on its own page, open to be written in. */
-export function NotePage({ id, pages }: { id: string; pages: Page[] }) {
+export function NotePage({ id, pages, tags }: { id: string; pages: Page[]; tags: Tag[] }) {
   const { data, error, code } = useCommand<{ notes: Note[] }>('notes_list', { id })
   const note = data?.notes[0]
   const session = useSession(id, note)
@@ -31,7 +32,7 @@ export function NotePage({ id, pages }: { id: string; pages: Page[] }) {
     if (code === 'not_found') session?.lose()
   }, [session, code])
 
-  if (session) return <OpenNote session={session} note={note} pages={pages} />
+  if (session) return <OpenNote session={session} note={note} pages={pages} tags={tags} />
   if (code === 'not_found') {
     return (
       <div className="deck-note">
@@ -58,10 +59,12 @@ function OpenNote({
   session,
   note,
   pages,
+  tags,
 }: {
   session: NoteSession
   note: Note | undefined
   pages: Page[]
+  tags: Tag[]
 }) {
   const { id } = session
   const { refresh } = useDeck()
@@ -71,6 +74,7 @@ function OpenNote({
   const [history, setHistory] = useState(false)
   const text = useRef<RichTextHandle>(null)
   const { error, run } = useAction()
+  const { error: failed, organise } = useOrganise()
   const around = pagesAround(pages, id)
   const inside = pages.filter(({ parent }) => parent === id)
 
@@ -79,10 +83,17 @@ function OpenNote({
       await session.save()
       const { saved } = session.getState()
       session.discard()
-      if (saved) await runCommand('notes_delete', { id, version: saved.version })
+      if (saved) await runCommand('notes_organise', { action: 'delete', notes: [id] })
       window.location.hash = note?.parent ? addressOf(note.parent) : '#/notes'
       await refresh()
     })
+  const beside = pages.filter(
+    ({ parent, archived }) => parent === (note?.parent ?? null) && !archived,
+  )
+  const place = beside.findIndex((page) => page.id === id)
+  /** Swaps places with the note above or below, as dragging in the list does. */
+  const move = (by: -1 | 1) =>
+    void organise([id], { before: beside[by < 0 ? place - 1 : place + 2]?.id ?? null })
   const download = () =>
     saveFile(
       fileName(mine.title || withoutMarks(mine.text).split('\n')[0]!),
@@ -112,6 +123,18 @@ function OpenNote({
               className="pds-button pds-button-sm deck-format"
               items={[
                 { label: 'Add a note inside', run: () => openNew({ parent: id }) },
+                {
+                  label: note?.favourite ? 'Take out of favourites' : 'Add to favourites',
+                  run: () => void organise([id], { favourite: !note?.favourite }),
+                },
+                ...(place > 0 ? [{ label: 'Move up', run: () => move(-1) }] : []),
+                ...(place >= 0 && place < beside.length - 1
+                  ? [{ label: 'Move down', run: () => move(1) }]
+                  : []),
+                {
+                  label: note?.archived ? 'Take out of archive' : 'Archive',
+                  run: () => void organise([id], { archived: !note?.archived }),
+                },
                 { label: 'History', run: () => setHistory(true) },
                 { label: 'Save as a file', run: download },
                 {
@@ -135,8 +158,22 @@ function OpenNote({
             <PanelRight aria-hidden="true" />
           </button>
         </header>
-        <ErrorMessage error={error} />
-        <NoteEditor session={session} by={note?.updatedBy} autoFocus={isNew} handle={text} />
+        <ErrorMessage error={error ?? failed} />
+        {note?.archived && (
+          <p className="pds-hint">
+            In the archive.{' '}
+            <button
+              type="button"
+              className="deck-link"
+              onClick={() => void organise([id], { archived: false })}
+            >
+              Take it out
+            </button>
+          </p>
+        )}
+        <NoteEditor session={session} by={note?.updatedBy} autoFocus={isNew} handle={text}>
+          <NoteTags session={session} tags={note?.tags ?? []} all={tags} />
+        </NoteEditor>
         {inside.length > 0 && (
           <section className="grid gap-1">
             <h2 className="deck-notes-section">Inside this note</h2>
@@ -241,7 +278,7 @@ function Details({
             {(field) => (
               <ParentPicker
                 id={field}
-                child={id}
+                children={[id]}
                 value={note.parent}
                 onChange={(parent) =>
                   void run(async () => {

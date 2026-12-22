@@ -54,7 +54,7 @@ function WidgetNote({ note }: { note: Note }) {
   }
   const remove = () =>
     run(async () => {
-      await runCommand('notes_delete', { id: note.id, version: note.version })
+      await runCommand('notes_organise', { action: 'delete', notes: [note.id] })
       await refresh()
     })
 
@@ -154,10 +154,19 @@ function PinnedWidget({ widget }: { widget: Widget<{ note: string }> }) {
   )
 }
 
-function RecentWidget({ widget }: { widget: Widget<{ count: number }> }) {
+function RecentWidget({ widget }: { widget: Widget<{ count: number; tag: string }> }) {
   const { data, error } = usePages()
   if (!data) return <ErrorMessage error={error} />
+  const tag = data.tags.find(({ id }) => id === widget.settings.tag)
+  if (widget.settings.tag && !tag) {
+    return <p className="pds-hint">This tag is no longer on the deck.</p>
+  }
   const recent = data.pages
+    .filter(
+      ({ archived, tags }) =>
+        !archived &&
+        (!tag || tags.some((path) => path === tag.path || path.startsWith(`${tag.path}/`))),
+    )
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, widget.settings.count)
   if (recent.length === 0) return <p className="pds-hint">No notes yet.</p>
@@ -222,6 +231,38 @@ function CaptureWidget() {
   )
 }
 
+/** Chooses a tag for a widget. */
+function TagPicker({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const { data } = usePages()
+  const tags = data?.tags ?? []
+  return (
+    <select
+      id={id}
+      className="pds-input"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">All notes</option>
+      {value !== '' && !tags.some((tag) => tag.id === value) && (
+        <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>
+      )}
+      {tags.map(({ id, path }) => (
+        <option key={id} value={id}>
+          {path}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /** Chooses a note for a widget. */
 function NotePicker({
   id,
@@ -266,7 +307,7 @@ export default {
   },
   screen: { name: 'notes', title: 'Notes', component: NotesScreen, wide: true },
   results: { note: { label: 'Note', address: addressOf } },
-  editors: { note: NotePicker },
+  editors: { note: NotePicker, note_tag: TagPicker },
   linkTargets: {
     label: 'Or a note',
     load: async () => {

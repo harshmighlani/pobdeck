@@ -5,6 +5,7 @@ import { actorSchema, findRecord, listRecords } from './store.js'
 import { recordType, recordTypes } from './types.js'
 import { shorten } from './text.js'
 
+export const listedTypes = recordTypes.filter(({ unlisted }) => !unlisted)
 const typeNames = z.enum(recordTypes.map((type) => type.name))
 
 export const trashList = defineRead({
@@ -28,7 +29,7 @@ export const trashList = defineRead({
   }),
   async run({ limit }, { db }) {
     const lists = await Promise.all(
-      recordTypes.map(async (type) =>
+      listedTypes.map(async (type) =>
         (await listRecords(db, type, 'trash', limit)).map((record) => ({
           type: type.name,
           id: record.id,

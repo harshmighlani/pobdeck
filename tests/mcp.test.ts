@@ -44,7 +44,7 @@ describe.each<[Era, string]>([
       expect(tool.annotations?.destructiveHint).toBe(
         [
           'notes_update',
-          'notes_delete',
+          'notes_organise',
           'undo',
           'settings_update',
           'widget_update',
@@ -92,12 +92,12 @@ describe.each<[Era, string]>([
     }
     const { note } = (await call('notes_add', { text: 'First' })).data
     const edited = await call('notes_update', { id: note.id, version: 1, text: 'Second' })
-    const stale = await call('notes_delete', { id: note.id, version: 1 })
+    const stale = await call('notes_update', { id: note.id, version: 1, text: 'Lost' })
     expect(stale.isError).toBe(true)
     expect(JSON.stringify(stale.content)).toContain('version 2')
 
     await call('undo', { activityId: edited.data.activityId })
-    await call('notes_delete', { id: note.id, version: 3 })
+    await call('notes_organise', { action: 'delete', notes: [note.id] })
     const [item] = (await call('trash_list', {})).data.items
     await call('trash_restore', { type: item.type, id: item.id })
     expect((await call('notes_list', {})).data).toMatchObject({
