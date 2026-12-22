@@ -66,6 +66,8 @@ the release before them is finished.
 
 **Owner does:** the Access dashboard steps. The current Wrangler login has no Access permissions.
 
+**Status: done, 22 December 2026.** Results are in [spike-results.md](spike-results.md). Managed OAuth works on `workers.dev`, so a custom domain is not required.
+
 ### Step 4: connect the agents
 
 Test in this order: Claude, Copilot, Muse. For each, record sign-in, a read, a write, the write appearing on the page, and reconnecting after the access token expires (15 minutes by default).
@@ -169,7 +171,6 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 | Decision | Needed by | Suggestion |
 | --- | --- | --- |
 | Can parts of the private design system be published here under MIT? | Release 0, step 5 | Yes, for the tokens and components used |
-| Which domain to use if `workers.dev` is not enough? | Release 0, step 3 | A subdomain of one already on Cloudflare |
 | One owner, or allow a partner to sign in? | Release 1, step 1 | One owner; the actor field leaves room for more |
 | What does "images and icons" mean? | Release 3 | A library plus widgets, as the PRD assumes |
 | Are read-only calendar feeds enough? | Release 4 | Yes for version 1 |
@@ -178,7 +179,7 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 
 - The PRD's OAuth provider link goes to a third-party site. It should be `https://github.com/cloudflare/workers-oauth-provider`.
 - The PRD and research notes say Managed OAuth is beta. Its page, updated 18 December 2026, no longer says so.
-- `START-HERE.md` says `workers.dev` is fine for the spike. Sources conflict: Cloudflare's per-Worker Access page covers `workers.dev`, but its self-hosted application page asks for an active domain. Step 3 settles it.
+- `START-HERE.md` says `workers.dev` is fine for the spike. Step 3 confirmed this, using per-Worker Access.
 - `START-HERE.md` and `research-notes.md` say the design system's location is unknown. It has now been found.
 
 ## Sources checked, 22 December 2026

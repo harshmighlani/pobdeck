@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare. Agent sign-in through Access and the one-click deploy have not been tested yet. See the [build plan](docs/plan.md).
+**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and a test agent can sign in through Access. Claude, Copilot, Muse and the one-click deploy have not been tested yet. See the [results so far](docs/spike-results.md). See the [build plan](docs/plan.md).
 
 ## Run it locally
 
