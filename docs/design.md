@@ -75,6 +75,8 @@ With our conversion, the differences were in form only and no words were lost. `
 - There is one check-in record for each habit and day. Its id is made from both, so two agents cannot create it twice.
 - Clearing a day sets its count to 0 instead of moving it to the trash.
 - Streaks are worked out when read, from the last year of check-ins. Older ones are read only when a streak runs back that far.
+- A check-in that completes 30 days also marks the habit as established, in the same change, so one undo reverses both. Nothing runs on a schedule: whether a check is due is worked out when read.
+- An established habit passes over days with nothing recorded, as it does unscheduled ones. The days that count start again when it goes back to being followed.
 - A habit cannot have a planned day off, which breaks a streak. Consider this later.
 
 ## Tracker

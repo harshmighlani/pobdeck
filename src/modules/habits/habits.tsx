@@ -14,6 +14,10 @@ export interface HabitFields {
 export interface Habit extends HabitFields {
   id: string
   version: number
+  /** Null while it is followed each day or week. */
+  established: { since: string; lastCheck: string; nextCheck: string } | null
+  /** Time to say whether an established habit is on track. */
+  checkDue: boolean
   dueToday: boolean
   /** Times done today. */
   today: number
@@ -30,6 +34,9 @@ export const useHabits = (input: object = {}) =>
 
 export const checkIn = (habit: Habit, date: string, count: number) =>
   runCommand('habits_check_in', { checkIns: [{ habit: habit.id, date, count }] })
+
+export const answerCheck = (habit: Habit, onTrack: boolean) =>
+  runCommand('habits_check_in', { checkIns: [{ habit: habit.id, onTrack }] })
 
 /** What one tick means: all of a daily habit, or one time for a weekly one. */
 export const dailyGoal = ({ every, target }: HabitFields) => (every === 'week' ? 1 : target)

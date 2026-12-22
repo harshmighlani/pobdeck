@@ -9,10 +9,13 @@ import { findExisting, findRecord, findRecords, recordFields } from '../../worke
 import {
   checkInId,
   checkInType,
+  DAYS_BETWEEN_CHECKS,
+  DAYS_TO_ESTABLISH,
   habitType,
   MAX_DAYS,
   readHabits,
   readHistory,
+  type HabitData,
   type HabitHistory,
   type StoredHabit,
 } from './records.js'
@@ -36,26 +39,76 @@ const habitSchema = z.object({
   id: recordFields.id,
   version: recordFields.version,
   ...fields,
+  established: z
+    .object({
+      since: z.string(),
+      lastCheck: z.string().describe('When it was last said to be on track.'),
+      nextCheck: z.string().describe('When to ask the owner again.'),
+    })
+    .nullable()
+    .describe(
+      `Set once a streak has lasted ${DAYS_TO_ESTABLISH} days. It is then checked every ${DAYS_BETWEEN_CHECKS} days instead of followed each day or week. Null otherwise.`,
+    ),
 })
-const toHabit = ({ id, version, data }: StoredHabit) => habitSchema.parse({ ...data, id, version })
+const toHabit = ({ id, version, data }: StoredHabit) =>
+  habitSchema.parse({
+    ...data,
+    id,
+    version,
+    established: data.established && {
+      since: data.established.since,
+      lastCheck: data.established.checked,
+      nextCheck: addDays(data.established.checked, DAYS_BETWEEN_CHECKS),
+    },
+  })
+
+/** What to save for a habit that becomes established, or goes back to being followed. */
+const establishedFrom = (on: boolean, today: string): Partial<HabitData> =>
+  on
+    ? { established: { since: today, checked: today, byStreak: false } }
+    : { established: null, followedFrom: today }
 
 const progressSchema = habitSchema.extend({
-  dueToday: z.boolean().describe('Whether today is one of its days. Always true for weekly ones.'),
+  dueToday: z
+    .boolean()
+    .describe(
+      'Whether today is one of its days. Always true for weekly ones. For an established one, whether a check is due or was done today.',
+    ),
+  checkDue: z
+    .boolean()
+    .describe(
+      'For an established habit: time to ask the owner if it is still on track. Send the answer as onTrack with habits_check_in.',
+    ),
   today: z.number().int().describe('Times done today.'),
   progress: z.number().int().describe('Times done in this day or week, to compare with target.'),
-  done: z.boolean().describe('Whether this day or week has met the target.'),
-  streak: z.number().int().describe('Days or weeks in a row, not counting unscheduled days.'),
+  done: z
+    .boolean()
+    .describe(
+      'Whether this day or week has met the target. For an established one, that no check is due.',
+    ),
+  streak: z
+    .number()
+    .int()
+    .describe(
+      'Days or weeks in a row, not counting unscheduled days, or unrecorded ones while established.',
+    ),
   bestStreak: z.number().int().describe('The longest in the last year, or the current one.'),
 })
 
 export const measure = ({ habit, counts, streak, bestStreak }: HabitHistory, today: string) => {
   const progress = countIn(habit.data, counts, today)
+  const shown = toHabit(habit)
+  const { established } = shown
+  const checkDue = established !== null && established.nextCheck <= today
   return {
-    ...toHabit(habit),
-    dueToday: isScheduled(habit.data, today),
+    ...shown,
+    dueToday: established
+      ? checkDue || established.lastCheck === today
+      : isScheduled(habit.data, today),
+    checkDue,
     today: counts.get(today) ?? 0,
     progress,
-    done: progress >= habit.data.target,
+    done: established ? !checkDue : progress >= habit.data.target,
     streak,
     bestStreak,
   }
@@ -114,6 +167,10 @@ export const habitsAdd = defineWrite({
   description:
     'Add a habit to track. For “read every day” only a name is needed. For “run three times a week” use every: week and target: 3. For “gym on Monday and Friday” use weekdays.',
   input: z.object({
+    established: z
+      .boolean()
+      .default(false)
+      .describe('True for one the owner already keeps, to check only every two weeks.'),
     name: fields.name,
     colour: fields.colour.default('green'),
     every: fields.every.default('day'),
@@ -122,8 +179,15 @@ export const habitsAdd = defineWrite({
   }),
   output: habitOutput,
   destructive: false,
-  async prepare(input, { db }, draft) {
-    const data = { ...input, weekdays: weekdaysFor(input.every, input.weekdays), order: 0 }
+  async prepare({ established, ...input }, { db, now }, draft) {
+    const data: HabitData = {
+      ...input,
+      weekdays: weekdaysFor(input.every, input.weekdays),
+      order: 0,
+      established: null,
+      followedFrom: null,
+      ...(established && establishedFrom(true, await readToday(db, now))),
+    }
     await habitType.checkRestore!(db, data)
     const last = (await readHabits(db)).at(-1)
     const order = last ? last.data.order + 1 : 0
@@ -143,21 +207,28 @@ export const habitsUpdate = defineWrite({
   name: 'habits_update',
   title: 'Edit a habit',
   description:
-    'Change a habit, or its place in the list. Read it with habits_list first and pass its version. Send only what should change. Streaks are worked out from the current schedule, so changing it can change past streaks. To record doing a habit, use habits_check_in.',
+    'Change a habit, or its place in the list. Read it with habits_list first and pass its version. Send only what should change. Streaks are worked out from the current schedule, so changing it can change past streaks. A habit becomes established by itself when a check-in completes 30 days, so established is only for doing that by hand. To answer a check, or record doing a habit, use habits_check_in.',
   input: z.object({
     ...target,
     ...z.object(fields).partial().shape,
     position: z.number().int().min(0).max(50).optional().describe('0 is the top.'),
+    established: z
+      .boolean()
+      .optional()
+      .describe('True to check it every two weeks. False to follow it each day or week again.'),
   }),
   output: habitOutput,
   destructive: true,
-  async prepare({ id, version, position, ...values }, { db }, draft) {
+  async prepare({ id, version, position, established, ...values }, { db, now }, draft) {
     const before = await findRecord(db, habitType, id)
     draft.check(habitType, before, version)
     const every = values.every ?? before.data.every
     const changes = {
       ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)),
       weekdays: weekdaysFor(every, values.weekdays ?? before.data.weekdays),
+      ...(established !== undefined &&
+        established !== (before.data.established !== null) &&
+        establishedFrom(established, await readToday(db, now))),
     }
     const habits = arrange(draft, habitType, await readHabits(db), id, changes, position)
     if (draft.isEmpty) throw new CommandError('conflict', 'The habit is already like that.')
@@ -186,7 +257,7 @@ export const habitsCheckIn = defineWrite({
   name: 'habits_check_in',
   title: 'Check in to habits',
   description:
-    'Record doing one or more habits, today or on an earlier day, as a single change. Each sets the total for that day instead of adding to it, so sending the same one twice is safe. To add one more, read today’s count with habits_list and send one higher. Send count 0 to clear a day.',
+    'Record doing one or more habits, today or on an earlier day, as a single change. Each sets the total for that day instead of adding to it, so sending the same one twice is safe. To add one more, read today’s count with habits_list and send one higher. Send count 0 to clear a day. A habit whose streak reaches 30 days becomes established, and is then checked every two weeks. When habits_list says checkDue, ask the owner if it is on track and send onTrack: true or false on its own. False goes back to following it each day or week.',
   input: z.object({
     checkIns: z
       .array(
@@ -200,6 +271,10 @@ export const habitsCheckIn = defineWrite({
             .max(1000)
             .optional()
             .describe('Times done that day. Leave out for the daily target, or 1 if weekly.'),
+          onTrack: z
+            .boolean()
+            .optional()
+            .describe('Answers a check on an established habit, today. Send no date or count.'),
         }),
       )
       .min(1)
@@ -216,7 +291,32 @@ export const habitsCheckIn = defineWrite({
     const habits = new Map(records.map((record) => [record.id, record]))
     for (const record of records) draft.check(habitType, record, record.version)
 
-    const wanted = checkIns.map(({ habit, date = today, count }) => {
+    const answers = checkIns.filter(({ onTrack }) => onTrack !== undefined)
+    if (new Set(answers.map(({ habit }) => habit)).size < answers.length) {
+      throw new CommandError('invalid_input', 'Say once for each habit if it is on track.')
+    }
+    for (const { habit, date, count, onTrack } of answers) {
+      const record = habits.get(habit)!
+      const { name, established } = record.data
+      if (date !== undefined || count !== undefined) {
+        throw new CommandError('invalid_input', 'Send onTrack without a date or count.')
+      }
+      if (!established) {
+        throw new CommandError(
+          'conflict',
+          `“${name}” is not established, so it has no checks. Send a check-in without onTrack.`,
+        )
+      }
+      if (onTrack && established.checked === today) continue
+      const change = onTrack
+        ? { established: { ...established, checked: today, byStreak: false } }
+        : establishedFrom(false, today)
+      const data = { ...record.data, ...change }
+      habits.set(habit, draft.set(habitType, record, { data, deletedAt: null }))
+    }
+
+    const days = checkIns.filter(({ onTrack }) => onTrack === undefined)
+    const wanted = days.map(({ habit, date = today, count }) => {
       if (date > today) {
         throw new CommandError('invalid_input', `${date} has not happened yet. Today is ${today}.`)
       }
@@ -229,7 +329,7 @@ export const habitsCheckIn = defineWrite({
     }
     const [existing, histories] = await Promise.all([
       findExisting(db, checkInType, keys),
-      readHistory(db, records, today, wanted),
+      readHistory(db, [...habits.values()], today, wanted),
     ])
     for (const [index, data] of wanted.entries()) {
       const before = existing.get(keys[index]!)
@@ -238,14 +338,28 @@ export const habitsCheckIn = defineWrite({
       if (before) draft.set(checkInType, before, { data, deletedAt: null })
       else draft.create(checkInType, data, keys[index])
     }
+    // Read again only for a habit that changes, as its streak is then worked out differently.
+    const settled = histories.map(({ habit, isKept }) => {
+      const { established } = habit.data
+      const counts = wanted.filter((day) => day.habit === habit.id).map(({ count }) => count)
+      const establishes = !established && isKept && counts.some((count) => count > 0)
+      const takesBack =
+        established?.byStreak && established.since === today && !isKept && counts.includes(0)
+      if (!establishes && !takesBack) return habit
+      const now = establishes ? { since: today, checked: today, byStreak: true } : null
+      const data = { ...habit.data, established: now }
+      return draft.set(habitType, habit, { data, deletedAt: null })
+    })
+    const changed = settled.some((habit, index) => habit !== histories[index]!.habit)
     if (draft.isEmpty) {
       throw new CommandError('conflict', 'That is already recorded, so nothing was changed.')
     }
-    const cleared = wanted.every(({ count }) => count === 0)
-    const what = wanted.length === 1 ? 'a check-in' : `${wanted.length} check-ins`
+    const cleared = wanted.length > 0 && wanted.every(({ count }) => count === 0)
+    const what = checkIns.length === 1 ? 'a check-in' : `${checkIns.length} check-ins`
+    const latest = changed ? await readHistory(db, settled, today, wanted) : histories
     return {
       summary: `${cleared ? 'Cleared' : 'Recorded'} ${what}`,
-      result: { habits: histories.map((history) => measure(history, today)) },
+      result: { habits: latest.map((history) => measure(history, today)) },
     }
   },
 })

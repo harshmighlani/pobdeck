@@ -26,6 +26,23 @@ export function HabitsScreen() {
   const [editing, setEditing] = useState<Habit | 'new' | null>(null)
   if (!data) return <ErrorMessage error={error} />
 
+  const following = data.habits.filter((habit) => !habit.established)
+  const established = data.habits.filter((habit) => habit.established)
+  const list = (habits: Habit[]) => (
+    <ul className="grid gap-4 empty:hidden">
+      {habits.map((habit, index) => (
+        <HabitCard
+          key={habit.id}
+          habit={habit}
+          today={data.today}
+          above={habits[index - 1] && data.habits.indexOf(habits[index - 1]!)}
+          below={habits[index + 1] && data.habits.indexOf(habits[index + 1]!)}
+          edit={() => setEditing(habit)}
+        />
+      ))}
+    </ul>
+  )
+
   return (
     <>
       <ErrorMessage error={error} />
@@ -39,18 +56,18 @@ export function HabitsScreen() {
       {data.habits.length === 0 && (
         <p className="pds-card">No habits yet. Add one here, or ask an agent to.</p>
       )}
-      <ul className="grid gap-4">
-        {data.habits.map((habit, index) => (
-          <HabitCard
-            key={habit.id}
-            habit={habit}
-            today={data.today}
-            index={index}
-            last={index === data.habits.length - 1}
-            edit={() => setEditing(habit)}
-          />
-        ))}
-      </ul>
+      {list(following)}
+      {established.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="habits-established">
+          <div className="grid gap-1">
+            <h2 id="habits-established" className="pds-card-title">
+              Established
+            </h2>
+            <p className="pds-hint">Each is checked every two weeks.</p>
+          </div>
+          {list(established)}
+        </section>
+      )}
       {editing && (
         <HabitDialog
           habit={editing === 'new' ? undefined : editing}
@@ -64,14 +81,15 @@ export function HabitsScreen() {
 function HabitCard({
   habit,
   today,
-  index,
-  last,
+  above,
+  below,
   edit,
 }: {
   habit: Habit
   today: string
-  index: number
-  last: boolean
+  /** The places in the whole list of the habits either side, if there are any. */
+  above: number | undefined
+  below: number | undefined
   edit: () => void
 }) {
   const { refresh } = useDeck()
@@ -93,8 +111,8 @@ function HabitCard({
             type="button"
             className="pds-button pds-button-sm"
             aria-label={`Move ${habit.name} up`}
-            disabled={busy || index === 0}
-            onClick={() => move(index - 1)}
+            disabled={busy || above === undefined}
+            onClick={() => move(above!)}
           >
             ↑
           </button>
@@ -102,8 +120,8 @@ function HabitCard({
             type="button"
             className="pds-button pds-button-sm"
             aria-label={`Move ${habit.name} down`}
-            disabled={busy || last}
-            onClick={() => move(index + 1)}
+            disabled={busy || below === undefined}
+            onClick={() => move(below!)}
           >
             ↓
           </button>
@@ -119,7 +137,9 @@ function HabitCard({
       </div>
       <ErrorMessage error={error} />
       <p className="pds-hint">
-        {describeSchedule(habit)} · Best in the last year: {plural(habit.bestStreak, habit.every)}
+        {describeSchedule(habit)}
+        {habit.established && ` · Established ${formatDate(habit.established.since)}`} · Best in the
+        last year: {plural(habit.bestStreak, habit.every)}
       </p>
       <RecentDays habit={habit} today={today} />
       <Heatmap habit={habit} today={today} weeks={WEEKS} />

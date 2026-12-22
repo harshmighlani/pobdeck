@@ -117,6 +117,8 @@ A habit has a target for each day, or for each week starting on Monday. A daily 
 
 A check-in sets the total for a day instead of adding to it, so an agent that sends one twice does not count it twice.
 
+When a check-in takes a streak to 30 days, the habit becomes established and moves to its own part of the **Habits** page. You are then asked every two weeks if it is on track, and need not tick it off in between. If it is, the next check is two weeks later. If not, it goes back to daily or weekly, and needs a new 30 days. Days between checks do not break the streak or add to it. You or an agent can also set or end this by hand.
+
 ## Tracker
 
 The tracker holds things an agent is following for you, such as a delivery or a renewal. Each has a group and a status: needs you, watching, waiting or done. Adding one with the same title as an open item is refused, and the agent is told which item to update instead.

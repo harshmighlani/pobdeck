@@ -83,7 +83,7 @@ function HeatmapWidget({ widget }: { widget: Widget<{ habit: string; weeks: numb
 
 function HabitResult({ id, onClose }: { id: string; onClose: () => void }) {
   return (
-    <LoadRecord<HabitFields> type="habit" id={id} onClose={onClose}>
+    <LoadRecord<HabitFields & Pick<Habit, 'established'>> type="habit" id={id} onClose={onClose}>
       {(habit) => <HabitDialog habit={habit} onClose={onClose} />}
     </LoadRecord>
   )

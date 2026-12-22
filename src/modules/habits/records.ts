@@ -8,11 +8,15 @@ import {
   type RecordType,
   type StoredRecord,
 } from '../../worker/commands/store.js'
-import { streaks, type Counts } from './streaks.js'
+import { daysKept, streaks, type Counts } from './streaks.js'
 
 const MAX_HABITS = 50
 /** Enough for a year of whole weeks. */
 export const MAX_DAYS = 371
+/** Days without breaking a streak that make a habit established. */
+export const DAYS_TO_ESTABLISH = 30
+/** Days between checks that an established habit is on track. */
+export const DAYS_BETWEEN_CHECKS = 14
 
 const habitData = z.object({
   name: z.string(),
@@ -21,6 +25,19 @@ const habitData = z.object({
   weekdays: z.array(z.enum(WEEKDAYS)),
   target: z.number().int(),
   order: z.number(),
+  /** Null while it is followed each day or week. */
+  established: z
+    .object({
+      since: z.string(),
+      /** When it was last said to be on track. */
+      checked: z.string(),
+      /** Whether a check-in did this, so that clearing the check-in can take it back. */
+      byStreak: z.boolean(),
+    })
+    .nullable()
+    .default(null),
+  /** When it last stopped being established. The days that count towards it start again here. */
+  followedFrom: z.string().nullable().default(null),
 })
 export type HabitData = z.infer<typeof habitData>
 export type StoredHabit = StoredRecord<HabitData>
@@ -30,7 +47,7 @@ export const habitType: RecordType<HabitData> = {
   table: 'habits',
   schema: habitData,
   title: ({ name }) => name,
-  notSearched: ['$.colour', '$.every', '$.weekdays'],
+  notSearched: ['$.colour', '$.every', '$.weekdays', '$.established', '$.followedFrom'],
   async checkRestore(db) {
     if ((await readHabits(db)).length >= MAX_HABITS) {
       throw new CommandError('conflict', `A deck holds up to ${MAX_HABITS} habits.`)
@@ -97,6 +114,8 @@ export interface HabitHistory {
   counts: Counts
   streak: number
   bestStreak: number
+  /** Whether the streak has lasted long enough to make it established. */
+  isKept: boolean
 }
 
 /**
@@ -118,16 +137,18 @@ export async function readHistory(
   )
   const measured = habits.map((habit) => {
     const counts = recent.get(habit.id)!
-    return { habit, counts, ...streaks(habit.data, counts, today, from) }
+    const kept = daysKept(habit.data, counts, today, from, habit.data.followedFrom)
+    const isKept = kept >= DAYS_TO_ESTABLISH
+    return { habit, counts, isKept, ...streaks(habit.data, counts, today, from) }
   })
   const long = measured.filter(({ reachesStart }) => reachesStart).map(({ habit }) => habit.id)
   const older =
     long.length > 0 ? await readCounts(db, long, '', pending) : new Map<string, Counts>()
-  return measured.map(({ habit, counts, current, best }) => {
+  return measured.map(({ habit, counts, isKept, current, best }) => {
     const all = older.get(habit.id)
-    if (!all) return { habit, counts, streak: current, bestStreak: best }
+    if (!all?.size) return { habit, counts, isKept, streak: current, bestStreak: best }
     const first = startOfWeek([...all.keys()].sort()[0]!)
     const streak = streaks(habit.data, all, today, first).current
-    return { habit, counts, streak, bestStreak: Math.max(best, streak) }
+    return { habit, counts, isKept, streak, bestStreak: Math.max(best, streak) }
   })
 }

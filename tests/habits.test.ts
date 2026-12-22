@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countIn, streaks, type Schedule } from '../src/modules/habits/streaks.js'
+import { countIn, daysKept, streaks, type Schedule } from '../src/modules/habits/streaks.js'
 import { addDays, startOfWeek } from '../src/shared/dates.js'
 import { ok, refused, testEnv } from './helpers.js'
 
@@ -186,5 +186,120 @@ describe('checking in', () => {
     await refused('habits_check_in', send(tomorrow), 400, /not happened/)
     await refused('habits_check_in', send({ habit: id }, { habit: id, date: today }), 400, /once/)
     await refused('habits_check_in', send({ habit: 'nope' }), 404, /no habit/)
+  })
+})
+
+describe('established habits', () => {
+  const back = (today: string, id: string, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, day) => ({
+      habit: id,
+      date: addDays(today, -from - day),
+    }))
+  type Established = Habit & {
+    checkDue: boolean
+    established: { since: string; lastCheck: string; nextCheck: string } | null
+  }
+  const one = async () => (await only()) as Established
+  /** Makes it look as if the last check was some days ago. */
+  const age = (id: string, date: string) =>
+    testEnv.DB.prepare(
+      `UPDATE habits SET data = json_set(data, '$.established.since', ?2, '$.established.checked', ?2) WHERE id = ?1`,
+    )
+      .bind(id, date)
+      .run()
+
+  it('begin when a check-in completes 30 days, and end if it is cleared', async () => {
+    const { today } = await list()
+    const { id } = await add('Read')
+    await checkIn(...back(today, id, 1, 29))
+    expect(await one()).toMatchObject({ established: null, streak: 29, checkDue: false })
+    const { habits, activityId } = await checkIn({ habit: id })
+    const established = { since: today, lastCheck: today, nextCheck: addDays(today, 14) }
+    expect(habits[0]).toMatchObject({ established, streak: 30, dueToday: true, done: true })
+    expect(await one()).toMatchObject({ established, checkDue: false })
+    await checkIn({ habit: id, count: 0 })
+    expect(await one()).toMatchObject({ established: null, streak: 29 })
+    await checkIn({ habit: id })
+    await refused('undo', { activityId }, 409, /changed/)
+  })
+
+  it('undo with the check-in that began them', async () => {
+    const { today } = await list()
+    const { id } = await add('Read')
+    const { activityId } = await checkIn(...back(today, id, 0, 29))
+    expect((await one()).established).not.toBeNull()
+    await ok('undo', { activityId })
+    expect(await one()).toMatchObject({ established: null, streak: 0 })
+  })
+
+  it('are asked about every two weeks, and pass over the days between', async () => {
+    const { today } = await list()
+    const { id } = await add('Read')
+    await checkIn(...back(today, id, 13, 45))
+    await ok('habits_update', { id, version: 1, established: true })
+    await age(id, addDays(today, -13))
+    expect(await one()).toMatchObject({ checkDue: false, dueToday: false, done: true, streak: 33 })
+    await age(id, addDays(today, -14))
+    expect(await one()).toMatchObject({ checkDue: true, dueToday: true, done: false })
+    const overview = await ok<{ modules: { habits: { dueToday: object[] } } }>('deck_overview', {})
+    expect(overview.modules.habits.dueToday).toMatchObject([{ id, checkDue: true }])
+
+    const { habits } = await checkIn({ habit: id, onTrack: true })
+    expect(habits[0]).toMatchObject({
+      checkDue: false,
+      streak: 33,
+      established: { since: addDays(today, -14), lastCheck: today, nextCheck: addDays(today, 14) },
+    })
+    await refused('habits_check_in', { checkIns: [{ habit: id, onTrack: true }] }, 409, /already/)
+  })
+
+  it('go back to every day when not on track, and need 30 new days', async () => {
+    const { today } = await list()
+    const { id } = await add('Read')
+    await checkIn(...back(today, id, 1, 40))
+    expect((await one()).established).not.toBeNull()
+    const { habits } = await checkIn({ habit: id, onTrack: false })
+    expect(habits[0]).toMatchObject({ established: null, checkDue: false, dueToday: true })
+    await checkIn({ habit: id })
+    expect(await one()).toMatchObject({ established: null, streak: 41 })
+    await refused(
+      'habits_check_in',
+      { checkIns: [{ habit: id, onTrack: true }] },
+      409,
+      /not established/,
+    )
+  })
+
+  it('last longer than a year with nothing recorded', async () => {
+    const { today } = await list()
+    const { id } = await add('Read', { established: true })
+    await age(id, addDays(today, -600))
+    expect(await one()).toMatchObject({ streak: 0, checkDue: true })
+    await checkIn(...back(today, id, 601, 640))
+    expect(await one()).toMatchObject({ streak: 40, checkDue: true })
+  })
+
+  it('count calendar days for habits on some days or each week', () => {
+    const mondays = ['2026-12-21', '2026-12-14', '2026-12-07', '2026-11-30', '2026-11-23']
+    const monday: Schedule = { ...daily, weekdays: ['mon'] }
+    expect(daysKept(monday, counts(...mondays), TODAY, FROM, null)).toBe(29)
+    expect(daysKept(monday, counts(...mondays, '2026-11-16'), TODAY, FROM, null)).toBe(36)
+    const weekly: Schedule = { ...daily, every: 'week' }
+    expect(daysKept(weekly, counts(...mondays), TODAY, FROM, null)).toBe(30)
+    expect(daysKept(weekly, counts(...mondays), TODAY, FROM, '2026-12-01')).toBe(22)
+    expect(daysKept(weekly, counts(), TODAY, FROM, null)).toBe(0)
+  })
+
+  it('refuse a check with a date, or two for one habit', async () => {
+    const { today } = await list()
+    const { id } = await add('Read', { established: true })
+    const check = { habit: id, onTrack: false }
+    await refused(
+      'habits_check_in',
+      { checkIns: [{ ...check, date: today }] },
+      400,
+      /without a date/,
+    )
+    await refused('habits_check_in', { checkIns: [check, check] }, 400, /once/)
   })
 })

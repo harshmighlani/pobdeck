@@ -14,7 +14,7 @@ export function HabitDialog({
   onClose,
 }: {
   /** Left out to add one. */
-  habit: (HabitFields & Pick<Habit, 'id' | 'version'>) | undefined
+  habit: (HabitFields & Pick<Habit, 'id' | 'version'> & { established: object | null }) | undefined
   onClose: () => void
 }) {
   // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
@@ -23,6 +23,7 @@ export function HabitDialog({
     const { name, colour, every, weekdays, target } = habit ?? NEW
     return { name, colour, every, weekdays, target }
   })
+  const [established, setEstablished] = useState(Boolean(habit?.established))
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const set = (changed: Partial<HabitFields>) => setForm({ ...form, ...changed })
@@ -35,8 +36,9 @@ export function HabitDialog({
     })
   function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
-    if (habit) finish('habits_update', { id: habit.id, version: habit.version, ...form }, close)
-    else finish('habits_add', form, close)
+    if (habit)
+      finish('habits_update', { id: habit.id, version: habit.version, ...form, established }, close)
+    else finish('habits_add', { ...form, established }, close)
   }
 
   return (
@@ -107,6 +109,21 @@ export function HabitDialog({
               </select>
             )}
           </Field>
+          <div className="grid gap-2">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="deck-checkbox"
+                checked={established}
+                onChange={(event) => setEstablished(event.target.checked)}
+              />
+              Established
+            </label>
+            <p className="pds-hint">
+              Checked every two weeks instead. This happens by itself after 30 days without breaking
+              a streak.
+            </p>
+          </div>
           {habit && (
             <p className="pds-hint">
               Streaks follow the current schedule, so changing it can change past ones.

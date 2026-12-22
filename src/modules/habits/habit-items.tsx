@@ -1,32 +1,84 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
-import { checkIn, dailyGoal, describeStreak, type Habit } from './habits.js'
+import {
+  answerCheck,
+  checkIn,
+  dailyGoal,
+  describeStreak,
+  formatDate,
+  type Habit,
+} from './habits.js'
 
 export function useCheckIn(habit: Habit) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
-  const set = (date: string, count: number) =>
+  const save = (send: () => Promise<unknown>) =>
     void run(async () => {
-      await checkIn(habit, date, count)
+      await send()
       await refresh()
     })
-  return { busy, error, set }
+  return {
+    busy,
+    error,
+    set: (date: string, count: number) => save(() => checkIn(habit, date, count)),
+    answer: (onTrack: boolean) => save(() => answerCheck(habit, onTrack)),
+  }
 }
 
-/** Ticks a habit off for today, or counts up to its target. */
+/** Asks whether an established habit is still kept. */
+function HabitCheck({ habit }: { habit: Habit }) {
+  const { busy, error, answer } = useCheckIn(habit)
+  return (
+    <div className="grid gap-2" role="group" aria-label={habit.name}>
+      <div className="grid gap-1">
+        <p className="break-words">{habit.name}</p>
+        <p className="pds-hint">Still on track?</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="pds-button pds-button-sm pds-button-outline"
+          disabled={busy}
+          onClick={() => answer(true)}
+        >
+          On track
+        </button>
+        <button
+          type="button"
+          className="pds-button pds-button-sm"
+          disabled={busy}
+          onClick={() => answer(false)}
+        >
+          {habit.every === 'week' ? 'Go back to weekly' : 'Go back to daily'}
+        </button>
+      </div>
+      <ErrorMessage error={error} />
+    </div>
+  )
+}
+
+/** Ticks a habit off for today, counts up to its target, or checks an established one. */
 export function HabitToday({ habit, today }: { habit: Habit; today: string }) {
+  return habit.checkDue ? <HabitCheck habit={habit} /> : <HabitTick habit={habit} today={today} />
+}
+
+function HabitTick({ habit, today }: { habit: Habit; today: string }) {
   const { busy, error, set } = useCheckIn(habit)
   const counted = dailyGoal(habit) > 1
+  const { established } = habit
+  // Nothing to tick, except to take back a tick from today.
+  const ticks = !established || habit.today > 0
   const status = [
-    counted && `${habit.today} of ${habit.target}`,
-    habit.every === 'week' && `${habit.progress} of ${habit.target} this week`,
-    habit.streak > 0 && describeStreak(habit),
+    established && `Established · next check ${formatDate(established.nextCheck)}`,
+    ticks && counted && `${habit.today} of ${habit.target}`,
+    !established && habit.every === 'week' && `${habit.progress} of ${habit.target} this week`,
+    !established && habit.streak > 0 && describeStreak(habit),
   ].filter(Boolean)
 
   return (
     <div className="grid gap-1">
       <div className="flex items-start gap-2">
-        {!counted && (
+        {ticks && !counted && (
           <input
             type="checkbox"
             className="deck-checkbox"
@@ -40,7 +92,7 @@ export function HabitToday({ habit, today }: { habit: Habit; today: string }) {
           <p className="break-words">{habit.name}</p>
           <p className="pds-hint empty:hidden">{status.join(' · ')}</p>
         </div>
-        {counted && (
+        {ticks && counted && (
           <div className="flex gap-1">
             <button
               type="button"

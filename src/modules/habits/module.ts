@@ -27,7 +27,8 @@ export default defineModule({
     {
       type: 'habits_today',
       title: 'Today’s habits',
-      description: 'The habits for today, to tick off, with their streaks.',
+      description:
+        'The habits for today, to tick off, with their streaks. An established habit is there only when it is time to check it.',
       size: { w: 4, h: 6 },
       settings: z.strictObject({
         hideDone: z.boolean().default(false).meta({ title: 'Hide habits once they are done' }),
@@ -61,8 +62,8 @@ export default defineModule({
       today,
       dueToday: measured
         .filter(({ dueToday }) => dueToday)
-        .map(({ id, name, every, target, progress, done, streak }) => {
-          return { id, name, every, target, progress, done, streak }
+        .map(({ id, name, every, target, progress, done, streak, established, checkDue }) => {
+          return { id, name, every, target, progress, done, streak, established, checkDue }
         }),
     }
   },
