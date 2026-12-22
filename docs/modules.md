@@ -24,6 +24,8 @@ For a record with a file, set `hasFile` on its type and call `draft.attach` when
 
 To keep the list of tools short, use one command with an `action` for adding, changing and deleting. `editTarget` and `needTarget` in `src/worker/commands/edit.ts` help with that. Use `orNull` for a value that can be none, because some agents send an empty string.
 
+Set `ownerOnly` on a type that agents must not change, even with undo or restore. A command made with `definePageOnly` is never offered to agents. Use it only where an agent having the power would be a danger, as with permanent deletion.
+
 ## Widgets
 
 A widget type's settings are a Zod schema. It checks what agents send, tells them what is allowed, and generates the edit form. For the form to work:

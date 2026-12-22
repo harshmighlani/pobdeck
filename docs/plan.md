@@ -300,6 +300,23 @@ How the calendar works:
 5. **Export.** A full download of the owner's data, which also serves as a backup before updates.
 6. **Release checks.** Accessibility, load time under 2 seconds, and a security review.
 
+**Status:** built 22 December 2026. Someone else still has to deploy it, and the deploy button still has to be tried on a clean account.
+
+How it works:
+
+- The setup guide reads `/setup/status`, which needs no sign-in. It gives the kind of problem and never the settings themselves. A page that is refused for its sign-in now shows the guide too, so a wrong Audience tag explains itself.
+- For the connection check, the Worker asks for its own `/mcp` address with no sign-in and the names of four agents. This needs the `global_fetch_strictly_public` flag, which also stops the deck's other requests from skipping Cloudflare's public checks.
+- The ZIP is put together in the browser, so a deck with many pictures does not run into the free plan's processing limit.
+- A copy made by the deploy button may share no history with this repo, so the updater applies the difference between two releases instead of merging. `wrangler.jsonc` is combined setting by setting, because Cloudflare writes ids into every copy.
+- The updater was tried on a copy at Release 3 with a history of its own, a database id and a note in its database. It ended up the same as Release 5, apart from its id, and the note was still there after the migrations. The part that opens the pull request has not run on GitHub yet.
+- `export_read` and `connection_check` are for the page only, so the number of tools is still 39.
+
+Release checks, 22 December 2026:
+
+- **Accessibility:** axe found no WCAG 2.2 AA problems it can detect on ten pages, in light and dark, or in the theme editor, settings and setup guide. That was in Chromium. Nobody has tried it with a screen reader.
+- **Security:** a review found no serious problems. It led to these changes: a malformed or hostile event can no longer stop a calendar from loading, agents cannot restore a calendar the owner stopped following, and the README says what an agent's sign-in can reach.
+- **Load time:** on the live deck, the page and its first dashboard were ready in 0.55 to 0.7 seconds, and in 2.05 seconds the first time after a deployment. Built files are now kept by the browser, so it stops asking for them on each visit.
+
 **Done when:** someone who has not seen the project deploys it in under 10 minutes using only the README.
 
 ## Open decisions
@@ -308,13 +325,6 @@ How the calendar works:
 | --- | --- | --- |
 | What does "images and icons" mean? | Release 3 | A library plus widgets, as the PRD assumes |
 | Are read-only calendar feeds enough? | Release 4 | Yes for version 1 |
-
-## Corrections needed in the other docs
-
-- The PRD's OAuth provider link goes to a third-party site. It should be `https://github.com/cloudflare/workers-oauth-provider`.
-- The PRD and research notes say Managed OAuth is beta. Its page, updated 18 December 2026, no longer says so.
-- `START-HERE.md` says `workers.dev` is fine for the spike. Step 3 confirmed this, using per-Worker Access.
-- `START-HERE.md` and `research-notes.md` say the design system's location is unknown. It has now been found.
 
 ## Sources checked, 22 December 2026
 

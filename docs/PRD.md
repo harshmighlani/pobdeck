@@ -127,7 +127,7 @@ Tools are grouped by job and generated from the command definitions, keeping the
 
 ### Connecting each agent
 
-Access [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/) lets agents sign in with no auth server of our own. Cloudflare still labels it beta.
+Access [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/) lets agents sign in with no auth server of our own.
 
 | Client | Route | Confidence |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ Access [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-c
 | Microsoft 365 Copilot | Declarative agent with an MCP plugin; [OAuth, Entra SSO or client registration, not API keys](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/plugin-authentication) | Medium: untested with Access, and a work tenant may need admin approval |
 | Muse | Custom connector over streamable HTTP with OAuth | Medium: a [vendor walkthrough](https://www.arcade.dev/blog/connect-meta-muse-mcp-gateway/) shows it on some accounts |
 
-Proving all three is the first piece of work. If Access OAuth fails for one, the fallback is Cloudflare’s [OAuth provider library](https://traceary.com/cloudflare/2026-10-01-agents-workers-the-best-way-to-do-mcp-auth-j) inside the Worker.
+Proving all three is the first piece of work. If Access OAuth fails for one, the fallback is Cloudflare’s [OAuth provider library](https://github.com/cloudflare/workers-oauth-provider) inside the Worker.
 
 ### Trust and safety
 
@@ -203,8 +203,8 @@ Prove the agent connections and one-click deploy before building any module.
 
 ### Open questions
 
-- [ ] Where does the Fun design system live? It was not found in the public repos searched.
-- [ ] Is one owner per deployment right, or should a partner or family member sign in?
-- [ ] Are read-only calendar feeds enough for version 1, or is two-way sync essential?
-- [ ] Does “images and icons” mean a library and widgets, or something else?
-- [ ] Which Microsoft 365 tenant will Copilot use: personal project or work?
+- [x] Where does the Fun design system live? In POB’s own `design-system` repo. The deck copies its tokens and styles.
+- [x] Is one owner per deployment right, or should a partner or family member sign in? One owner.
+- [ ] Are read-only calendar feeds enough for version 1, or is two-way sync essential? Built as read-only.
+- [ ] Does “images and icons” mean a library and widgets, or something else? Built as a library and widgets.
+- [x] Which Microsoft 365 tenant will Copilot use: personal project or work? Work.

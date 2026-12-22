@@ -1,5 +1,7 @@
 # POBdeck handover
 
+This is how the project began, kept for the record. To run or deploy the deck, see the [README](README.md).
+
 1. Unzip into an empty folder for the new repo (`pobdeck`), so `CLAUDE.md` sits at its root.
 2. Open Claude Code in that folder.
 3. Paste the prompt below.

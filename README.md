@@ -20,7 +20,7 @@ Choosing Waiting leaves only what is being waited for. Groups with nothing to sh
 
 </details>
 
-**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. A setup guide says what is still missing, and the deck can check that agents reach it. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -33,7 +33,13 @@ npm run dev
 
 Open http://localhost:5173. The local server signs you in as a made-up developer, and only answers on local addresses.
 
-To add a note as an agent would, leave the server running and use a second terminal:
+For something to look at, leave it running and add a made-up example from a second terminal:
+
+```sh
+npm run seed
+```
+
+To add a note as an agent would:
 
 ```sh
 npm run try:mcp -- "Hello from an agent"
@@ -85,6 +91,8 @@ npm run try:mcp -- "Hello from an agent"
 
 The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
 
+The same goes for the few things only the page offers, such as deleting for good. They are never given to agents as tools. But an agent that can write its own web requests, such as a coding agent, may be able to use its sign-in to make the ones the page makes. Only connect agents you would trust with the whole deck.
+
 Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
 Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since.
@@ -126,6 +134,12 @@ HTML is shown as text, and never runs. A picture becomes a link, as loading it w
 Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
 
 The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. While a dashboard has one, the button on the attention banner sets it. The choice is not saved, and goes back to All when you leave the dashboard.
+
+## Themes
+
+Two themes come with the deck, Fun and Corporate. To make your own, press Ctrl+K and choose **Theme**, then **New theme**. It starts from the one in use, with colours for light and dark, and shows a sample as you change them. It cannot be saved while any text or button would be too hard to see, going by the WCAG AA contrast ratios. Agents can make themes too, with the same check.
+
+**Export** saves a custom theme as a JSON file to share. **Import a theme** opens one in the editor, so you can look before you save it.
 
 ## Calendar
 
@@ -209,6 +223,27 @@ After that, every request must carry an Access token with a valid signature, iss
 
 The local sign-in lives in `src/worker/dev.ts`, which only the local server loads. `npm run check:bundle` fails if it reaches a build, and `npm run deploy` runs that check first.
 
+If you see the setup guide when you expected your deck, it says which of these is wrong: a secret that is missing or malformed, the Audience tag of another application, another team's domain, or an address that Access does not cover.
+
+To check that agents can reach the sign-in, open **Settings** on the deck and choose **Check the connection**. The deck asks for its own MCP address as several kinds of agent would, and says if Cloudflare is blocking them or Managed OAuth is off. It cannot check the redirect addresses.
+
+## Your data
+
+**Settings > Download my data** saves everything on the deck as a ZIP: every record in `data.json`, including the trash, your notes as Markdown, and your pictures. It leaves out the history of changes and the addresses of calendars you follow. There is no import yet, so it is a copy to keep and not a way to restore a deck.
+
+To go back in time, use D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), which covers the last 7 days on the free plan and 30 on the paid one. It does not cover pictures, which are in R2.
+
+## Updates
+
+Your copy of this repo has a workflow that looks for a new release each Monday and opens a pull request for it. Nothing changes until you merge it, and merging deploys it if your repo is connected to Cloudflare. To turn it on:
+
+1. In your repo on GitHub, open **Settings > Actions > General**. Under **Workflow permissions**, choose **Allow GitHub Actions to create and approve pull requests**.
+2. On the **Actions** tab, turn workflows on if GitHub asks, and run **Update** once to try it.
+
+It keeps your own changes to the code and to `wrangler.jsonc`. If one clashes with the release, it changes nothing and says which file. It cannot update the workflow itself, so the pull request tells you when to copy that by hand. `npm run update` does the same on your computer, on a new branch, and is the way to do it on GitLab.
+
+The pull request says whether the release changes the database. If it does, download your data first.
+
 ## Install it on a phone
 
 Open your deck in the phone's browser and sign in first. Then:
@@ -226,7 +261,7 @@ It needs a connection: nothing is kept on the phone to read offline.
 npm run check
 ```
 
-This checks migrations and types, runs the tests, builds the app and scans the build.
+This checks migrations and types, runs the tests, builds the app and scans the build. To add to the project, start with the [module guide](docs/modules.md).
 
 ## Licence
 

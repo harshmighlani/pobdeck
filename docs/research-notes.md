@@ -2,7 +2,8 @@
 
 ## Cloudflare
 
-- Managed OAuth for Access is labelled beta. It supports dynamic client registration
+- Managed OAuth for Access was labelled beta. Its page no longer says so, as of
+  18 December 2026. It supports dynamic client registration
   and has an allowed redirect URI list, which each agent's callback must satisfy.
   Clients must support RFC 8707 resource indicators. Access tokens are opaque to the client.
   https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/
@@ -31,5 +32,5 @@
 
 ## Design system
 
-The 'fun' style was not found in the public repos searched on 21 December 2026
-(one private repo could not be read). Ask POB for its location.
+The 'fun' style is in POB's own `design-system` repo. The deck keeps copies of its tokens
+and styles in `src/styles`.
