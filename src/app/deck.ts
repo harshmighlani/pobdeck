@@ -64,6 +64,13 @@ export interface ModuleUi {
   quickAdd?: QuickAdd[]
   /** Inputs that its widget settings name with `editor`. */
   editors?: Record<string, SettingEditor>
+  /** Its things that text can link to, for the editor. */
+  linkTargets?: LinkTargets
+}
+
+export interface LinkTargets {
+  label: string
+  load: () => Promise<{ title: string; address: string }[]>
 }
 
 /** An input for one widget setting. The label and hint are drawn around it. */

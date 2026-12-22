@@ -1,37 +1,11 @@
 import type { Definition, Nodes, Root, RootContent } from 'mdast'
-import { fromMarkdown } from 'mdast-util-from-markdown'
-import { gfmFromMarkdown } from 'mdast-util-gfm'
-import { gfm } from 'micromark-extension-gfm'
 import { Fragment, memo, useMemo, type ReactNode } from 'react'
+import { readMarkdown, TOO_NESTED } from '../shared/markdown-tree.js'
 
-/**
- * Left out of the language. HTML stays as the text it is. The others are easy to set off by accident
- * in ordinary text: spaces at the start of a line, or a row of dashes under one.
- */
-const NEVER = ['htmlFlow', 'htmlText', 'codeIndented', 'setextUnderline']
-const BLOCKS = [
-  'headingAtx',
-  'list',
-  'blockQuote',
-  'thematicBreak',
-  'codeFenced',
-  'definition',
-  'table',
-]
 /** Deeper than anyone writes. Beyond it only the words are shown. */
 const MAX_DEPTH = 16
-/** Lists or quotes opened inside each other on one line. Thousands take seconds to read. */
-const TOO_NESTED = /^(?:[ \t]*(?:>|[-*+][ \t]|\d{1,9}[.)][ \t])){17}/m
-
-const read = (text: string, inline: boolean) =>
-  fromMarkdown(text, {
-    extensions: [
-      gfm({ singleTilde: false }),
-      { disable: { null: inline ? [...NEVER, ...BLOCKS] : NEVER } },
-    ],
-    mdastExtensions: [gfmFromMarkdown()],
-  })
-
+/** A page of the deck, such as a note. */
+const IN_DECK = /^#[\w/-]+$/
 /** The address, if it is one that is safe to open. */
 function safeAddress(url: string): string | null {
   const parsed = URL.parse(url)
@@ -65,6 +39,7 @@ function draw(root: Root): ReactNode {
     nodes.map((node, index) => <Fragment key={index}>{one(node, depth + 1)}</Fragment>)
 
   const link = (url: string | undefined, children: ReactNode) => {
+    if (url !== undefined && IN_DECK.test(url)) return <a href={url}>{children}</a>
     const href = url === undefined ? null : safeAddress(url)
     if (href === null) return children
     return (
@@ -177,7 +152,7 @@ function draw(root: Root): ReactNode {
  */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   const content = useMemo(
-    () => (TOO_NESTED.test(text) ? <p>{text}</p> : draw(read(text, false))),
+    () => (TOO_NESTED.test(text) ? <p>{text}</p> : draw(readMarkdown(text))),
     [text],
   )
   return <div className="deck-prose">{content}</div>
@@ -186,7 +161,7 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
 /** One line of text, where only formatting inside the line works. */
 export const MarkdownLine = memo(function MarkdownLine({ text }: { text: string }) {
   return useMemo(() => {
-    const root = read(text, true)
+    const root = readMarkdown(text, true)
     return root.children.map((node, index) => (
       <span key={index} className="deck-prose-line">
         {draw({ type: 'root', children: node.type === 'paragraph' ? node.children : [node] })}

@@ -25,5 +25,7 @@ export const settingEditors: NonNullable<ModuleUi['editors']> = Object.assign(
   ...modules.map(({ editors }) => editors),
 )
 
+export const linkTargets = modules.flatMap(({ linkTargets }) => linkTargets ?? [])
+
 /** Widget types whose title the dashboard leaves out. */
 export const ownTitles = new Set(modules.flatMap(({ ownTitle }) => ownTitle ?? []))
