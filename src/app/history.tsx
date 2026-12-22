@@ -32,7 +32,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
             {trash.data?.items.length === 0 && <p className="pds-hint">The trash is empty.</p>}
             <ul className="grid gap-4">
               {items.map((item) => (
-                <TrashEntry key={`${item.type} ${item.id}`} item={item} onErased={focusTrash} />
+                <TrashEntry key={`${item.type} ${item.id}`} item={item} onGone={focusTrash} />
               ))}
             </ul>
             {items.length > 1 && (
@@ -62,11 +62,14 @@ function ActivityEntry({ entry }: { entry: Activity }) {
   const { refresh } = useDeck()
   const [details, setDetails] = useState<ChangeDetail[] | null>(null)
   const { busy, error, run } = useAction()
+  const more = useRef<HTMLButtonElement>(null)
   const title = entry.changes.map((change) => change.title).join(', ')
 
   const undo = () =>
     run(async () => {
       await runCommand('undo', { activityId: entry.id })
+      // The button that was pressed goes away.
+      more.current?.focus()
       await refresh()
     })
   const toggleDetails = () =>
@@ -102,6 +105,7 @@ function ActivityEntry({ entry }: { entry: Activity }) {
         )}
         {entry.changes.length > 0 && (
           <button
+            ref={more}
             type="button"
             className="pds-button pds-button-sm"
             aria-expanded={details !== null}
@@ -229,12 +233,13 @@ function EraseButton({
   )
 }
 
-function TrashEntry({ item, onErased }: { item: TrashItem; onErased: () => void }) {
+function TrashEntry({ item, onGone }: { item: TrashItem; onGone: () => void }) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const restore = () =>
     run(async () => {
       await runCommand('trash_restore', { type: item.type, id: item.id })
+      onGone()
       await refresh()
     })
 
@@ -254,7 +259,7 @@ function TrashEntry({ item, onErased }: { item: TrashItem; onErased: () => void 
       >
         Restore
       </button>
-      <EraseButton items={[item]} label="Delete for good" onErased={onErased} />
+      <EraseButton items={[item]} label="Delete for good" onErased={onGone} />
     </li>
   )
 }

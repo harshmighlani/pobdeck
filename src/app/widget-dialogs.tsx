@@ -6,7 +6,7 @@ import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget, type WidgetType } from './api.js'
 import { useCommand, useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
-import { COLOUR_NAMES, Field } from './fields.js'
+import { ColourSelect, Field } from './fields.js'
 import { initialValue, SettingsFields } from './settings-form.js'
 
 const useWidgetTypes = () => useCommand<{ types: WidgetType[] }>('widget_types')
@@ -174,12 +174,15 @@ function LookFields({
           )}
         </Field>
         {look.icon && (
-          <Choice
-            label="Icon colour"
-            names={COLOUR_NAMES}
-            value={look.colour}
-            onChange={(colour) => onChange({ ...look, colour })}
-          />
+          <Field label="Icon colour">
+            {(id) => (
+              <ColourSelect
+                id={id}
+                value={look.colour}
+                onChange={(colour) => onChange({ ...look, colour })}
+              />
+            )}
+          </Field>
         )}
         <Choice
           label="Style"

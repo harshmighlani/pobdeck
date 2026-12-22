@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import { ViewLinks } from '../../app/filter-group.js'
+import { Empty } from '../../app/empty.js'
 import { Heading } from '../../app/icons.js'
 import { OPEN_STATUSES } from '../../shared/tracker.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
@@ -27,34 +29,24 @@ export function TrackerScreen({ path }: { path: string }) {
   const status = OPEN_STATUSES.find((name) => name === path)
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = items.filter((item) => (!status || item.status === status) && contains(item, words))
-  const filters = [
-    { path: '', label: 'All', count: items.length },
-    ...OPEN_STATUSES.map((name) => ({
-      path: `/${name}`,
-      label: STATUS_NAMES[name],
-      count: counts[name],
-    })),
-  ]
 
   return (
     <>
       {error}
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Statuses">
-          <ul className="flex flex-wrap gap-1">
-            {filters.map(({ path: to, label, count }) => (
-              <li key={to}>
-                <a
-                  href={`#/tracker${to}`}
-                  className="pds-button pds-button-sm deck-toggle"
-                  aria-current={to === (status ? `/${status}` : '') ? 'page' : undefined}
-                >
-                  {label} {count}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ViewLinks
+          label="Statuses"
+          current={status ?? ''}
+          views={[
+            { id: '', label: 'All', href: '#/tracker', count: items.length },
+            ...OPEN_STATUSES.map((name) => ({
+              id: name,
+              label: STATUS_NAMES[name],
+              href: `#/tracker/${name}`,
+              count: counts[name],
+            })),
+          ]}
+        />
         <input
           type="search"
           className="pds-input deck-filter"
@@ -65,18 +57,16 @@ export function TrackerScreen({ path }: { path: string }) {
         />
         <button
           type="button"
-          className="pds-button pds-button-outline"
+          className="pds-button pds-button-primary"
           onClick={() => dialog.open('new')}
         >
           Track something
         </button>
       </div>
       {shown.length === 0 && (
-        <p className="pds-card">
-          {items.length === 0
-            ? 'Nothing is being tracked. Ask an agent to keep an eye on something for you.'
-            : 'Nothing matches.'}
-        </p>
+        <Empty title={items.length === 0 ? 'Nothing is being tracked' : 'Nothing matches'}>
+          {items.length === 0 && 'Ask an agent to keep an eye on something for you.'}
+        </Empty>
       )}
       <div className="deck-groups">
         {groupItems(shown).map(([group, members]) => (
@@ -89,7 +79,7 @@ export function TrackerScreen({ path }: { path: string }) {
         ))}
       </div>
       {!status && words.length === 0 && done.data.items.length > 0 && (
-        <details className="pds-card px-6">
+        <details className="pds-card pds-card-lg">
           <summary className="deck-summary">Recently done</summary>
           <div className="pt-3">
             <ItemList items={done.data.items} open={dialog.open} />

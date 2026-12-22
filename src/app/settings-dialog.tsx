@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { FilterGroup } from './filter-group.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Settings } from './api.js'
+import { CHOICES } from './appearance.js'
 import { Connect } from './connect.js'
 import { useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
@@ -22,14 +24,29 @@ export function SettingsDialog({
   const [name, setName] = useState(settings.name)
   const [timeZone, setTimeZone] = useState(settings.timeZone)
   const [dayStart, setDayStart] = useState(settings.dayStart)
+  const [appearance, setAppearance] = useState(settings.appearance)
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const zones = [...new Set([settings.timeZone, deviceZone, ...Intl.supportedValuesOf('timeZone')])]
 
   function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
+    if (
+      name === settings.name &&
+      appearance === settings.appearance &&
+      timeZone === settings.timeZone &&
+      dayStart === settings.dayStart
+    ) {
+      return close()
+    }
     void run(async () => {
-      await runCommand('settings_update', { version: settings.version, name, timeZone, dayStart })
+      await runCommand('settings_update', {
+        version: settings.version,
+        name,
+        appearance,
+        timeZone,
+        dayStart,
+      })
       await refresh()
       close()
     })
@@ -51,6 +68,17 @@ export function SettingsDialog({
                 maxLength={MAX_NAME}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <span className="pds-label" aria-hidden="true">
+                Appearance
+              </span>
+              <FilterGroup
+                label="Appearance"
+                value={appearance}
+                onValueChange={setAppearance}
+                options={CHOICES.map(([value, label]) => ({ value, label }))}
               />
             </div>
             <div className="grid gap-2">

@@ -3,7 +3,7 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOUR_NAMES, Field } from '../../app/fields.js'
+import { ColourSelect, Field } from '../../app/fields.js'
 import type { Tag } from './notes.js'
 
 /** Renames, moves, recolours or deletes a tag, on every note that has it. */
@@ -15,9 +15,10 @@ export function TagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
   return (
     <Dialog title={`Tag: ${tag.path}`} onClose={onClose}>
       {(close) => {
-        const send = (input: object) =>
+        const send = (input: object, then?: () => void) =>
           run(async () => {
             await runCommand('notes_organise', { tag: tag.path, ...input })
+            then?.()
             await refresh()
             close()
           })
@@ -47,33 +48,23 @@ export function TagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
             </Field>
             <Field label="Colour">
               {(id) => (
-                <select
-                  id={id}
-                  className="pds-input"
-                  value={colour}
-                  onChange={(event) => setColour(event.target.value as Tag['colour'])}
-                >
-                  {Object.entries(COLOUR_NAMES).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                <ColourSelect id={id} value={colour} onChange={(colour) => setColour(colour)} />
               )}
             </Field>
             <ErrorMessage error={error} />
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="pds-button pds-button-primary" disabled={busy}>
-                Save
+                {busy ? 'Saving…' : 'Save'}
               </button>
               <button
                 type="button"
                 className="pds-button"
                 disabled={busy}
-                onClick={() => {
-                  window.location.hash = '#/notes'
-                  void send({ action: 'delete_tag' })
-                }}
+                onClick={() =>
+                  void send({ action: 'delete_tag' }, () => {
+                    window.location.hash = '#/notes'
+                  })
+                }
               >
                 Delete tag
               </button>

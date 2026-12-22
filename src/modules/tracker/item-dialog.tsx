@@ -183,6 +183,7 @@ function ItemForm({
     const { title, group, status, headline, details, source, url, date, request } = item ?? NEW
     return { title, group, status, headline, details, source, url, date, request }
   })
+  const [start] = useState(() => JSON.stringify(form))
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const groupList = useId()
@@ -190,6 +191,7 @@ function ItemForm({
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (item && JSON.stringify(form) === start) return close()
     void run(async () => {
       await saveItem({ ...form, ...(item && { id: item.id, version: item.version }) })
       await refresh()

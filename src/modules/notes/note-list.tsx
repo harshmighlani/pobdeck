@@ -1,6 +1,6 @@
-import { ChevronLeft, Settings2 } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
-import { ErrorMessage } from '../../app/action.js'
+import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useCommand, useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
@@ -10,6 +10,7 @@ import { useRemembered } from '../../app/remembered.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { Files } from './import.js'
 import { addressOf, type Note, type Tag } from './notes.js'
+import { BackButton } from './note-page.js'
 import { ParentPicker } from './parent-picker.js'
 import { TagDialog } from './tag-dialog.js'
 import { TagBox, useOrganise } from './tags-input.js'
@@ -51,7 +52,7 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
   if (view.startsWith('tag:') && !tag) {
     return (
       <div className="deck-notes-start">
-        <Back />
+        <BackButton />
         <p>This tag is no longer on the deck. It may be in the trash, under History.</p>
       </div>
     )
@@ -62,7 +63,7 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
 
   return (
     <div className="deck-notes-start">
-      {view && <Back />}
+      {view && <BackButton />}
       <header className="deck-list-bar">
         <h2 className="pds-dialog-title">
           {tag ? <ColourLabel colour={tag.colour}>{title}</ColourLabel> : title}
@@ -70,7 +71,7 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
         {tag && (
           <button
             type="button"
-            className="pds-button pds-button-sm deck-format"
+            className="pds-button pds-button-sm pds-icon-button"
             aria-label="Change this tag"
             title="Change this tag"
             onClick={() => setEditing(true)}
@@ -171,13 +172,6 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
   )
 }
 
-const Back = () => (
-  <a href="#/notes" className="pds-button pds-button-sm deck-back">
-    <ChevronLeft aria-hidden="true" className="deck-button-icon" />
-    Notes
-  </a>
-)
-
 function SelectionBar({
   chosen,
   tags,
@@ -193,8 +187,9 @@ function SelectionBar({
 }) {
   const { refresh } = useDeck()
   const { busy, error, organise } = useOrganise()
+  const deleting = useAction()
   const [moving, setMoving] = useState(false)
-  const none = busy || chosen.length === 0
+  const none = busy || deleting.busy || chosen.length === 0
   const act = async (changes: object) => {
     await organise(chosen, changes)
     setMoving(false)
@@ -233,10 +228,14 @@ function SelectionBar({
         type="button"
         className="pds-button pds-button-sm"
         disabled={none}
-        onClick={() => {
-          onDone()
-          void runCommand('notes_organise', { action: 'delete', notes: chosen }).then(refresh)
-        }}
+        title="Notes inside these are deleted too"
+        onClick={() =>
+          void deleting.run(async () => {
+            await runCommand('notes_organise', { action: 'delete', notes: chosen })
+            onDone()
+            await refresh()
+          })
+        }
       >
         Delete
       </button>
@@ -251,7 +250,7 @@ function SelectionBar({
           />
         </label>
       )}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? deleting.error} />
     </div>
   )
 }

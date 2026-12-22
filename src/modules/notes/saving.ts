@@ -63,11 +63,13 @@ export interface SessionTools {
 }
 
 /** Saves this long after typing stops, and at least this often while it goes on. */
-export const PAUSE_MS = 1500
+const PAUSE_MS = 1500
 const LONGEST_MS = 10_000
 const RETRY_MS = 15_000
 /** How often one save tries again after someone else has changed the note first. */
 const TRIES = 4
+/** A text this long is worth keeping when most of it goes. */
+const LONG = 200
 
 const EMPTY: Content = { title: '', text: '', icon: '', cover: null }
 const contentOf = ({ title, text, icon, cover }: Content): Content => ({ title, text, icon, cover })
@@ -103,6 +105,8 @@ export class NoteSession {
   /** Sent without an answer, so the deck may or may not have it. */
   #unsure: Content | null = null
   readonly #listeners = new Set<() => void>()
+  /** Passes on what is in the editor but has not been heard of yet. Set while one is open. */
+  collect: (() => void) | null = null
   #state: SessionState
 
   constructor(
@@ -157,7 +161,13 @@ export class NoteSession {
   /** Puts the note as it was at another time, as an entry of its own in the history. */
   async bringBack(content: Content) {
     await this.save()
-    if (this.isDirty) return
+    // A note that has been cleared cannot be saved, and is just when this is wanted.
+    if (this.isDirty && this.#status !== 'empty') {
+      throw new Error(
+        this.#error ??
+          'What you have typed is not saved yet, so this was not brought back. Close this to see why.',
+      )
+    }
     this.#apart = true
     this.#mine = { ...content }
     this.#outside++
@@ -232,6 +242,11 @@ export class NoteSession {
 
       const sent = this.#mine
       const before = this.#saved
+      // Saves made while typing replace one another in the history. One that takes out most of the
+      // words does not, so that they can still be found there.
+      if (before && before.text.length > LONG && sent.text.length < before.text.length / 2) {
+        this.#apart = true
+      }
       this.#waitingSince = null
       this.#setStatus('saving')
       try {
@@ -270,6 +285,8 @@ export class NoteSession {
           this.#takeIn(now, base)
         } catch (failure) {
           const reason = this.tools.codeOf(failure)
+          // One that was never added has not been deleted, so the first answer says what is wrong.
+          if (reason === 'not_found' && !before) return this.#fail('other', error)
           if (reason === 'not_found') return this.#setStatus('gone')
           return this.#fail(reason, failure)
         }
@@ -281,6 +298,7 @@ export class NoteSession {
   /** Puts a newer version together with what has been typed since `base`. */
   #takeIn(note: Saved, base: Saved | null) {
     if (this.#saved && note.version <= this.#saved.version) return
+    this.collect?.()
     const was = base ?? EMPTY
     const mine = this.#mine
     const pick = <Key extends keyof Content>(key: Key) =>

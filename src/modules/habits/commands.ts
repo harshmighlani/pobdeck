@@ -5,18 +5,25 @@ import { arrange } from '../../worker/commands/arrange.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { readToday } from '../../worker/commands/settings.js'
-import { findExisting, findRecord, findRecords, recordFields } from '../../worker/commands/store.js'
+import {
+  checkRoom,
+  findExisting,
+  findRecord,
+  findRecords,
+  recordFields,
+} from '../../worker/commands/store.js'
 import {
   checkInId,
   checkInType,
   DAYS_BETWEEN_CHECKS,
   DAYS_TO_ESTABLISH,
+  HABIT_ROOM,
+  type HabitData,
+  type HabitHistory,
   habitType,
   MAX_DAYS,
   readHabits,
   readHistory,
-  type HabitData,
-  type HabitHistory,
   type StoredHabit,
 } from './records.js'
 import { countIn, isScheduled } from './streaks.js'
@@ -188,7 +195,7 @@ export const habitsAdd = defineWrite({
       followedFrom: null,
       ...(established && establishedFrom(true, await readToday(db, now))),
     }
-    await habitType.checkRestore!(db, data)
+    await checkRoom(db, habitType, HABIT_ROOM)
     const last = (await readHabits(db)).at(-1)
     const order = last ? last.data.order + 1 : 0
     return {
@@ -344,7 +351,7 @@ export const habitsCheckIn = defineWrite({
       const counts = wanted.filter((day) => day.habit === habit.id).map(({ count }) => count)
       const establishes = !established && isKept && counts.some((count) => count > 0)
       const takesBack =
-        established?.byStreak && established.since === today && !isKept && counts.includes(0)
+        established?.byStreak && established.since === today && !isKept && counts.length > 0
       if (!establishes && !takesBack) return habit
       const now = establishes ? { since: today, checked: today, byStreak: true } : null
       const data = { ...habit.data, established: now }

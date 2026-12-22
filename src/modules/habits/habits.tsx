@@ -1,8 +1,9 @@
 import { runCommand } from '../../app/api.js'
 import { useCommand } from '../../app/deck.js'
 import { DAY_NAMES } from '../../app/fields.js'
+import { datePart } from '../../app/times.js'
 import type { LabelColour } from '../../shared/colours.js'
-import { weekdayOf, type Weekday } from '../../shared/dates.js'
+import type { Weekday } from '../../shared/dates.js'
 
 export interface HabitFields {
   name: string
@@ -41,8 +42,7 @@ export const answerCheck = (habit: Habit, onTrack: boolean) =>
 /** What one tick means: all of a daily habit, or one time for a weekly one. */
 export const dailyGoal = ({ every, target }: HabitFields) => (every === 'week' ? 1 : target)
 
-export const isScheduled = ({ every, weekdays }: HabitFields, date: string) =>
-  every === 'week' || weekdays.length === 0 || weekdays.includes(weekdayOf(date))
+export { isScheduled } from './streaks.js'
 
 /** 0 for not done, 1 for partly and 2 for done. */
 export const levelOf = (habit: HabitFields, count: number) =>
@@ -60,9 +60,10 @@ export function describeSchedule({ every, weekdays, target }: HabitFields): stri
 export const describeStreak = ({ every, streak }: Habit) => `${plural(streak, every)} in a row`
 
 export const formatDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+  datePart(date, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    timeZone: 'UTC',
+    // A year ago, the same words would mean another day.
+    year: date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric',
   })

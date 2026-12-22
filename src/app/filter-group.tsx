@@ -35,3 +35,33 @@ export function FilterGroup<Value extends string>({
     </div>
   )
 }
+
+/** The same look for links between views of one screen, each with its own address. */
+export function ViewLinks({
+  label,
+  views,
+  current,
+}: {
+  label: string
+  views: { id: string; label: string; href: string; count?: number }[]
+  current: string
+}) {
+  return (
+    <nav aria-label={label}>
+      <ul className="pds-filter-group">
+        {views.map(({ id, label, href, count }) => (
+          <li key={id}>
+            <a
+              href={href}
+              className="pds-button pds-button-sm pds-filter"
+              aria-current={id === current ? 'page' : undefined}
+            >
+              {label}
+              {count !== undefined && <span className="pds-filter-count">{count}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

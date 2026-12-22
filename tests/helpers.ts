@@ -11,7 +11,7 @@ export const testEnv = env as unknown as DeckEnv & {
 }
 
 export const ORIGIN = 'https://deck.example.com'
-export const ISSUER = 'https://test-team.cloudflareaccess.com'
+const ISSUER = 'https://test-team.cloudflareaccess.com'
 export const AUDIENCE = 'a'.repeat(64)
 
 const trusted = await generateKeyPair('RS256')

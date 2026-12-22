@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardData, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
@@ -20,13 +20,24 @@ export function DashboardTabs({
   const [naming, setNaming] = useState<'add' | 'rename' | null>(null)
   const [deleting, setDeleting] = useState<DashboardData | null>(null)
 
+  // On a phone these are one row that scrolls, so bring the current one into it.
+  const list = useRef<HTMLUListElement>(null)
+  const page = screen ?? current?.id
+  useEffect(() => {
+    const row = list.current
+    const chosen = row?.querySelector<HTMLElement>('[aria-current]')
+    if (!row || !chosen) return
+    const from = chosen.getBoundingClientRect().left - row.getBoundingClientRect().left
+    row.scrollLeft += from - (row.clientWidth - chosen.offsetWidth) / 2
+  }, [page])
+
   if (dashboards.length + screens.length === 1 && !editing) return null
 
   return (
     <>
       <div className="deck-app-tabs flex flex-wrap items-center gap-2">
-        <nav aria-label="Pages">
-          <ul className="flex flex-wrap gap-1">
+        <nav aria-label="Pages" className="min-w-0">
+          <ul ref={list} className="deck-tabs">
             {dashboards.map(({ id, name }) => (
               <li key={id}>
                 <a
@@ -140,6 +151,9 @@ function DeleteDialog({
             </p>
             <ErrorMessage error={error} />
             <div className="flex flex-wrap gap-2">
+              <button type="button" className="pds-button pds-button-outline" onClick={close}>
+                Cancel
+              </button>
               <button
                 type="button"
                 className="pds-button pds-button-destructive"
@@ -147,9 +161,6 @@ function DeleteDialog({
                 onClick={() => void remove(close)}
               >
                 {busy ? 'Deleting…' : 'Delete dashboard'}
-              </button>
-              <button type="button" className="pds-button pds-button-outline" onClick={close}>
-                Cancel
               </button>
             </div>
           </div>
@@ -174,6 +185,7 @@ function NameDialog({
 
   function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
+    if (name === dashboard?.name) return close()
     void run(async () => {
       if (dashboard) {
         const { id, version } = dashboard

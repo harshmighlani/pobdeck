@@ -7,7 +7,7 @@
 
 @layer base {
   html {
-    scrollbar-color: var(--pds-input-border) transparent;
+    scrollbar-color: var(--pds-scrollbar) transparent;
   }
   body {
     background: var(--pds-background);

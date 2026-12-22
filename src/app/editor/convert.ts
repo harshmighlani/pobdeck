@@ -47,6 +47,9 @@ const MARK_ORDER = ['link', 'highlight', 'bold', 'italic', 'strike']
 export function toEditor(markdown: string): EditorNode {
   const source = (node: Nodes) =>
     markdown.slice(node.position!.start.offset, node.position!.end.offset)
+  /** Without the marks and spaces of the quote or list it is in, which are written again around it. */
+  const ownSource = (node: Nodes) =>
+    source(node).replace(new RegExp(`\\n[ >]{0,${node.position!.start.column - 1}}`, 'g'), '\n')
 
   const inline = (nodes: readonly PhrasingContent[], marks: EditorMark[] = []): EditorNode[] =>
     nodes.flatMap((node): EditorNode[] => {
@@ -160,7 +163,7 @@ export function toEditor(markdown: string): EditorNode {
         ]
       }
       default:
-        return [{ type: 'sourceBlock', attrs: { source: source(node) } }]
+        return [{ type: 'sourceBlock', attrs: { source: ownSource(node) } }]
     }
   }
 

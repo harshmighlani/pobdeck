@@ -42,6 +42,8 @@ export interface RichTextProps {
   handle?: RefObject<RichTextHandle | null>
 }
 export interface RichTextHandle {
+  /** Passes on what was typed a moment ago, now. */
+  read: () => void
   focus: () => void
   /** Shows a heading, counting from the top. */
   goToHeading: (index: number) => void
@@ -61,6 +63,7 @@ const MoveKeys = Extension.create({
 
 /** Turning a long note into Markdown takes a moment, so it waits for a gap in the typing. */
 const READ_MS = 200
+const LONGEST_MS = 1000
 
 /** Puts new text in, touching only the part that differs so that the cursor stays where it is. */
 function replaceText(editor: Editor, markdown: string) {
@@ -113,6 +116,7 @@ export default function RichText({
   // Opening a note and leaving it alone must not count as a change, however it was laid out.
   given.current ??= { value, saved: toMarkdownText(start), write: keepLayout(value) }
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const since = useRef(0)
   /** Something was typed that has not been passed on. */
   const pending = useRef(false)
   const shown = useRef(outside)
@@ -202,9 +206,12 @@ export default function RichText({
     },
     onUpdate: ({ transaction }) => {
       if (transaction.getMeta('outside')) return
+      if (!pending.current) since.current = Date.now()
       pending.current = true
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => read.current(), READ_MS)
+      // Not later than this, however long the typing goes on.
+      const left = since.current + LONGEST_MS - Date.now()
+      timer.current = setTimeout(() => read.current(), Math.max(0, Math.min(READ_MS, left)))
     },
     onBlur: () => read.current(),
   })
@@ -335,8 +342,9 @@ export default function RichText({
     handle,
     () => ({
       focus: () => editor.commands.focus('start'),
+      read: () => read.current(),
       goToHeading: (index) => {
-        const heading = editor.view.dom.querySelectorAll('[data-level]')[index]
+        const heading = editor.view.dom.querySelectorAll(':scope > [data-level]')[index]
         if (!heading) return
         editor.commands.focus(editor.view.posAtDOM(heading, 0), { scrollIntoView: false })
         heading.scrollIntoView({ block: 'center' })
@@ -378,7 +386,7 @@ export default function RichText({
       </p>
       <ErrorMessage error={problem} />
       {length > maxLength && (
-        <p className="pds-alert" role="alert">
+        <p className="pds-alert pds-tone-destructive" role="alert">
           This is {(length - maxLength).toLocaleString()} characters too long to save.
         </p>
       )}

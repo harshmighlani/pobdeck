@@ -134,7 +134,7 @@ export function Toolbar({
       {active.block !== null && (
         <Menu
           label="This block"
-          className="pds-button pds-button-sm deck-format"
+          className="pds-button pds-button-sm pds-icon-button"
           items={blockItems(editor, active.block, toTask)}
         >
           <GripVertical aria-hidden="true" />
@@ -218,7 +218,7 @@ function FormatButtons({
     <button
       key={label}
       type="button"
-      className="pds-button pds-button-sm deck-format deck-toggle"
+      className="pds-button pds-button-sm pds-icon-button deck-toggle"
       aria-label={label}
       title={label}
       aria-pressed={on[index]}
@@ -247,7 +247,7 @@ function BoxButton({
   return (
     <button
       type="button"
-      className="pds-button pds-button-sm deck-format deck-toggle"
+      className="pds-button pds-button-sm pds-icon-button deck-toggle"
       aria-label={label}
       title={label}
       aria-pressed={on}
@@ -344,7 +344,7 @@ export function SelectionButtons({
         <FormatButtons editor={editor} buttons={BUTTONS.slice(0, MARKS)} on={on} />
         <button
           type="button"
-          className="pds-button pds-button-sm deck-format"
+          className="pds-button pds-button-sm pds-icon-button"
           aria-label="Link"
           title="Link"
           onClick={() => {

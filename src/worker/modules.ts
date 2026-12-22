@@ -33,6 +33,11 @@ export interface DeckModule {
   widgets?: WidgetType[]
   /** Runs every ten minutes, with nobody signed in. Keep it short: the free plan allows 10 ms. */
   scheduled?(context: CommandContext): Promise<void>
+  /**
+   * Something that differs once the module has changed what the page shows without an entry in the
+   * activity log. The page asks every few seconds, so read as little as possible.
+   */
+  changeMarker?(db: D1Database): Promise<string>
   /** A small summary for `deck_overview`. */
   overview?(context: CommandContext): Promise<Record<string, unknown>>
 }

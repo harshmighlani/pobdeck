@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { anyRecord, defineModule } from '../../worker/modules.js'
 import { calendarList, EVENT, eventsEdit } from './commands.js'
-import { FEED, feedEdit, readFeeds, refreshNext } from './feeds.js'
+import { FEED, feedEdit, feedMarker, readFeeds, refreshNext } from './feeds.js'
 
 export default defineModule({
   name: 'calendar',
@@ -36,6 +36,7 @@ export default defineModule({
       settings: z.strictObject({}),
     },
   ],
+  changeMarker: feedMarker,
   scheduled: ({ db, now }) => refreshNext(db, now),
   /** The page reads this often, so it leaves out the events. */
   async overview({ db }) {

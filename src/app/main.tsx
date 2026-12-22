@@ -1,6 +1,8 @@
+import { Clock, Pencil, Plus, Search, Settings2, type LucideIcon } from 'lucide-react'
 import { Boundary } from './boundary.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIn } from '../shared/dates.js'
+import { Empty } from './empty.js'
 import { ErrorMessage } from './action.js'
 import { runCommand, SignedOutError, type DashboardData, type Settings, type Theme } from './api.js'
 import { AppearanceToggle, applyLook, CHOICES, saveAppearance } from './appearance.js'
@@ -45,6 +47,7 @@ function App() {
   const behind = useRef(false)
   const loading = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
+  const failed = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -60,12 +63,17 @@ function App() {
         applyLook({ appearance: overview.settings.appearance, theme: overview.theme })
         setDeck(overview)
         setRevision((value) => value + 1)
+      } else if (failed.current) {
+        // What each part of the page asked for meanwhile failed too.
+        setRevision((value) => value + 1)
       }
+      failed.current = false
       // A new day changes what is due, though nobody has changed anything.
       if (settings.current) setToday(todayIn(settings.current, new Date()))
       setLoadError(null)
       setSignedOut(false)
     } catch (error) {
+      failed.current = true
       setSignedOut(error instanceof SignedOutError)
       setLoadError((error as Error).message)
     }
@@ -98,11 +106,6 @@ function App() {
   const close = () => setOpen(null)
   const targetShown = useCallback(() => setTarget(null), [])
 
-  const name = deck?.settings.name
-  useEffect(() => {
-    if (name) document.title = name
-  }, [name])
-
   const loaded = deck !== null
   useEffect(() => {
     if (!loaded) return
@@ -124,6 +127,12 @@ function App() {
     ? undefined
     : (deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0])
 
+  const name = deck?.settings.name
+  const place = screen?.title ?? dashboard?.name
+  useEffect(() => {
+    if (name) document.title = place ? `${place} · ${name}` : name
+  }, [name, place])
+
   function openResult(found: Result) {
     if (found.type === 'dashboard') window.location.hash = found.id
     else if (found.type === 'theme') setOpen('theme')
@@ -139,10 +148,16 @@ function App() {
 
   const page = (label: string, address: string): Destination => ({
     label,
+    id: address,
     kind: 'Page',
     go: () => (window.location.hash = address),
   })
-  const action = (label: string, go: () => void): Destination => ({ label, kind: 'Action', go })
+  const action = (label: string, go: () => void): Destination => ({
+    id: label,
+    label,
+    kind: 'Action',
+    go,
+  })
   const destinations = (deck: Overview): Destination[] => [
     ...deck.dashboards.map(({ id, name }) => page(name, id)),
     ...screens.map(({ name, title }) => page(title, `/${name}`)),
@@ -176,36 +191,39 @@ function App() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="pds-button pds-button-outline"
+                className="pds-button pds-button-outline deck-header-button"
                 aria-keyshortcuts="Control+K Meta+K"
                 title="Search (Ctrl+K or ⌘K)"
                 onClick={() => setOpen('palette')}
               >
-                Search
+                <HeaderLabel icon={Search}>Search</HeaderLabel>
               </button>
-              <AppearanceToggle settings={deck.settings} refresh={refresh} />
+              {/* Phones have this under Settings, to leave room for the page. */}
+              {!phone && <AppearanceToggle settings={deck.settings} refresh={refresh} />}
               <button
                 type="button"
-                className="pds-button pds-button-outline"
+                className="pds-button pds-button-outline deck-header-button"
+                title="History"
                 onClick={() => setOpen('history')}
               >
-                History
+                <HeaderLabel icon={Clock}>History</HeaderLabel>
               </button>
               <button
                 type="button"
-                className="pds-button pds-button-outline"
+                className="pds-button pds-button-outline deck-header-button"
+                title="Settings"
                 onClick={() => setOpen('settings')}
               >
-                Settings
+                <HeaderLabel icon={Settings2}>Settings</HeaderLabel>
               </button>
               {dashboard && (
                 <button
                   type="button"
-                  className="pds-button pds-button-outline"
-                  aria-pressed={editing}
+                  className={`pds-button pds-button-outline ${editing ? '' : 'deck-header-button'}`}
+                  title={editing ? undefined : 'Edit dashboard'}
                   onClick={() => setEditing(!editing)}
                 >
-                  {editing ? 'Done' : 'Edit dashboard'}
+                  {editing ? 'Done' : <HeaderLabel icon={Pencil}>Edit dashboard</HeaderLabel>}
                 </button>
               )}
               {dashboard && editing && (
@@ -220,10 +238,11 @@ function App() {
               {dashboard && (
                 <button
                   type="button"
-                  className="pds-button pds-button-primary"
+                  className="pds-button pds-button-primary deck-header-button"
+                  title="Add widget"
                   onClick={() => setOpen('add')}
                 >
-                  Add widget
+                  <HeaderLabel icon={Plus}>Add widget</HeaderLabel>
                 </button>
               )}
             </div>
@@ -255,10 +274,10 @@ function App() {
           </Boundary>
         )}
         {dashboard?.widgets.length === 0 && (
-          <p className="pds-card">
-            This dashboard is empty. Add a widget here, or ask an agent to build one. The address to
-            give an agent is under Settings.
-          </p>
+          <Empty title="This dashboard is empty">
+            Add a widget here, or ask an agent to build one. The address to give an agent is under
+            Settings.
+          </Empty>
         )}
         {deck && dashboard && (
           <Dashboard
@@ -282,6 +301,16 @@ function App() {
       )}
       {ResultDialog && <ResultDialog id={result.id} onClose={() => setResult(null)} />}
     </DeckContext>
+  )
+}
+
+/** Words where there is room, and an icon with the same name on a phone. */
+function HeaderLabel({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return (
+    <>
+      <Icon aria-hidden="true" className="md:hidden" />
+      <span className="max-md:sr-only">{children}</span>
+    </>
   )
 }
 

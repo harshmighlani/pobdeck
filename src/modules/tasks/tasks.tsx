@@ -3,9 +3,6 @@ import { useCommand } from '../../app/deck.js'
 import type { LabelColour } from '../../shared/colours.js'
 import type { Unit, Weekday } from '../../shared/dates.js'
 
-export const DONE = 'done'
-export const MAX_OPEN = 1000
-
 export type Priority = 'none' | 'low' | 'medium' | 'high'
 export const PRIORITIES: Record<Priority, string> = {
   none: 'None',

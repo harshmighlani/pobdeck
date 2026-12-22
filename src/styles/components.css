@@ -32,6 +32,19 @@
     min-height: var(--pds-control-sm);
     padding-inline: var(--pds-space-2);
   }
+  .pds-button > svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  .pds-icon-button {
+    padding: 0;
+    width: var(--pds-control-md);
+    flex: none;
+  }
+  .pds-icon-button.pds-button-sm {
+    width: var(--pds-control-sm);
+  }
   .pds-button-destructive {
     background: var(--pds-danger);
     color: var(--pds-danger-foreground);
@@ -54,12 +67,6 @@
   .pds-button:is(:enabled, a):active {
     background: var(--pds-button-active, var(--pds-active));
   }
-  .pds-button:disabled {
-    background: var(--pds-disabled);
-    color: var(--pds-disabled-foreground);
-    border-color: var(--pds-border);
-    cursor: not-allowed;
-  }
   .pds-input {
     width: 100%;
     min-width: 0;
@@ -67,6 +74,19 @@
     color: var(--pds-foreground);
     border-color: var(--pds-input-border);
     font: var(--pds-type-body);
+  }
+  .pds-input::placeholder {
+    color: var(--pds-muted-foreground);
+    opacity: 1;
+  }
+  .pds-input[aria-invalid='true'] {
+    border-color: var(--pds-danger);
+  }
+  :is(.pds-button, .pds-input):disabled {
+    background: var(--pds-disabled);
+    color: var(--pds-disabled-foreground);
+    border-color: var(--pds-border);
+    cursor: not-allowed;
   }
   .pds-textarea {
     display: block;
@@ -148,8 +168,16 @@
     padding: var(--pds-space-3) var(--pds-space-4);
     border: 1px solid currentColor;
     border-radius: var(--pds-radius-card);
-    background: var(--pds-danger-subtle);
-    color: var(--pds-danger);
+    font: var(--pds-type-body);
+  }
+  .pds-empty-state {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: var(--pds-space-2);
+    padding: var(--pds-space-6);
+    color: var(--pds-foreground);
+    overflow-wrap: anywhere;
   }
 }
 
@@ -157,11 +185,11 @@
   .pds-scroll-area {
     overflow: auto;
   }
-  :is(.pds-scroll-area, .pds-dialog, .pds-dropdown-menu, .pds-textarea) {
+  :is(.pds-scroll-area, .pds-textarea) {
     scrollbar-width: thin;
     scrollbar-color: var(--pds-scrollbar) transparent;
   }
-  :is(.pds-scroll-area, .pds-dialog, .pds-dropdown-menu, .pds-textarea):is(:hover, :focus-within) {
+  :is(.pds-scroll-area, .pds-textarea):is(:hover, :focus-within) {
     scrollbar-color: var(--pds-scrollbar-hover) transparent;
   }
   .pds-scroll-area:focus-visible {
@@ -248,7 +276,7 @@
     background: var(--pds-surface);
     border-color: var(--pds-input-border);
   }
-  .pds-filter[aria-pressed='true'] {
+  .pds-filter:is([aria-pressed='true'], [aria-current]) {
     --pds-button-hover: var(--pds-selected);
     background: var(--pds-selected);
     border-color: currentColor;
@@ -307,15 +335,6 @@
     padding-inline-start: var(--pds-space-3);
     overflow-wrap: anywhere;
   }
-  .pds-agenda-teal {
-    --pds-tone: var(--pds-category-teal);
-  }
-  .pds-agenda-violet {
-    --pds-tone: var(--pds-category-violet);
-  }
-  .pds-agenda-pink {
-    --pds-tone: var(--pds-category-pink);
-  }
   .pds-agenda-event::before {
     content: '';
     position: absolute;
@@ -335,5 +354,23 @@
   .pds-agenda-note {
     font: var(--pds-type-secondary);
     color: var(--pds-muted-foreground);
+  }
+}
+
+/* Fingers need more room than small controls take, so their edges reach further than they look. */
+@layer components {
+  @media (pointer: coarse) {
+    .pds-button-sm {
+      position: relative;
+    }
+    .pds-button-sm::after {
+      content: '';
+      position: absolute;
+      inset: calc((var(--pds-control-sm) - var(--pds-control-lg)) / 2) 0;
+    }
+    /* Smaller text makes iOS zoom in on the field. */
+    .pds-input {
+      font-size: 1rem;
+    }
   }
 }

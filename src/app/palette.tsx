@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand } from './api.js'
 import { useDeck } from './deck.js'
@@ -14,6 +14,8 @@ const MAX_LENGTH = 4000
 
 /** A page or an action that the palette can find by its name. */
 export interface Destination {
+  /** Two pages can have the same name. */
+  id: string
   label: string
   kind: 'Page' | 'Action'
   go: () => void
@@ -127,6 +129,7 @@ function Search({
   leave: (run: () => void) => void
 }) {
   const listId = useId()
+  const box = useRef<HTMLInputElement>(null)
   const { refresh } = useDeck()
   const [text, setText] = useState('')
   const [active, setActive] = useState<string | null>(null)
@@ -140,8 +143,8 @@ function Search({
   const options: Option[] = [
     ...destinations
       .filter(({ label }) => hasWords(label, words))
-      .map(({ label, kind, go }) => ({
-        key: `${kind} ${label}`,
+      .map(({ id, label, kind, go }) => ({
+        key: `${kind} ${id}`,
         label,
         hint: kind,
         choose: () => leave(go),
@@ -164,9 +167,10 @@ function Search({
         hint: 'New',
         choose: () =>
           void run(async () => {
-            await add(typed)
-            setAdded(`Added “${typed}”.`)
-            change('')
+            const said = await add(typed)
+            setAdded(typeof said === 'string' && said ? said : `Added “${typed}”.`)
+            // Something else may have been typed meanwhile.
+            if (box.current?.value.trim() === typed) change('')
             await refresh()
           }),
       })),
@@ -213,7 +217,10 @@ function Search({
     <div className="grid gap-4">
       <input
         // The dialog looks for this attribute when it opens. React's autoFocus does not set it.
-        ref={(input) => input?.setAttribute('autofocus', '')}
+        ref={(input) => {
+          box.current = input
+          input?.setAttribute('autofocus', '')
+        }}
         type="text"
         role="combobox"
         className="pds-input"

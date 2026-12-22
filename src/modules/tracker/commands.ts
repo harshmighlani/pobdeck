@@ -6,6 +6,7 @@ import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
 import {
+  checkRoom,
   findRecords,
   listRecords,
   recordFields,
@@ -14,6 +15,7 @@ import {
 } from '../../worker/commands/store.js'
 
 const MAX_OPEN = 200
+const FULL = `The tracker holds up to ${MAX_OPEN} open items.`
 const BATCH = 50
 
 const itemData = z.object({
@@ -36,6 +38,13 @@ export const itemType: RecordType<ItemData> = {
   schema: itemData,
   title: ({ title }) => title,
   notSearched: ['$.status', '$.doneAt', '$.url'],
+  checkRestore: (db, back) =>
+    checkRoom(db, itemType, {
+      adding: back.filter(({ data }) => data.status !== 'done').length,
+      max: MAX_OPEN,
+      message: FULL,
+      where: `data ->> 'status' <> 'done'`,
+    }),
 }
 
 const itemSchema = itemData.extend(recordFields)
@@ -193,6 +202,7 @@ export const trackerSave = defineWrite({
     const existing = new Map(records.map((record) => [record.id, record]))
     const titles = open.map(({ id, version, data }) => ({ id, version, title: data.title }))
     let added = 0
+    let opened = 0
 
     const saved = items.map(({ id, version, ...values }) => {
       const changes = Object.fromEntries(
@@ -223,14 +233,15 @@ export const trackerSave = defineWrite({
       const before = existing.get(id)!
       draft.check(itemType, before, version)
       const data = finish({ ...before.data, ...changes }, now)
+      if (before.data.status === 'done' && data.status !== 'done') opened++
       const same = JSON.stringify(data) === JSON.stringify(before.data)
       return same ? before : draft.set(itemType, before, { data, deletedAt: null })
     })
 
     if (draft.isEmpty)
       throw new CommandError('conflict', 'Nothing is different, so nothing was saved.')
-    if (open.length + added > MAX_OPEN) {
-      throw new CommandError('conflict', `The tracker holds up to ${MAX_OPEN} open items.`)
+    if (open.length + added + opened > MAX_OPEN) {
+      throw new CommandError('conflict', FULL)
     }
     const verb = added === items.length ? 'Added' : 'Updated'
     return {

@@ -3,6 +3,7 @@ import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { editTarget, needTarget } from '../../worker/commands/edit.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
+  checkRoom,
   countRecords,
   fileKey,
   findRecord,
@@ -26,13 +27,9 @@ const imageData = z.object({
 })
 type ImageData = z.infer<typeof imageData>
 
-async function checkRoom(db: D1Database) {
-  if ((await countRecords(db, IMAGE, 'live')) >= MAX_IMAGES) {
-    throw new CommandError(
-      'conflict',
-      `A deck holds up to ${MAX_IMAGES} images. Delete some first.`,
-    )
-  }
+const ROOM = {
+  max: MAX_IMAGES,
+  message: `A deck holds up to ${MAX_IMAGES} images. Delete some first.`,
 }
 
 export const IMAGE: RecordType<ImageData> = {
@@ -42,7 +39,7 @@ export const IMAGE: RecordType<ImageData> = {
   title: ({ name }) => name,
   notSearched: ['$.type'],
   hasFile: true,
-  checkRestore: checkRoom,
+  checkRestore: (db, back) => checkRoom(db, IMAGE, { ...ROOM, adding: back.length }),
 }
 
 const imageSchema = imageData.extend({
@@ -105,7 +102,7 @@ export const imageEdit = defineWrite({
         throw new CommandError('invalid_input', 'Send either a url or the image as data.')
       }
       if (!files) throw noFileStorage()
-      await checkRoom(db)
+      await checkRoom(db, IMAGE, ROOM)
       const bytes = data === undefined ? await fetchImage(url!) : decodeImage(data)
       const type = imageType(bytes)
       const image = draft.create(IMAGE, { name, alt: alt ?? '', type, bytes: bytes.byteLength })

@@ -2,25 +2,30 @@ import { z } from 'zod'
 import { defineWrite } from './define.js'
 import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
-import { findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
+import {
+  checkOthers,
+  checkRoom,
+  findRecord,
+  listRecords,
+  type RecordType,
+  type StoredRecord,
+} from './store.js'
 
 const MAX_DASHBOARDS = 20
 
 const dashboardData = z.object({ name: z.string().trim().min(1).max(50) })
 type DashboardData = z.infer<typeof dashboardData>
 
-async function checkRoom(db: D1Database) {
-  if ((await readDashboards(db)).length >= MAX_DASHBOARDS) {
-    throw new CommandError('conflict', `A deck holds up to ${MAX_DASHBOARDS} dashboards.`)
-  }
-}
+const ROOM = { max: MAX_DASHBOARDS, message: `A deck holds up to ${MAX_DASHBOARDS} dashboards.` }
 
 export const dashboardType: RecordType<DashboardData> = {
   name: 'dashboard',
   table: 'dashboards',
   schema: dashboardData,
   title: ({ name }) => name,
-  checkRestore: checkRoom,
+  checkRestore: (db, back) => checkRoom(db, dashboardType, { ...ROOM, adding: back.length }),
+  checkTrash: (db, ids) =>
+    checkOthers(db, dashboardType, ids, { message: 'A deck needs at least one dashboard.' }),
 }
 
 export const dashboardSchema = dashboardData.extend({
@@ -54,7 +59,7 @@ export const dashboardEdit = defineWrite({
       throw new CommandError('invalid_input', 'Give the dashboard a name.')
     }
     if (action === 'add') {
-      await checkRoom(db)
+      await checkRoom(db, dashboardType, ROOM)
       return {
         summary: 'Added a dashboard',
         result: { dashboard: toDashboard(draft.create(dashboardType, { name: name! })) },
@@ -67,9 +72,7 @@ export const dashboardEdit = defineWrite({
       return { summary: 'Renamed a dashboard', result: { dashboard: toDashboard(after) } }
     }
     const after = draft.trash(dashboardType, before, version)
-    if ((await readDashboards(db)).length === 1) {
-      throw new CommandError('conflict', 'A deck needs at least one dashboard.')
-    }
+    await dashboardType.checkTrash!(db, [id])
     return { summary: 'Deleted a dashboard', result: { dashboard: toDashboard(after) } }
   },
 })

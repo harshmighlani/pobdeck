@@ -12,7 +12,7 @@ import { NoteBody } from './note-body.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { addressOf, inTree, usePages, type Note } from './notes.js'
 import { NotesScreen } from './screen.js'
-import { isStarted, startNote, useSession } from './session.js'
+import { captureNote, isStarted, startNote, useSession } from './session.js'
 import { PageLink } from './sidebar.js'
 import { writeVault } from './vault.js'
 
@@ -143,10 +143,10 @@ function WriteHere() {
 
 function PinnedWidget({ widget }: { widget: Widget<{ note: string }> }) {
   const id = widget.settings.note
-  const { data, error } = useCommand<{ notes: Note[] }>('notes_list', { id })
-  if (error !== null) return <p className="pds-hint">This note is no longer on the deck.</p>
+  const { data, error, code } = useCommand<{ notes: Note[] }>('notes_list', { id })
+  if (code === 'not_found') return <p className="pds-hint">This note is no longer on the deck.</p>
   const note = data?.notes[0]
-  if (note?.id !== id) return null
+  if (note?.id !== id) return <ErrorMessage error={error} />
   return (
     <div className="grid gap-3">
       <NoteBody note={note} />
@@ -190,15 +190,14 @@ function CaptureWidget() {
   const id = useId()
   const { refresh } = useDeck()
   const [text, setText] = useState('')
-  const [done, setDone] = useState(false)
-  const { busy, error, run } = useAction()
+  const [said, setSaid] = useState('')
+  const { busy, run } = useAction()
 
   function submit(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      await runCommand('notes_add', { text })
       setText('')
-      setDone(true)
+      setSaid((await captureNote(text)) || 'Added.')
       await refresh()
     })
   }
@@ -215,11 +214,10 @@ function CaptureWidget() {
         value={text}
         onChange={(event) => {
           setText(event.target.value)
-          setDone(false)
+          setSaid('')
         }}
       />
-      <ErrorMessage error={error} />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           className="pds-button pds-button-primary"
@@ -228,7 +226,7 @@ function CaptureWidget() {
           {busy ? 'Adding…' : 'Add note'}
         </button>
         <span className="pds-hint" role="status">
-          {done && 'Added.'}
+          {said}
         </span>
       </div>
     </form>
@@ -339,7 +337,7 @@ export default {
       label: 'Add note',
       order: 2,
       maxLength: MAX_TEXT,
-      add: (text) => runCommand('notes_add', { text }),
+      add: captureNote,
     },
   ],
 } satisfies ModuleUi

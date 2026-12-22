@@ -126,7 +126,7 @@ export function AddTask({ label, start }: { label: string; start: NewTask }) {
     event.preventDefault()
     void run(async () => {
       await runCommand('tasks_add', { tasks: [{ title, ...start }] })
-      setTitle('')
+      setTitle((now) => (now === title ? '' : now))
       await refresh()
     })
   }

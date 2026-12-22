@@ -1,16 +1,10 @@
 import { useState } from 'react'
 import { zip, type ZipFile } from '../shared/zip.js'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand } from './api.js'
 import type { ExportedRecord } from './deck.js'
+import { readExported, readExportTypes } from './exported.js'
 import { exporters } from './modules.js'
 import { saveFile } from './save-file.js'
-
-interface Page {
-  types: { name: string; table: string; hasFile: boolean }[]
-  records: ExportedRecord[]
-  next: number | null
-}
 
 const ABOUT = `This is everything saved on your deck when you downloaded it.
 
@@ -27,16 +21,11 @@ async function collect(onProgress: (text: string) => void): Promise<ZipFile[]> {
   const pictures = new Map<string, string>()
   const missing: string[] = []
   const records: Record<string, ExportedRecord[]> = {}
-  const { types } = await runCommand<Page>('export_read')
-  for (const { name, table, hasFile } of types) {
-    const found: ExportedRecord[] = (records[name] = [])
-    let after: number | null = 0
-    while (after !== null) {
-      const page: Page = await runCommand<Page>('export_read', { type: name, after })
-      found.push(...page.records)
-      after = page.next
-      onProgress(`Read ${found.length} of ${name.replaceAll('_', ' ')}…`)
-    }
+  for (const { name, table, hasFile } of await readExportTypes()) {
+    const found = await readExported(name, (count) =>
+      onProgress(`Read ${count} of ${name.replaceAll('_', ' ')}…`),
+    )
+    records[name] = found
     if (!hasFile) continue
     for (const [index, { id, data }] of found.entries()) {
       onProgress(`Copying file ${index + 1} of ${found.length}…`)

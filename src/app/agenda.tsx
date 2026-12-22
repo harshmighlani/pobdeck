@@ -31,25 +31,38 @@ export function Agenda({ items }: { items: AgendaItem[] }) {
             <span>{datePart(date, { month: 'short' })}</span>
           </time>
           <ul className="pds-agenda-events">
-            {members.map(({ key, title, time, endTime = '', note, colour, onOpen }) => (
-              <li key={key} className="pds-agenda-event" data-colour={colour}>
-                <p className="pds-agenda-title">
-                  {onOpen ? (
-                    <button type="button" className="deck-text-button" onClick={onOpen}>
-                      {title}
-                    </button>
-                  ) : (
-                    title
-                  )}
-                </p>
-                <p className="pds-agenda-note">
-                  {[describeTimes(time, endTime), note].filter(Boolean).join(' · ')}
-                </p>
-              </li>
+            {members.map(({ key, date: _, ...item }) => (
+              <AgendaEvent key={key} {...item} />
             ))}
           </ul>
         </li>
       ))}
     </ol>
+  )
+}
+
+export function AgendaEvent({
+  title,
+  time,
+  endTime = '',
+  note,
+  colour,
+  onOpen,
+}: Omit<AgendaItem, 'key' | 'date'>) {
+  return (
+    <li className="pds-agenda-event" data-colour={colour}>
+      <p className="pds-agenda-title">
+        {onOpen ? (
+          <button type="button" className="deck-text-button" onClick={onOpen}>
+            {title}
+          </button>
+        ) : (
+          title
+        )}
+      </p>
+      <p className="pds-agenda-note">
+        {[describeTimes(time, endTime), note].filter(Boolean).join(' · ')}
+      </p>
+    </li>
   )
 }

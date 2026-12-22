@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { definePageOnly } from './define.js'
 import { CommandError } from './errors.js'
-import { fileKey, findRecord } from './store.js'
+import { fileKey, findRecords } from './store.js'
 import { recordType, recordTypes } from './types.js'
 
 /**
@@ -21,19 +21,18 @@ export const trashErase = definePageOnly({
   }),
   output: z.object({ erased: z.number().int() }),
   async run({ items }, { db, files, now, actor }) {
-    const records = await Promise.all(
-      items.map(async ({ type: name, id }) => {
-        const type = recordType(name)
-        if ((await findRecord(db, type, id)).deletedAt === null) {
-          throw new CommandError('conflict', `This ${name} is not in the trash.`)
-        }
-        return { type, id }
-      }),
-    )
-    const groups = [...Map.groupBy(records, ({ type }) => type)].map(([type, group]) => ({
-      type,
+    const groups = [...Map.groupBy(items, ({ type }) => type)].map(([name, group]) => ({
+      type: recordType(name),
       ids: [...new Set(group.map(({ id }) => id))],
     }))
+    await Promise.all(
+      groups.map(async ({ type, ids }) => {
+        const records = await findRecords(db, type, ids)
+        if (records.some(({ deletedAt }) => deletedAt === null)) {
+          throw new CommandError('conflict', `This ${type.name} is not in the trash.`)
+        }
+      }),
+    )
     const total = groups.reduce((sum, { ids }) => sum + ids.length, 0)
 
     const inTrash = groups.map(

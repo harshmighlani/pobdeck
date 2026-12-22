@@ -1,7 +1,14 @@
 import { z } from 'zod'
 import { definePageOnly, defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
-import { actorSchema, findRecords, type Snapshot } from './store.js'
+import {
+  actorSchema,
+  checkNesting,
+  findRecords,
+  type Snapshot,
+  type StoredRecord,
+} from './store.js'
+import { modules } from '../registry.js'
 import { shorten } from './text.js'
 import { recordType, recordTypes } from './types.js'
 
@@ -87,7 +94,9 @@ function describe(row: ActivityRow, changes: ChangeRow[]): z.infer<typeof activi
 /** The module that owns a record may have been removed since, so fall back to its type. */
 function titleOf({ record_type, after }: ChangeRow): string {
   const type = recordTypes.find((candidate) => candidate.name === record_type)
-  return type ? shorten(type.title(parseState(after).data)) : record_type
+  // An old state may lack what was added to the schema since, so it is read like a stored record.
+  const state = type?.schema.safeParse(parseState(after).data)
+  return type && state?.success ? shorten(type.title(state.data)) : record_type
 }
 
 const parseState = (state: string) => JSON.parse(state) as Snapshot
@@ -143,14 +152,19 @@ export const activityList = defineRead({
 export const activityNewest = definePageOnly({
   name: 'activity_newest',
   title: 'See whether anything has changed',
-  description: 'The ids of the newest activity entries, newest first.',
+  description:
+    'The ids of the newest activity entries, newest first, then a marker for each module that changes what the page shows in other ways.',
   input: z.object({}),
   output: z.object({ ids: z.array(z.string()) }),
   async run(_input, { db }) {
-    const { results } = await db
-      .prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10')
-      .all<{ id: string }>()
-    return { ids: results.map(({ id }) => id) }
+    const [{ results }, ...markers] = await Promise.all([
+      db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
+      ...modules.map(async ({ name, changeMarker }) => {
+        const marker = await changeMarker?.(db)
+        return marker ? [`${name}: ${marker}`] : []
+      }),
+    ])
+    return { ids: [...results.map(({ id }) => id), ...markers.flat()] }
   },
 })
 
@@ -213,30 +227,36 @@ export const undo = defineWrite({
     if (changes.length === 0) {
       throw new CommandError('conflict', 'This entry has no saved history to undo.')
     }
-    const found = await Promise.all(
+    await Promise.all(
       [...Map.groupBy(changes, (change) => change.record_type)].map(async ([name, group]) => {
         const type = recordType(name)
         const ids = group.map((change) => change.record_id)
         const records = await findRecords(db, type, ids)
-        return group.map((change, index) => ({ change, type, current: records[index]! }))
-      }),
-    )
-    await Promise.all(
-      found.flat().map(async ({ change, type, current }) => {
-        if (current.version !== change.version) {
-          throw new CommandError(
-            'conflict',
-            'This cannot be undone, because the same item has changed again since. Undo the later change first.',
-          )
+        const back: StoredRecord[] = []
+        const placed: StoredRecord[] = []
+        const gone: string[] = []
+        for (const [index, change] of group.entries()) {
+          const current = records[index]!
+          if (current.version !== change.version) {
+            throw new CommandError(
+              'conflict',
+              'This cannot be undone, because the same item has changed again since. Undo the later change first.',
+            )
+          }
+          const before = change.before === null ? null : parseState(change.before)
+          const data = before ? type.schema.parse(before.data) : current.data
+          const deletedAt = before ? before.deletedAt : now
+          const parent = type.belongsTo
+          const comesBack =
+            current.deletedAt !== null || (parent && parent.of(data) !== parent.of(current.data))
+          const after = draft.set(type, current, { data, deletedAt })
+          if (deletedAt === null && comesBack) back.push(after)
+          if (deletedAt === null && type.nested) placed.push(after)
+          if (deletedAt !== null && current.deletedAt === null) gone.push(current.id)
         }
-        const before = change.before === null ? null : parseState(change.before)
-        const data = before ? type.schema.parse(before.data) : current.data
-        const deletedAt = before ? before.deletedAt : now
-        const parent = type.belongsTo
-        const comesBack =
-          current.deletedAt !== null || (parent && parent.of(data) !== parent.of(current.data))
-        if (deletedAt === null && comesBack) await type.checkRestore?.(db, data)
-        draft.set(type, current, { data, deletedAt })
+        if (back.length > 0) await type.checkRestore?.(db, back)
+        if (placed.length > 0) await checkNesting(db, type, placed)
+        if (gone.length > 0) await type.checkTrash?.(db, gone)
       }),
     )
     return { summary: describeUndo(row), undoes: activityId, result: { undone: activityId } }

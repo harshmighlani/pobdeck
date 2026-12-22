@@ -168,7 +168,7 @@ function OptionsField({
   required: boolean
   className: string
 }) {
-  const { data } = useCommand<Record<string, unknown>>(from.command)
+  const { data, error } = useCommand<Record<string, unknown>>(from.command)
   const options = (data?.[from.list] ?? []) as { id: string; name: string }[]
   return (
     <select {...select} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -178,7 +178,10 @@ function OptionsField({
         value === '' && <option value="">Choose…</option>
       )}
       {value !== '' && !options.some(({ id }) => id === value) && (
-        <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>
+        // Some are known by their name, and that says more than an id.
+        <option value={value}>
+          {!data ? (error ?? 'Loading…') : /^[\da-f-]{36}$/.test(value) ? 'Deleted' : value}
+        </option>
       )}
       {options.map(({ id, name }) => (
         <option key={id} value={id}>

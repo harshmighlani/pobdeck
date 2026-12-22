@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
-import { actorSchema, findRecord, listRecords } from './store.js'
+import { actorSchema, checkNesting, findRecord, listRecords } from './store.js'
 import { recordType, recordTypes } from './types.js'
 import { shorten } from './text.js'
 
@@ -60,8 +60,9 @@ export const trashRestore = defineWrite({
     if (before.deletedAt === null) {
       throw new CommandError('conflict', `This ${name} is not in the trash.`)
     }
-    await type.checkRestore?.(db, before.data)
-    const { version } = draft.set(type, before, { data: before.data, deletedAt: null })
-    return { summary: `Restored a ${name}`, result: { type: name, id, version } }
+    const after = draft.set(type, before, { data: before.data, deletedAt: null })
+    await type.checkRestore?.(db, [after])
+    if (type.nested) await checkNesting(db, type, [after])
+    return { summary: `Restored a ${name}`, result: { type: name, id, version: after.version } }
   },
 })

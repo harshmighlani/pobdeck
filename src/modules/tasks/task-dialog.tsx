@@ -43,13 +43,16 @@ export function TaskDialog({
   const [task] = useState(opened)
   const before = values(task)
   const [form, setForm] = useState<Values>(before)
+  /** A step typed but not added with its button. Saving adds it. */
+  const [step, setStep] = useState('')
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const set = (changed: Partial<Values>) => setForm({ ...form, ...changed })
 
   // Only what changed, so that saving a title does not restart a repeat or move the task.
+  const wanted = { ...form, subtasks: withStep(form.subtasks, step) }
   const changed = Object.fromEntries(
-    Object.entries(form).filter(
+    Object.entries(wanted).filter(
       ([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name as keyof Values]),
     ),
   )
@@ -90,7 +93,11 @@ export function TaskDialog({
                   type="date"
                   className="pds-input"
                   value={form.due ?? ''}
-                  onChange={(event) => set({ due: event.target.value || null })}
+                  onChange={(event) => {
+                    const due = event.target.value || null
+                    // A repeat counts from the date, so it stops without one.
+                    set(due ? { due } : { due, repeat: null })
+                  }}
                 />
               )}
             </Field>
@@ -159,7 +166,12 @@ export function TaskDialog({
               />
             )}
           </Field>
-          <Subtasks subtasks={form.subtasks} onChange={(subtasks) => set({ subtasks })} />
+          <Subtasks
+            subtasks={form.subtasks}
+            onChange={(subtasks) => set({ subtasks })}
+            text={step}
+            setText={setStep}
+          />
           <ErrorMessage error={error} />
           <div className="flex gap-2">
             <button type="submit" className="pds-button pds-button-primary" disabled={busy}>
@@ -186,17 +198,22 @@ export function TaskDialog({
   )
 }
 
+const withStep = (subtasks: Subtask[], text: string) =>
+  text.trim() ? [...subtasks, { text: text.trim(), done: false }] : subtasks
+
 function Subtasks({
   subtasks,
   onChange,
+  text,
+  setText,
 }: {
   subtasks: Subtask[]
   onChange: (subtasks: Subtask[]) => void
+  text: string
+  setText: (text: string) => void
 }) {
-  const [text, setText] = useState('')
   const add = () => {
-    if (!text.trim()) return
-    onChange([...subtasks, { text: text.trim(), done: false }])
+    onChange(withStep(subtasks, text))
     setText('')
   }
 

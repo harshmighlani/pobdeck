@@ -3,7 +3,7 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOUR_NAMES, Field } from '../../app/fields.js'
+import { ColourSelect, Field } from '../../app/fields.js'
 import { MarkdownInput } from '../../app/markdown-input.js'
 import { RepeatFields, type RepeatChoice } from '../../app/repeat-fields.js'
 import { datePart, describeTimes } from '../../app/times.js'
@@ -70,11 +70,13 @@ export function EventDialog({
   function submit(submitted: FormEvent, close: () => void) {
     submitted.preventDefault()
     const times = timed ? {} : { time: '', endTime: '' }
-    void save({ action: event ? 'update' : 'add', ...form, ...times }, close)
+    const wanted = { ...form, ...times }
+    if (event && JSON.stringify(wanted) === JSON.stringify(start)) return close()
+    void save({ action: event ? 'update' : 'add', ...wanted }, close)
   }
 
   return (
-    <Dialog title={event ? 'Edit event' : 'New event'} onClose={onClose}>
+    <Dialog title={event ? 'Edit event' : 'Add an event'} onClose={onClose}>
       {(close) => (
         <form onSubmit={(submitted) => submit(submitted, close)} className="grid gap-4">
           <Field label="Title">
@@ -192,18 +194,7 @@ export function EventDialog({
           </Field>
           <Field label="Colour">
             {(id) => (
-              <select
-                id={id}
-                className="pds-input"
-                value={form.colour}
-                onChange={({ target }) => set({ colour: target.value as LabelColour })}
-              >
-                {LABEL_COLOURS.map((colour) => (
-                  <option key={colour} value={colour}>
-                    {COLOUR_NAMES[colour]}
-                  </option>
-                ))}
-              </select>
+              <ColourSelect id={id} value={form.colour} onChange={(colour) => set({ colour })} />
             )}
           </Field>
           <Field label="Note">

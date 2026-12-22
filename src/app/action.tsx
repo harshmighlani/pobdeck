@@ -5,13 +5,16 @@ export function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function run(action: () => Promise<unknown>) {
+  /** False if it failed. */
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
       await action()
+      return true
     } catch (failure) {
       setError((failure as Error).message)
+      return false
     } finally {
       setBusy(false)
     }
@@ -21,7 +24,7 @@ export function useAction() {
 
 export function ErrorMessage({ error }: { error: string | null }) {
   return error === null ? null : (
-    <p className="pds-alert" role="alert">
+    <p className="pds-alert pds-tone-destructive" role="alert">
       {error}
     </p>
   )

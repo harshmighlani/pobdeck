@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
+import { Empty } from '../../app/empty.js'
 import { LoadRecord } from '../../app/record.js'
 import { ImageDialog } from './image-dialog.js'
 import {
@@ -22,13 +23,15 @@ interface ImageSettings {
 
 function ImageWidget({ widget }: { widget: Widget<ImageSettings> }) {
   const { image: id, caption, fit } = widget.settings
-  const { data, error } = useCommand<{ id: string; data: ImageFields }>('record_read', {
+  const { data, error, code } = useCommand<{ id: string; data: ImageFields }>('record_read', {
     type: 'image',
     id,
   })
-  if (error !== null) return <p className="pds-hint">This picture is no longer on the deck.</p>
+  if (code === 'not_found') {
+    return <p className="pds-hint">This picture is no longer on the deck.</p>
+  }
   // The last picture's description must not be used for a new one.
-  if (data?.id !== id) return null
+  if (data?.id !== id) return <ErrorMessage error={error} />
   return (
     <figure className="deck-image">
       <img src={addressOf(id)} alt={data.data.alt} data-fit={fit} loading="lazy" />
@@ -81,12 +84,11 @@ function ImagesScreen() {
   return (
     <>
       <ErrorMessage error={error} />
-      <UploadButton label="Upload a picture" />
+      <UploadButton label="Upload a picture" primary />
       {total === 0 && (
-        <p className="pds-card">
-          No pictures yet. Upload one here, or ask an agent to add one. Then show it with an image
-          widget.
-        </p>
+        <Empty title="No pictures yet">
+          Upload one here, or ask an agent to add one. Then show it with a picture widget.
+        </Empty>
       )}
       <ul className="deck-gallery">
         {images.map((image) => (
@@ -118,7 +120,7 @@ function ImageResult({ id, onClose }: { id: string; onClose: () => void }) {
 
 export default {
   widgets: { image: ImageWidget, image_rotation: RotationWidget },
-  screen: { name: 'images', title: 'Images', component: ImagesScreen },
+  screen: { name: 'images', title: 'Pictures', component: ImagesScreen },
   results: { image: { label: 'Picture', dialog: ImageResult } },
   editors: { image: ImagePicker },
   addPicture: async (file) => addressOf(await addImage(file)),

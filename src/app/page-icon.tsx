@@ -27,13 +27,15 @@ export function PageIconInput({
   value: string
   onChange: (value: string) => void
 }) {
-  const [typing, setTyping] = useState(value !== '' && !isIconName(value))
+  const [typing, setTyping] = useState(false)
+  // Only an empty box needs to be remembered. What is in it says which kind it is.
+  const emoji = value === '' ? typing : !isIconName(value)
   return (
     <div className="flex items-center gap-2">
       <select
         id={id}
         className="pds-input"
-        value={typing ? EMOJI : value}
+        value={emoji ? EMOJI : value}
         onChange={({ target }) => {
           setTyping(target.value === EMOJI)
           onChange(target.value === EMOJI ? '' : target.value)
@@ -47,7 +49,7 @@ export function PageIconInput({
           </option>
         ))}
       </select>
-      {typing ? (
+      {emoji ? (
         <input
           className="pds-input deck-emoji-input"
           aria-label="Emoji"

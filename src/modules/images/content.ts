@@ -2,7 +2,7 @@ import { CommandError } from '../../worker/commands/errors.js'
 import { fetchPublic } from '../../worker/fetch.js'
 
 export const MAX_SENT = 2 * 1024 * 1024
-export const MAX_FETCHED = 5 * 1024 * 1024
+const MAX_FETCHED = 5 * 1024 * 1024
 
 const refuse = (message: string) => new CommandError('invalid_input', message)
 const megabytes = (bytes: number) => `${bytes / 1024 / 1024} MB`

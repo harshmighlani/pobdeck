@@ -1,7 +1,9 @@
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
+import { Empty } from '../../app/empty.js'
 import { DAY_NAMES } from '../../app/fields.js'
 import { addDays, weekdayOf } from '../../shared/dates.js'
 import { HabitDialog } from './habit-dialog.js'
@@ -28,12 +30,13 @@ export function HabitsScreen() {
 
   const following = data.habits.filter((habit) => !habit.established)
   const established = data.habits.filter((habit) => habit.established)
-  const list = (habits: Habit[]) => (
+  const list = (habits: Habit[], heading: 'h2' | 'h3') => (
     <ul className="grid gap-4 empty:hidden">
       {habits.map((habit, index) => (
         <HabitCard
           key={habit.id}
           habit={habit}
+          heading={heading}
           today={data.today}
           above={habits[index - 1] && data.habits.indexOf(habits[index - 1]!)}
           below={habits[index + 1] && data.habits.indexOf(habits[index + 1]!)}
@@ -48,15 +51,15 @@ export function HabitsScreen() {
       <ErrorMessage error={error} />
       <button
         type="button"
-        className="pds-button pds-button-outline justify-self-start"
+        className="pds-button pds-button-primary justify-self-start"
         onClick={() => setEditing('new')}
       >
         Add habit
       </button>
       {data.habits.length === 0 && (
-        <p className="pds-card">No habits yet. Add one here, or ask an agent to.</p>
+        <Empty title="No habits yet">Add one here, or ask an agent to.</Empty>
       )}
-      {list(following)}
+      {list(following, 'h2')}
       {established.length > 0 && (
         <section className="grid gap-4" aria-labelledby="habits-established">
           <div className="grid gap-1">
@@ -65,7 +68,7 @@ export function HabitsScreen() {
             </h2>
             <p className="pds-hint">Each is checked every two weeks.</p>
           </div>
-          {list(established)}
+          {list(established, 'h3')}
         </section>
       )}
       {editing && (
@@ -80,12 +83,14 @@ export function HabitsScreen() {
 
 function HabitCard({
   habit,
+  heading,
   today,
   above,
   below,
   edit,
 }: {
   habit: Habit
+  heading: 'h2' | 'h3'
   today: string
   /** The places in the whole list of the habits either side, if there are any. */
   above: number | undefined
@@ -104,26 +109,26 @@ function HabitCard({
     <li className="pds-card pds-card-lg grid gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <HabitToday habit={habit} today={today} />
+          <HabitToday habit={habit} today={today} heading={heading} />
         </div>
         <div className="flex gap-1">
           <button
             type="button"
-            className="pds-button pds-button-sm"
+            className="pds-button pds-button-sm pds-icon-button"
             aria-label={`Move ${habit.name} up`}
             disabled={busy || above === undefined}
             onClick={() => move(above!)}
           >
-            ↑
+            <ArrowUp aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="pds-button pds-button-sm"
+            className="pds-button pds-button-sm pds-icon-button"
             aria-label={`Move ${habit.name} down`}
             disabled={busy || below === undefined}
             onClick={() => move(below!)}
           >
-            ↓
+            <ArrowDown aria-hidden="true" />
           </button>
           <button
             type="button"

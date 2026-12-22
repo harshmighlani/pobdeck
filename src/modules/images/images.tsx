@@ -18,7 +18,7 @@ export interface Image extends ImageFields {
   updatedBy: Actor
 }
 
-export const SHOWN = 200
+const SHOWN = 200
 export const useImages = (limit = SHOWN) =>
   useCommand<{ total: number; images: Image[] }>('images_list', { limit })
 
@@ -42,9 +42,11 @@ export async function addImage(file: File): Promise<string> {
 /** Adds a picture from this device, then passes its id on. */
 export function UploadButton({
   label,
+  primary = false,
   onAdded,
 }: {
   label: string
+  primary?: boolean
   onAdded?: (id: string) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -71,7 +73,7 @@ export function UploadButton({
       <input ref={input} type="file" accept="image/*" hidden onChange={choose} />
       <button
         type="button"
-        className="pds-button pds-button-outline justify-self-start"
+        className={`pds-button ${primary ? 'pds-button-primary' : 'pds-button-outline'} justify-self-start`}
         disabled={busy}
         onClick={() => input.current?.click()}
       >

@@ -1,7 +1,14 @@
 import { withoutMarks } from '../../shared/markdown.js'
 import { pictureId } from '../../shared/pictures.js'
-import { fileName, readFile, writeFile } from './files.js'
-import { MAX_TEXT, MAX_TITLE } from './limits.js'
+import { cut, fileName, readFile, writeFile } from './files.js'
+import {
+  MAX_DEPTH,
+  MAX_TAG_LEVELS,
+  MAX_TAG_NAME,
+  MAX_TAGS_EACH,
+  MAX_TEXT,
+  MAX_TITLE,
+} from './limits.js'
 
 /** A folder of Markdown, as Obsidian keeps one and Notion exports one. */
 export interface VaultFile {
@@ -23,12 +30,6 @@ export interface Vault {
   /** Paths of notes that were too long, and so are only named. */
   tooLong: string[]
 }
-
-/** The same limits as the commands. */
-const MAX_DEPTH = 10
-const MAX_TAGS = 20
-const MAX_TAG_LEVELS = 5
-const MAX_TAG_NAME = 40
 
 export const isNote = (path: string) => /\.(md|markdown)$/i.test(path)
 export const isPicture = (path: string) => /\.(png|jpe?g|gif|webp|avif)$/i.test(path)
@@ -112,10 +113,13 @@ function readProperties(content: string) {
     const here = key === 'title' ? [value] : value.replace(/^\[|\]$/g, '').split(',')
     values.set(key, [...here, ...listed].map(unquote).filter(Boolean))
   }
+  const [title = ''] = values.get('title') ?? []
+  // Too long for a title, so it is kept with the rest.
+  if (title.length > MAX_TITLE) kept.push(`title: ${title}`)
   return {
     text: text.slice(found[0].length),
     tags: [...(values.get('tags') ?? []), ...(values.get('tag') ?? [])],
-    title: values.get('title')?.[0] ?? '',
+    title: cut(title, MAX_TITLE),
     rest: kept.join('\n'),
   }
 }
@@ -127,13 +131,14 @@ function tidyTags(tags: string[]): string[] {
     const path = tag
       .replace(/^#/, '')
       .split('/')
-      .map((name) => name.trim().replace(/\s+/g, ' ').slice(0, MAX_TAG_NAME).trim())
+      .map((name) => name.trim().replace(/\s+/g, ' '))
+      .map((name) => cut(name, MAX_TAG_NAME).trim())
       .filter(Boolean)
       .slice(0, MAX_TAG_LEVELS)
       .join('/')
     if (path && !seen.has(path.toLowerCase())) seen.set(path.toLowerCase(), path)
   }
-  return [...seen.values()].slice(0, MAX_TAGS)
+  return [...seen.values()].slice(0, MAX_TAGS_EACH)
 }
 
 const decode = (address: string) => {
@@ -164,7 +169,7 @@ export class VaultReader {
     this.#files = files
     this.#index = new Index([...files.map(({ path }) => path), ...pictures])
     this.#read = new Map(files.map(({ path, text }) => [path, readProperties(text)]))
-    const title = name.slice(0, MAX_TITLE) || 'Imported notes'
+    const title = cut(name, MAX_TITLE) || 'Imported notes'
     this.#root = { id: crypto.randomUUID(), title, text: '', parent: null, tags: [] }
     this.#place()
   }
@@ -179,14 +184,16 @@ export class VaultReader {
     /** The note that a folder is, beside it as in Notion, or in it with its name. */
     const noteOf = (folder: string) => {
       const name = folder.split('/').at(-1)!
-      return (
-        paths.get(keyOf(`${folder}.md`)) ??
-        paths.get(keyOf(`${folder}/${name}.md`)) ??
-        this.#files.find(
-          ({ path }) =>
-            folderOf(path) === folderOf(folder) && cleanName(path) === cleanName(`${folder}.x`),
-        )?.path
-      )
+      const named = this.#files.find(
+        ({ path }) =>
+          folderOf(path) === folderOf(folder) && cleanName(path) === cleanName(`${folder}.x`),
+      )?.path
+      // One file can suit two folders, as in a/a.md beside a/a/, but it is the note for only one.
+      return [
+        paths.get(keyOf(`${folder}.md`)),
+        paths.get(keyOf(`${folder}/${name}.md`)),
+        named,
+      ].find((path) => path !== undefined && !this.#notes.has(path))
     }
     const around = (folder: string): { id: string; depth: number } => {
       const known = byFolder.get(folder)
@@ -203,7 +210,7 @@ export class VaultReader {
       byFolder.set(folder, place)
       if (own) this.#notes.set(own, { id, title: '', parent: outside.id })
       else {
-        const title = cleanName(`${folder}.x`).slice(0, MAX_TITLE)
+        const title = cut(cleanName(`${folder}.x`), MAX_TITLE)
         this.#folders.push({ id, title, text: '', parent: outside.id, tags: [] })
       }
       return place
@@ -215,8 +222,7 @@ export class VaultReader {
     }
     for (const { path } of this.#files) {
       const { text, title } = this.#read.get(path)!
-      this.#notes.get(path)!.title =
-        title.slice(0, MAX_TITLE) || readFile(`${cleanName(path)}.md`, text).title
+      this.#notes.get(path)!.title = title || readFile(`${cleanName(path)}.md`, text).title
     }
   }
 
@@ -240,8 +246,12 @@ export class VaultReader {
       }
       return { id, title, text, parent, tags: tidyTags(found) }
     })
+    const all = [this.#root, ...this.#folders, ...notes]
+    const ordered = this.#inOrder(all)
+    // This should never happen, and if it did then notes would be missing without a word.
+    if (ordered.length < all.length) throw new Error('These folders could not be read.')
     return {
-      notes: this.#inOrder([this.#root, ...this.#folders, ...notes]),
+      notes: ordered,
       pictures: [...used],
       tooLong,
     }
@@ -261,9 +271,10 @@ export class VaultReader {
     used: Set<string>,
     addressOf: (picture: string) => string | undefined,
   ): string {
-    const point = (target: string, label: string, whole: string) => {
+    const point = (target: string, label: string, whole: string, coded = false) => {
+      // An address can have a # of its own, written %23, so it is split before it is decoded.
       const [place = ''] = target.split('#')
-      const path = place && this.#index.find(place.trim(), folder)
+      const path = place && this.#index.find((coded ? decode(place) : place).trim(), folder)
       if (!path) return whole
       if (isPicture(path)) {
         used.add(path)
@@ -283,7 +294,7 @@ export class VaultReader {
         const target = address.replace(/^<|>$/g, '')
         return /^([a-z][\w+.-]*:|#|\/files\/|\/\/)/i.test(target)
           ? whole
-          : point(decode(target), label || decode(target), whole)
+          : point(target, label || target, whole, true)
       })
   }
 }
@@ -300,7 +311,10 @@ const encodePath = (path: string) =>
   path
     .split('/')
     .map((part) =>
-      encodeURIComponent(part).replace(/[()]/g, (mark) => `%${mark.charCodeAt(0).toString(16)}`),
+      encodeURIComponent(part.toWellFormed()).replace(
+        /[()]/g,
+        (mark) => `%${mark.charCodeAt(0).toString(16)}`,
+      ),
     )
     .join('/')
 
@@ -327,6 +341,14 @@ export function writeVault(notes: ExportedNote[], pictures: Map<string, string>)
     }
   }
   place(null, '')
+  // Two notes that are inside each other are not inside anything that was placed.
+  for (const { id, parent } of notes) {
+    if (paths.has(id)) continue
+    const at = inside.get(parent)!.findIndex((note) => note.id === id)
+    inside.set(null, [...(inside.get(null) ?? []), ...inside.get(parent)!.splice(at, 1)])
+    paths.clear()
+    place(null, '')
+  }
 
   return notes.flatMap((note) => {
     const path = paths.get(note.id)

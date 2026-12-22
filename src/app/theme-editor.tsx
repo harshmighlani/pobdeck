@@ -1,3 +1,4 @@
+import { FilterGroup } from './filter-group.js'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import {
   contrastProblems,
@@ -144,20 +145,18 @@ export function ThemeEditor({
               )}
             </Field>
           </div>
-          <div role="group" aria-label="Colours for" className="flex gap-1">
-            {(Object.keys(MODES) as Mode[]).map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="pds-button pds-button-sm deck-toggle"
-                aria-pressed={mode === name}
-                onClick={() => setMode(name)}
-              >
-                {MODES[name]}
-                {problems[name].length > 0 && ` (${problems[name].length} to fix)`}
-              </button>
-            ))}
-          </div>
+          <FilterGroup
+            label="Colours for"
+            value={mode}
+            onValueChange={setMode}
+            options={(Object.keys(MODES) as Mode[]).map((name) => ({
+              value: name,
+              label:
+                problems[name].length > 0
+                  ? `${MODES[name]} (${problems[name].length} to fix)`
+                  : MODES[name],
+            }))}
+          />
           <Sample colours={colours} corners={theme.corners} mode={mode} />
           <ul className="grid gap-4 sm:grid-cols-2">
             {COLOUR_NAMES.map((name) => (

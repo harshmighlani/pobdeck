@@ -34,6 +34,13 @@ export function NoteEditor({
   const own = useRef<RichTextHandle>(null)
   const text = handle ?? own
   const { mine, outside } = state
+  useEffect(() => {
+    const collect = () => text.current?.read()
+    session.collect = collect
+    return () => {
+      if (session.collect === collect) session.collect = null
+    }
+  }, [session, text])
 
   return (
     <div className="deck-note-editor" data-compact={compact || undefined}>

@@ -75,7 +75,7 @@ export function inTree(pages: Page[]): TreePage[] {
 export function pagesAround(pages: Page[], id: string): Page[] {
   const around: Page[] = []
   let at = pages.find((page) => page.id === id)
-  while (at?.parent) {
+  while (at?.parent && around.length < pages.length) {
     const { parent } = at
     at = pages.find((page) => page.id === parent)
     if (at) around.unshift(at)

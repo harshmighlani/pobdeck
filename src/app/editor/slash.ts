@@ -109,7 +109,7 @@ const SLASH_ITEMS: SlashItem[] = [
     also: 'callout caution alert',
     icon: TriangleAlert,
     run: (editor, range) => {
-      on(editor, range).run()
+      on(editor, range).clearNodes().run()
       wrapInCallout(editor, 'warning')
     },
   },

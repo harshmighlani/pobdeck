@@ -10,6 +10,10 @@ import { addressOf, useTasks, type NewTask, type Task, type TaskList } from './t
 
 const SHOWN = 50
 
+const lacks = (data: TaskList | null, category: string) =>
+  data !== null && category !== '' && !data.categories.some(({ id }) => id === category)
+const NoCategory = () => <p className="pds-hint">This category is no longer on the deck.</p>
+
 function DueWidget({ widget }: { widget: Widget<{ days: number; category: string }> }) {
   const { today } = useDeck()
   const { days, category } = widget.settings
@@ -18,6 +22,7 @@ function DueWidget({ widget }: { widget: Widget<{ days: number; category: string
     limit: SHOWN,
     ...(category && { category }),
   })
+  if (lacks(data, category)) return <NoCategory />
   return (
     <TasksWidget
       data={data}
@@ -39,6 +44,7 @@ function ColumnWidget({ widget }: { widget: Widget<{ column: string; category: s
   })
   const name = data && columnName(data.columns, column)
   if (data && !name) return <p className="pds-hint">This column is no longer on the board.</p>
+  if (lacks(data, category)) return <NoCategory />
   return (
     <TasksWidget
       data={data}

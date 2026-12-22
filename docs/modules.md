@@ -16,9 +16,9 @@ Each command becomes both a web API route and an MCP tool. A write puts its chan
 
 ## Records
 
-Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to. List the paths of ids and other values that are not content in `notSearched`.
+Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to, or if there is a limit on how many a deck holds. It is given everything that is coming back, so that undoing a change to 50 records reads the database once. `checkRoom` does the counting. Add `checkTrash` if some records must stay, such as the last dashboard, and `nested` if records of a type can be inside each other, so that undo cannot make a loop. List the paths of ids and other values that are not content in `notSearched`.
 
-D1 limits how many queries one request can make, to 50 on the free plan. Read several records with `findRecords`, not one at a time. `arrange` changes the order of records that have an `order`.
+D1 limits how many queries one request can make, to 50 on the free plan. A [batch counts as one](https://developers.cloudflare.com/d1/platform/limits/). Read several records with `findRecords`, not one at a time. `arrange` changes the order of records that have an `order`.
 
 For a record with a file, set `hasFile` on its type and call `draft.attach` when creating it. The file is served at `/files/<table>/<id>`, and is deleted when the record is deleted for good. Set `maxBytes` on the command if the page sends more than 64 KB.
 
@@ -54,7 +54,7 @@ A `screen` has a name, a title and a component. It is linked beside the dashboar
 
 ## Search palette
 
-`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Give an `address` instead if the record has a page of its own. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `scheduled` in `module.ts` runs every ten minutes with nobody signed in. `companion` on a record type names a table for what its history must not keep, such as a secret, and permanent deletion clears it. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`. Its optional `create` adds one that does not exist yet.
+`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Give an `address` instead if the record has a page of its own. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `scheduled` in `module.ts` runs every ten minutes with nobody signed in. If it changes what the page shows without an entry in the activity log, as reading a calendar does, `changeMarker` gives the page something that differs, so it knows to load again. `companion` on a record type names a table for what its history must not keep, such as a secret, and permanent deletion clears it. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`. Its optional `create` adds one that does not exist yet.
 
 ## Abilities other modules can use
 
@@ -62,7 +62,7 @@ Modules do not import each other. One that can do something useful to others exp
 
 | Name          | What it does                                                   | Provided by |
 | ------------- | -------------------------------------------------------------- | ----------- |
-| `addPicture`  | Stores a picture and gives its address                         | Images      |
+| `addPicture`  | Stores a picture and gives its address                         | Pictures    |
 | `makeTask`    | Adds a task and gives its address                              | Tasks       |
 | `dayPage`     | The address of a page about one date, linked from the calendar | Notes       |
 | `exportFiles` | Turns the module's records into files for **Download my data** | Notes       |

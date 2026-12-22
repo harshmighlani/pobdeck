@@ -1,4 +1,5 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { readExported } from '../../app/exported.js'
+import { useRef, useSyncExternalStore, type ChangeEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck, type ExportedRecord } from '../../app/deck.js'
@@ -10,7 +11,7 @@ import { zip, type ZipFile } from '../../shared/zip.js'
 import { addOnce } from './add.js'
 import { exportedNotes } from './export.js'
 import { readFile } from './files.js'
-import { MAX_NOTES, MAX_TEXT } from './limits.js'
+import { MAX_NOTES, MAX_TAGS, MAX_TEXT } from './limits.js'
 import { isHidden, isNote, isPicture, VaultReader, writeVault, type ImportedNote } from './vault.js'
 
 type Say = (progress: string) => void
@@ -57,24 +58,111 @@ function withoutRoot(sources: Source[]): { name: string; sources: Source[] } {
     : { name: '', sources }
 }
 
+/** Two files can have one path, if they come from ZIPs inside a ZIP. Both are wanted. */
+function apart(sources: Source[]): Source[] {
+  const seen = new Set<string>()
+  return sources.map((source) => {
+    const [, start = '', type = ''] = /^(.*?)(\.[^./]*)?$/s.exec(source.path)!
+    let { path } = source
+    for (let count = 2; seen.has(path.toLowerCase()); count++) path = `${start} ${count}${type}`
+    seen.add(path.toLowerCase())
+    return { ...source, path }
+  })
+}
+
+/** Older apps on Windows save in other ways than UTF-8. */
+async function readText(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const decode = (encoding: string, fatal = false) =>
+    new TextDecoder(encoding, { fatal }).decode(bytes)
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decode('utf-16le')
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decode('utf-16be')
+  try {
+    return decode('utf-8', true)
+  } catch {
+    return decode('windows-1252')
+  }
+}
+
+const readOutline = () =>
+  runCommand<{ pages: { id: string }[]; tags: { path: string }[] }>('notes_list', {
+    outline: true,
+  })
+
+function checkSpace(adding: number, there: number) {
+  if (adding + there > MAX_NOTES) {
+    throw new Error(
+      `This would add ${adding} notes to the ${there} here, and a deck holds up to ${MAX_NOTES}. Nothing was added.`,
+    )
+  }
+}
+
+/** Takes tags off the notes once the deck would have no room for them, and gives their names. */
+function limitTags(notes: ImportedNote[], existing: string[]): string[] {
+  const known = new Set(existing.map((path) => path.toLowerCase()))
+  const leftOut = new Set<string>()
+  for (const note of notes) {
+    note.tags = note.tags.filter((path) => {
+      const names = path.toLowerCase().split('/')
+      const wanted = names
+        .map((_, index) => names.slice(0, index + 1).join('/'))
+        .filter((name) => !known.has(name))
+      if (known.size + wanted.length > MAX_TAGS) {
+        leftOut.add(path)
+        return false
+      }
+      for (const name of wanted) known.add(name)
+      return true
+    })
+  }
+  return [...leftOut]
+}
+
+/** Kept outside the page, so that leaving it does not lose track of an import part way. */
+interface Progress {
+  said: string
+  waiting: Waiting | null
+  adding: boolean
+}
+let progress: Progress = { said: '', waiting: null, adding: false }
+const listeners = new Set<() => void>()
+function report(changes: Partial<Progress>) {
+  progress = { ...progress, ...changes }
+  listeners.forEach((listener) => listener())
+}
+const useProgress = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    () => progress,
+  )
+window.addEventListener('beforeunload', (event) => {
+  if (progress.adding || progress.waiting) event.preventDefault()
+})
+const setSaid = (said: string) => report({ said })
+
 async function readSources(all: Source[], fallback: string, say: Say): Promise<Waiting> {
   const { name, sources } = withoutRoot(all.filter(({ path }) => !isHidden(path)))
-  const texts = sources.filter(({ path }) => isNote(path))
+  const texts = apart(sources.filter(({ path }) => isNote(path)))
   if (texts.length === 0) throw new Error('There are no Markdown files in this.')
-  if (texts.length > MAX_NOTES) {
-    throw new Error(`This has ${texts.length} notes, and a deck holds up to ${MAX_NOTES}.`)
-  }
+  const { pages, tags } = await readOutline()
+  checkSpace(texts.length, pages.length)
   say(`Reading ${texts.length} notes…`)
   const files = []
-  for (const { path, read } of texts) files.push({ path, text: await (await read()).text() })
+  for (const { path, read } of texts) files.push({ path, text: await readText(await read()) })
   const pictures = new Map(
     sources.filter(({ path }) => isPicture(path)).map((source) => [source.path, source]),
   )
   const reader = new VaultReader(files, [...pictures.keys()], name || fallback)
 
+  // Some folders become notes too, so this is counted before any picture is added.
+  const planned = reader.read()
+  checkSpace(planned.notes.length, pages.length)
   const added = new Map<string, string>()
   const failed: string[] = []
-  const used = addPicture ? reader.read().pictures : []
+  const used = addPicture ? planned.pictures : []
   for (const [index, path] of used.entries()) {
     say(`Adding picture ${index + 1} of ${used.length}…`)
     try {
@@ -87,12 +175,18 @@ async function readSources(all: Source[], fallback: string, say: Say): Promise<W
     }
   }
   const { notes, tooLong } = reader.read((path) => added.get(path))
+  const leftOut = limitTags(
+    notes,
+    tags.map(({ path }) => path),
+  )
   return {
     notes,
     total: notes.length,
     said: [
       failed.length > 0 && `These pictures could not be added: ${list(failed)}.`,
       tooLong.length > 0 && `These notes are too long, so only their names were: ${list(tooLong)}.`,
+      leftOut.length > 0 &&
+        `A deck holds up to ${MAX_TAGS} tags, so these were left out: ${list(leftOut)}.`,
     ]
       .filter(Boolean)
       .join(' '),
@@ -115,20 +209,7 @@ const list = (paths: string[]) =>
 
 /** Every note as a Markdown file, with its pictures, for Obsidian and other apps. */
 async function collect(say: Say): Promise<ZipFile[]> {
-  const read = async (type: string) => {
-    const found: ExportedRecord[] = []
-    let after: number | null = 0
-    while (after !== null) {
-      const page: { records: ExportedRecord[]; next: number | null } = await runCommand(
-        'export_read',
-        { type, after },
-      )
-      found.push(...page.records)
-      after = page.next
-      say(`Read ${found.length}…`)
-    }
-    return found
-  }
+  const read = (type: string) => readExported(type, (count) => say(`Read ${count}…`))
   const notes = exportedNotes({ note: await read('note'), 'note tag': await read('note tag') })
   const ids = new Set(
     notes.flatMap(({ text }) =>
@@ -162,11 +243,11 @@ export function Files() {
   const packed = useRef<HTMLInputElement>(null)
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
-  const [said, setSaid] = useState('')
-  const [waiting, setWaiting] = useState<Waiting | null>(null)
+  const { said, waiting, adding } = useProgress()
 
   async function add(all: Waiting) {
     let { notes } = all
+    report({ adding: true, waiting: null })
     try {
       while (notes.length > 0) {
         setSaid(`Adding note ${all.total - notes.length + 1} of ${all.total}…`)
@@ -177,7 +258,7 @@ export function Files() {
       setSaid(`Added ${all.total - notes.length} of ${all.total} notes.`)
       throw failure
     } finally {
-      setWaiting(notes.length > 0 ? { ...all, notes } : null)
+      report({ adding: false, waiting: notes.length > 0 ? { ...all, notes } : null })
       if (notes.length < all.notes.length) await refresh()
     }
     const count = all.total === 1 ? '1 note' : `${all.total} notes`
@@ -190,8 +271,7 @@ export function Files() {
       // So that choosing the same file again counts as a change.
       event.target.value = ''
       if (files.length === 0) return
-      setSaid('')
-      setWaiting(null)
+      report({ said: '', waiting: null })
       void run(async () => add(await read(files)))
     }
 
@@ -201,7 +281,7 @@ export function Files() {
         id: crypto.randomUUID(),
         parent: null,
         tags: [],
-        ...readFile(file.name, await file.text()),
+        ...readFile(file.name, await readText(file)),
       })),
     )
     const long = notes.findIndex(({ text }) => text.length > MAX_TEXT)
@@ -251,7 +331,7 @@ export function Files() {
         )}
       />
       <div className="flex flex-wrap gap-2">
-        {busy ? (
+        {busy || adding ? (
           <button type="button" className="pds-button" disabled>
             Working…
           </button>
@@ -273,7 +353,7 @@ export function Files() {
             </button>
           </>
         )}
-        {!busy && waiting && (
+        {!busy && !adding && waiting && (
           <button
             type="button"
             className="pds-button pds-button-primary"

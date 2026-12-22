@@ -1,16 +1,18 @@
+import { DONE } from './limits.js'
 import { z } from 'zod'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { arrange } from '../../worker/commands/arrange.js'
 import { defineWrite } from '../../worker/commands/define.js'
 import { editTarget, needTarget } from '../../worker/commands/edit.js'
 import { CommandError } from '../../worker/commands/errors.js'
-import { findRecord, type StoredRecord } from '../../worker/commands/store.js'
+import { checkRoom, findRecord, type StoredRecord } from '../../worker/commands/store.js'
 import {
+  CATEGORY_ROOM,
+  COLUMN_ROOM,
   categorySchema,
   categoryType,
   columnSchema,
   columnType,
-  DONE,
   readColumns,
   toCategory,
   toColumn,
@@ -54,7 +56,7 @@ export const columnEdit = defineWrite({
     })
     if (action === 'add') {
       const data = { name: needName(name), order: 0 }
-      await columnType.checkRestore!(db, data)
+      await checkRoom(db, columnType, COLUMN_ROOM)
       const at = columns.findIndex(({ id }) => id === DONE)
       const done = columns[at]!.data.order
       const before = columns[at - 1]?.data.order ?? done - 2
@@ -72,9 +74,7 @@ export const columnEdit = defineWrite({
     }
     if (id === DONE) throw new CommandError('conflict', 'The done column cannot be deleted.')
     draft.trash(columnType, before, version)
-    if (columns.length <= 2) {
-      throw new CommandError('conflict', 'Tasks need at least one column besides done.')
-    }
+    await columnType.checkTrash!(db, [id])
     return finish(columns.filter((column) => column.id !== id))
   },
 })
@@ -94,7 +94,7 @@ export const categoryEdit = defineWrite({
     })
     if (action === 'add') {
       const data = { name: needName(name), colour: colour ?? 'grey' }
-      await categoryType.checkRestore!(db, data)
+      await checkRoom(db, categoryType, CATEGORY_ROOM)
       return finish(draft.create(categoryType, data))
     }
     const { id, version } = needTarget(rest)

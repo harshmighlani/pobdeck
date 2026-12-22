@@ -25,7 +25,7 @@ export function NotesScreen({ path }: { path: string }) {
           <div className="deck-notes-tools">
             <button
               type="button"
-              className="pds-button pds-button-sm deck-format deck-toggle deck-sidebar-toggle"
+              className="pds-button pds-button-sm pds-icon-button deck-toggle deck-sidebar-toggle"
               aria-label="List of notes"
               title="List of notes"
               aria-pressed={!hidden}

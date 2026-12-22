@@ -4,18 +4,18 @@ import { IMAGE, imageEdit, imagesList } from './commands.js'
 
 export default defineModule({
   name: 'images',
-  title: 'Images',
+  title: 'Pictures',
   recordTypes: [anyRecord(IMAGE)],
   commands: [imagesList, imageEdit],
   widgets: [
     {
       type: 'image',
-      title: 'Image',
+      title: 'Picture',
       description:
         'A picture kept on the deck, with an optional caption. The image setting is an id from images_list: add the picture with image_edit first. For a picture of the day, add a new one each day and change this widget’s image and caption.',
       size: { w: 4, h: 5 },
       settings: z.strictObject({
-        image: z.string().min(1).max(100).meta({ title: 'Image', editor: 'image' }),
+        image: z.string().min(1).max(100).meta({ title: 'Picture', editor: 'image' }),
         caption: z.string().max(200).default('').meta({ title: 'Caption' }),
         fit: z
           .enum(['cover', 'contain'])
@@ -28,11 +28,11 @@ export default defineModule({
             },
           }),
       }),
-      label: () => 'Image',
+      label: () => 'Picture',
     },
     {
       type: 'image_rotation',
-      title: 'Photo rotation',
+      title: 'Picture rotation',
       description:
         'One picture at a time from several, changing each day, hour or minute. Leave images empty to use every picture on the deck, up to the newest 200.',
       size: { w: 4, h: 5 },
@@ -47,14 +47,14 @@ export default defineModule({
         images: z
           .array(
             z.strictObject({
-              image: z.string().min(1).max(100).meta({ title: 'Image', editor: 'image' }),
+              image: z.string().min(1).max(100).meta({ title: 'Picture', editor: 'image' }),
             }),
           )
           .max(50)
           .default([])
           .meta({ title: 'Pictures. Leave empty for all of them' }),
       }),
-      label: () => 'Photo rotation',
+      label: () => 'Picture rotation',
     },
   ],
 })

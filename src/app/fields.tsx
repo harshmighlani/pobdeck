@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import type { LabelColour } from '../shared/colours.js'
+import { LABEL_COLOURS, type LabelColour } from '../shared/colours.js'
 import { WEEKDAYS, type Weekday } from '../shared/dates.js'
 
 /** A label above a form control, which takes the id it is given. */
@@ -24,7 +24,7 @@ export function ColourLabel({ colour, children }: { colour: LabelColour; childre
   )
 }
 
-export const COLOUR_NAMES: Record<LabelColour, string> = {
+const COLOUR_NAMES: Record<LabelColour, string> = {
   grey: 'Grey',
   blue: 'Blue',
   green: 'Green',
@@ -33,6 +33,35 @@ export const COLOUR_NAMES: Record<LabelColour, string> = {
   teal: 'Teal',
   violet: 'Violet',
   pink: 'Pink',
+}
+
+export function ColourSelect({
+  value,
+  onChange,
+  className = '',
+  ...rest
+}: {
+  value: LabelColour
+  onChange: (colour: LabelColour) => void
+  id?: string
+  'aria-label'?: string
+  disabled?: boolean
+  className?: string
+}) {
+  return (
+    <select
+      {...rest}
+      className={`pds-input ${className}`}
+      value={value}
+      onChange={({ target }) => onChange(target.value as LabelColour)}
+    >
+      {LABEL_COLOURS.map((colour) => (
+        <option key={colour} value={colour}>
+          {COLOUR_NAMES[colour]}
+        </option>
+      ))}
+    </select>
+  )
 }
 
 export const DAY_NAMES: Record<Weekday, string> = {

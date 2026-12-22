@@ -1,10 +1,12 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
-import { Agenda } from '../../app/agenda.js'
+import { Agenda, AgendaEvent } from '../../app/agenda.js'
 import { useDeck } from '../../app/deck.js'
+import { ViewLinks } from '../../app/filter-group.js'
 import { dayPages } from '../../app/modules.js'
 import { LoadRecord } from '../../app/record.js'
-import { datePart, describeTimes } from '../../app/times.js'
+import { datePart } from '../../app/times.js'
 import { addDays, startOfWeek } from '../../shared/dates.js'
 import { EventDialog, FeedEventDialog, newEvent, type EventFields } from './event-dialog.js'
 import { daysFrom, onDay, toItem, useCalendar, type Feed, type Shown } from './events.js'
@@ -107,31 +109,25 @@ export function CalendarScreen({ path }: { path: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Calendar views">
-          <ul className="flex gap-1">
-            {Object.entries(VIEWS).map(([name, label]) => (
-              <li key={name}>
-                <a
-                  href={addressOf(name as View, day)}
-                  className="pds-button pds-button-sm deck-toggle"
-                  aria-current={view === name ? 'page' : undefined}
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ViewLinks
+          label="Calendar views"
+          current={view}
+          views={Object.entries(VIEWS).map(([name, label]) => ({
+            id: name,
+            label,
+            href: addressOf(name as View, day),
+          }))}
+        />
         <button
           type="button"
-          className="pds-button pds-button-sm pds-button-outline"
+          className="pds-button pds-button-outline"
           onClick={() => setFollowing(true)}
         >
           Other calendars
         </button>
         <button
           type="button"
-          className="pds-button pds-button-sm pds-button-primary"
+          className="pds-button pds-button-primary"
           onClick={() => setAdding(day >= from && view !== 'month' ? day : inMonth(day, today))}
         >
           Add event
@@ -139,7 +135,7 @@ export function CalendarScreen({ path }: { path: string }) {
       </div>
       <ErrorMessage error={error} />
       {failed.length > 0 && (
-        <p className="pds-alert" role="alert">
+        <p className="pds-alert pds-tone-warning" role="status">
           {failed.map(({ name }) => name).join(' and ')} could not be checked, so what is shown may
           be out of date. See Other calendars.
         </p>
@@ -149,14 +145,24 @@ export function CalendarScreen({ path }: { path: string }) {
           <h2 className="pds-card-title grow" aria-live="polite">
             {nameOf(view, day)}
           </h2>
-          <a className="pds-button pds-button-sm" href={addressOf(view, move(view, day, -1))}>
-            Earlier
+          <a
+            className="pds-button pds-button-sm pds-icon-button"
+            aria-label="Earlier"
+            title="Earlier"
+            href={addressOf(view, move(view, day, -1))}
+          >
+            <ChevronLeft aria-hidden="true" />
           </a>
           <a className="pds-button pds-button-sm" href={addressOf(view, today)}>
             Today
           </a>
-          <a className="pds-button pds-button-sm" href={addressOf(view, move(view, day, 1))}>
-            Later
+          <a
+            className="pds-button pds-button-sm pds-icon-button"
+            aria-label="Later"
+            title="Later"
+            href={addressOf(view, move(view, day, 1))}
+          >
+            <ChevronRight aria-hidden="true" />
           </a>
           {view === 'agenda' &&
             dayPages.map(({ label, address }) => (
@@ -222,23 +228,8 @@ function Week({
             ))}
             <ul className="deck-week-events">
               {items.map((event) => {
-                const { key, title, time, endTime, note, colour } = toItem(event, date, [])
-                return (
-                  <li key={key} className="pds-agenda-event" data-colour={colour}>
-                    <p className="pds-agenda-title">
-                      <button
-                        type="button"
-                        className="deck-text-button"
-                        onClick={() => onOpen(event)}
-                      >
-                        {title}
-                      </button>
-                    </p>
-                    <p className="pds-agenda-note">
-                      {[describeTimes(time, endTime), note].filter(Boolean).join(' · ')}
-                    </p>
-                  </li>
-                )
+                const { key, ...item } = toItem(event, date, [], onOpen)
+                return <AgendaEvent key={key} {...item} />
               })}
             </ul>
           </li>

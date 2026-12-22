@@ -16,7 +16,7 @@ function Coming({ days, count, empty }: { days: number; count: number; empty: st
   const { open, dialog } = useEventDialog(data?.calendars ?? [])
   if (!data) return <ErrorMessage error={error} />
   // What is over today stays in Today, so that the day can be looked back on.
-  const events = data.events.filter((event) => days === 1 || !isOver(event, today, clock))
+  const events = data.events.filter((event) => days === 1 || !isOver(event, clock))
   return (
     <>
       <ErrorMessage error={error} />

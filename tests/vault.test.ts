@@ -111,6 +111,29 @@ describe('importing a folder of Markdown', () => {
     expect(again.titleOf(again.note('Rome').parent)).toBe('Trips')
   })
 
+  it('keeps a long first heading, and follows links to names with marks in them', () => {
+    const heading = 'word '.repeat(60).trim()
+    const { notes, note } = read({
+      'Long.md': `# ${heading}\n\nBody`,
+      'C# 🎉.md': 'Sharp',
+      'Links.md': 'See [it](C%23%20🎉.md)',
+    })
+    expect(notes.some(({ title, text }) => `${title} ${text}`.includes(heading))).toBe(true)
+    expect(note('Links').text).toBe(`See [it](#/notes/${note('C# 🎉').id})`)
+  })
+
+  it('writes every note even if some are inside each other', () => {
+    const note = { text: '', tags: [] }
+    const written = writeVault(
+      [
+        { ...note, id: 'a', title: 'A', parent: 'b' },
+        { ...note, id: 'b', title: 'B', parent: 'a' },
+      ],
+      new Map(),
+    )
+    expect(written).toHaveLength(2)
+  })
+
   it('gives two notes with one name two files', () => {
     const note = { text: '', parent: null, tags: [] }
     const written = writeVault(
@@ -247,7 +270,18 @@ describe('sharing from another app', () => {
     expect((await share({})).headers.get('Location')).toBe('/#/notes')
     expect((await share({ method: 'POST', body: 'x' })).status).toBe(400)
     const long = shareAddress(new Map([['text', 'x'.repeat(50_000)]]))
-    expect(readShared(long.split('/').at(-1)!).text).toHaveLength(10_000)
+    const { text } = readShared(long.split('/').at(-1)!)
+    expect(text.length).toBeLessThanOrEqual(10_000)
+    expect(text).toMatch(/too long to share\.\)$/)
+    // The address is worth more than the end of the words.
+    const url = 'https://example.com/a'
+    const both = shareAddress(
+      new Map([
+        ['text', 'x'.repeat(50_000)],
+        ['url', url],
+      ]),
+    )
+    expect(readShared(both.split('/#/notes/')[1]!).text.endsWith(url)).toBe(true)
   })
 })
 

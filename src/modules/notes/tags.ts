@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { LABEL_COLOURS } from '../../shared/colours.js'
+import { MAX_TAG_LEVELS, MAX_TAG_NAME, MAX_TAGS } from './limits.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
   listRecords,
@@ -7,12 +8,6 @@ import {
   type RecordType,
   type StoredRecord,
 } from '../../worker/commands/store.js'
-
-const MAX_TAGS = 300
-const MAX_NAME = 40
-/** Tags inside tags. */
-const MAX_LEVELS = 5
-export const MAX_TAGS_EACH = 20
 
 const tagData = z.object({
   name: z.string(),
@@ -22,17 +17,23 @@ const tagData = z.object({
 type TagData = z.infer<typeof tagData>
 type StoredTag = StoredRecord<TagData>
 
+const full = () => new CommandError('conflict', `A deck can have up to ${MAX_TAGS} tags.`)
+
 export const TAG: RecordType<TagData> = {
   name: 'note tag',
   table: 'note_tags',
   schema: tagData,
+  nested: true,
   title: ({ name }) => name,
   notSearched: ['$'],
-  async checkRestore(db, data) {
-    const tags = await readTags(db)
-    tags.checkRoom()
-    if (tags.child(tags.live(data.parent), data.name)) {
-      throw new CommandError('conflict', `There is another tag called ${data.name} now.`)
+  async checkRestore(db, back) {
+    const tags = new Tags([...(await readTags(db)).all, ...back])
+    if (tags.all.length > MAX_TAGS) throw full()
+    for (const { id, data } of back) {
+      const beside = tags.all.filter((tag) => tags.live(tag.data.parent) === tags.live(data.parent))
+      if (beside.some((tag) => tag.id !== id && sameName(tag.data.name, data.name))) {
+        throw new CommandError('conflict', `There is another tag called ${data.name} now.`)
+      }
     }
   },
 }
@@ -51,14 +52,14 @@ export const tagPath = z
     z
       .string()
       .min(1)
-      .max(MAX_LEVELS * (MAX_NAME + 1))
+      .max(MAX_TAG_LEVELS * (MAX_TAG_NAME + 1))
       .refine((path) => {
         const names = path.split('/')
         return (
-          names.length <= MAX_LEVELS &&
-          names.every((name) => name.length > 0 && name.length <= MAX_NAME)
+          names.length <= MAX_TAG_LEVELS &&
+          names.every((name) => name.length > 0 && name.length <= MAX_TAG_NAME)
         )
-      }, `Use a tag such as work or work/clients, with up to ${MAX_LEVELS} names of up to ${MAX_NAME} characters.`),
+      }, `Use a tag such as work or work/clients, with up to ${MAX_TAG_LEVELS} names of up to ${MAX_TAG_NAME} characters.`),
   )
 
 export const tagSchema = z.object({
@@ -132,9 +133,7 @@ export class Tags {
   }
 
   checkRoom() {
-    if (this.#byId.size >= MAX_TAGS) {
-      throw new CommandError('conflict', `A deck can have up to ${MAX_TAGS} tags.`)
-    }
+    if (this.#byId.size >= MAX_TAGS) throw full()
   }
 
   /** Finds a tag, and adds it and those around it if they are new. */
@@ -184,8 +183,8 @@ export class Tags {
       const below = Math.max(
         ...[...this.within(tag.id)].map((id) => this.pathOf(id).split('/').length),
       )
-      if (names.length + 1 + below - path.split('/').length > MAX_LEVELS) {
-        throw new CommandError('conflict', `Tags can be up to ${MAX_LEVELS} deep.`)
+      if (names.length + 1 + below - path.split('/').length > MAX_TAG_LEVELS) {
+        throw new CommandError('conflict', `Tags can be up to ${MAX_TAG_LEVELS} deep.`)
       }
     }
     const after = draft.update(TAG, tag, tag.version, data)

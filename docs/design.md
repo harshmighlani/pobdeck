@@ -21,6 +21,7 @@ Last updated 22 December 2026. The build plans and trial reports that this repla
 
 - Each kind of record has its own table with the same columns, and is listed in `src/worker/commands/types.ts`. Undo and trash then work for it with no further code.
 - A write command puts its changes in a draft. The core saves the records, their history and the activity entry together, so a command cannot skip the log.
+- Undo and restore follow the same limits as adding: they are refused if the deck would hold too much, lose its last dashboard, or have a note inside itself.
 - Permanent deletion is on the page only, a stated exception to the rules that agents can use every feature and every write is reversible. It removes the item and its history, and keeps a log entry with no content. A record type that is part of another sets `belongsTo`, so it goes too.
 - The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
 - A move that pushes other widgets aside changes them too. Undoing it is refused if any of them has changed since.
@@ -42,7 +43,7 @@ Last updated 22 December 2026. The build plans and trial reports that this repla
 
 - A page is a note with a title. Notes from before there were pages are unchanged, and quick notes still need only text.
 - Block ids are made from each block's words, because Markdown has nowhere to keep them. With the note's version, that is enough to refuse an edit to a block that has changed.
-- **Saving.** A note saves shortly after typing stops, and closing the page keeps what is unsaved in the browser. Saves by one person to one note, close together, become one entry in History.
+- **Saving.** A note saves shortly after typing stops, and closing the page keeps what is unsaved in the browser. Saves by one person to one note, close together, become one entry in History. A save that removes most of a note is an entry of its own, so it can be undone alone.
 - **Two writers.** Changes are merged block by block. If both changed the same block, the owner sees both and chooses.
 - **Markdown throughout.** It is what agents read and what the owner can take away. A callout is `> [!note]`, as in GitHub and Obsidian, and a folding section uses the same style.
 - **Tags, not folders.** Notes inside notes already work as folders. A tag is a record, so renaming one is a single change.
@@ -94,6 +95,7 @@ With our conversion, the differences were in form only and no words were lost. `
 ## Calendar
 
 - Each run of the schedule refreshes one feed, the one that has waited longest. That fits the free plan, which allows 10 ms of processing. A typical file took about 7 ms to read here, and one of 2.3 MB with 1,600 current events about 40 ms.
+- Reading a feed is not a change to the deck, so it is not in the log. The page notices it through a marker made from when each feed was checked.
 - The repeat rules are our own, because that is much less code to run. Tests compare them with ical.js on 600 random rules.
 - Windows time zone names are translated. A zone that Outlook made up is matched by its offsets in winter and summer.
 - Rules that repeat by the hour, by week number or by day of the year are shown once only.
@@ -138,7 +140,8 @@ Run `npm run try:mcp:live -- https://your-deck.example.com` to test a deck.
 - **2,000 notes of 10,000 characters:** on a local copy, a search took about a quarter of a second, and opening a note under a tenth. Typing took 10 to 44 ms a key with 2,000 notes in the sidebar. D1 has a full-text index, but it makes a database harder to export, so it is not used.
 - **Load time:** on a live deck, 0.55 to 0.7 seconds for the page and its first dashboard, and 2.05 the first time after a deployment. Measured before the Notes changes.
 - **Accessibility:** axe found no WCAG 2.2 AA problems it can detect, in light and dark, on a computer and a phone width. Nobody has tried it with a screen reader.
-- **Security:** a review of the fifth release found no serious problems. The README says what an agent's sign-in can reach.
+- **Security:** a review of the fifth release found no serious problems. The README says what an agent's sign-in can reach. A second review, of the whole deck in December 2026, found no way past the sign-in, no way to run code or reach private addresses, and no secret in a log or an answer.
+- **Free plan:** tests count the database queries of the largest changes, such as deleting 50 tasks for good, and fail above 50.
 
 All browser tests were in Chromium.
 

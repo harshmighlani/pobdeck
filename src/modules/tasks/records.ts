@@ -1,8 +1,10 @@
+import { DONE, MAX_OPEN } from './limits.js'
 import { z } from 'zod'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { WEEKDAYS } from '../../shared/dates.js'
-import { CommandError } from '../../worker/commands/errors.js'
 import {
+  checkOthers,
+  checkRoom,
   listRecords,
   recordFields,
   type RecordType,
@@ -10,10 +12,17 @@ import {
 } from '../../worker/commands/store.js'
 
 /** The column that means complete. It can be renamed and moved, but not deleted. */
-export const DONE = 'done'
-export const MAX_OPEN = 1000
 const MAX_COLUMNS = 12
 const MAX_CATEGORIES = 50
+
+export const COLUMN_ROOM = {
+  max: MAX_COLUMNS,
+  message: `Tasks can have up to ${MAX_COLUMNS} columns.`,
+}
+export const CATEGORY_ROOM = {
+  max: MAX_CATEGORIES,
+  message: `Tasks can have up to ${MAX_CATEGORIES} categories.`,
+}
 
 export const PRIORITIES = ['none', 'low', 'medium', 'high'] as const
 
@@ -49,6 +58,13 @@ export const taskType: RecordType<TaskData> = {
   schema: taskData,
   title: ({ title }) => title,
   notSearched: ['$.column', '$.category', '$.priority', '$.completed', '$.repeat'],
+  checkRestore: (db, back) =>
+    checkRoom(db, taskType, {
+      adding: back.filter(({ data }) => data.column !== DONE).length,
+      max: MAX_OPEN,
+      message: `A deck holds up to ${MAX_OPEN} open tasks.`,
+      where: `data ->> 'column' <> '${DONE}'`,
+    }),
 }
 
 const columnData = z.object({ name: z.string(), order: z.number() })
@@ -60,7 +76,12 @@ export const columnType: RecordType<ColumnData> = {
   title: ({ name }) => name,
   // Search is for tasks. Without this, looking for “one” finds the Done column.
   notSearched: ['$'],
-  checkRestore: async (db) => checkRoom((await readColumns(db)).length, MAX_COLUMNS, 'columns'),
+  checkRestore: (db, back) => checkRoom(db, columnType, { ...COLUMN_ROOM, adding: back.length }),
+  checkTrash: (db, ids) =>
+    checkOthers(db, columnType, ids, {
+      where: `id <> '${DONE}'`,
+      message: 'Tasks need at least one column besides done.',
+    }),
 }
 
 const categoryData = z.object({ name: z.string(), colour: z.enum(LABEL_COLOURS) })
@@ -71,12 +92,8 @@ export const categoryType: RecordType<CategoryData> = {
   schema: categoryData,
   title: ({ name }) => name,
   notSearched: ['$'],
-  checkRestore: async (db) =>
-    checkRoom((await readCategories(db)).length, MAX_CATEGORIES, 'categories'),
-}
-
-function checkRoom(count: number, max: number, what: string) {
-  if (count >= max) throw new CommandError('conflict', `Tasks can have up to ${max} ${what}.`)
+  checkRestore: (db, back) =>
+    checkRoom(db, categoryType, { ...CATEGORY_ROOM, adding: back.length }),
 }
 
 /** Left to right. */
@@ -85,7 +102,7 @@ export const readColumns = async (db: D1Database) =>
     .reverse()
     .sort((a, b) => a.data.order - b.data.order)
 
-export const readCategories = async (db: D1Database) =>
+const readCategories = async (db: D1Database) =>
   (await listRecords(db, categoryType, 'live', MAX_CATEGORIES)).sort((a, b) =>
     a.data.name.localeCompare(b.data.name),
   )

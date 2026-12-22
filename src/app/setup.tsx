@@ -103,7 +103,7 @@ function SetupGuide() {
           </div>
         )}
         {failed && (
-          <p className="pds-alert" role="alert">
+          <p className="pds-alert pds-tone-destructive" role="alert">
             The deck did not answer. Reload this page, and sign in if you are asked to.
           </p>
         )}

@@ -1,4 +1,5 @@
 import type { ColourName, Colours } from '../shared/theme.js'
+import { FilterGroup } from './filter-group.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Appearance, type Settings, type Theme } from './api.js'
 
@@ -144,21 +145,14 @@ export function AppearanceToggle({
 
   return (
     <div className="grid gap-2">
-      <div role="group" aria-label="Appearance" className="flex gap-1">
-        {CHOICES.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            className="pds-button pds-button-sm deck-toggle"
-            aria-pressed={settings.appearance === value}
-            onClick={() => {
-              if (!busy && settings.appearance !== value) void choose(value)
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <FilterGroup
+        label="Appearance"
+        value={settings.appearance}
+        onValueChange={(value) => {
+          if (!busy && settings.appearance !== value) void choose(value)
+        }}
+        options={CHOICES.map(([value, label]) => ({ value, label }))}
+      />
       <ErrorMessage error={error} />
     </div>
   )

@@ -1,11 +1,13 @@
+import { MAX_OPEN } from './limits.js'
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
+import { ViewLinks } from '../../app/filter-group.js'
 import { Board } from './board.js'
 import { SetupDialog } from './setup-dialog.js'
 import { AddTask, TaskItems, useTaskEditor } from './task-items.js'
 import { TaskResult } from './task-result.js'
-import { MAX_OPEN, useTasks, type Task } from './tasks.js'
+import { useTasks, type Task } from './tasks.js'
 
 const DONE_SHOWN = 20
 const VIEWS = [
@@ -35,21 +37,15 @@ export function TasksScreen({ path }: { path: string }) {
     <>
       {error}
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Task views">
-          <ul className="flex gap-1">
-            {VIEWS.map(([view, label]) => (
-              <li key={view}>
-                <a
-                  href={view ? `#/tasks/${view}` : '#/tasks'}
-                  className="pds-button pds-button-sm deck-toggle"
-                  aria-current={(path === 'board' ? 'board' : '') === view ? 'page' : undefined}
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ViewLinks
+          label="Task views"
+          current={path === 'board' ? 'board' : ''}
+          views={VIEWS.map(([id, label]) => ({
+            id,
+            label,
+            href: id ? `#/tasks/${id}` : '#/tasks',
+          }))}
+        />
         {categories.length > 0 && (
           <select
             className="pds-input deck-filter"

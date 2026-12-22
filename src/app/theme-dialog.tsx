@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ColourName, CustomTheme } from '../shared/theme.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Settings, type Theme } from './api.js'
@@ -12,6 +12,7 @@ const SWATCHES: ColourName[] = ['background', 'surface', 'panel', 'text', 'prima
 
 export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose: () => void }) {
   const { refresh } = useDeck()
+  const file = useRef<HTMLInputElement>(null)
   const { data, error: loadError } = useCommand<{ themes: Theme[] }>('themes_list')
   const { busy, error, run } = useAction()
   const [editing, setEditing] = useState<{ start: CustomTheme; target?: Theme } | null>(null)
@@ -141,18 +142,23 @@ export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose
             >
               New theme
             </button>
-            <label className="pds-button pds-button-outline deck-file-button">
+            <input
+              ref={file}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={({ target }) => {
+                void open(target.files?.[0])
+                target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              className="pds-button pds-button-outline"
+              onClick={() => file.current?.click()}
+            >
               Import a theme
-              <input
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={({ target }) => {
-                  void open(target.files?.[0])
-                  target.value = ''
-                }}
-              />
-            </label>
+            </button>
           </div>
           <p className="pds-hint">
             A new theme starts from the one in use. You can also ask an agent for one, such as “Make

@@ -177,9 +177,9 @@ Notes are stored as Markdown, so an agent and the editor work on the same text. 
 
 On Android, an installed deck is in the list when you share text or a link from another app. It shows you the note before saving it. iPhones do not offer this to web apps.
 
-## Images
+## Pictures
 
-Upload pictures on the **Images** page or while adding an image widget. The browser shrinks them to 2,000 pixels and removes hidden details such as where a photo was taken. Animated GIFs are sent unchanged, up to 2 MB.
+Upload pictures on the **Pictures** page or while adding a picture widget. The browser shrinks them to 2,000 pixels and removes hidden details such as where a photo was taken. Animated GIFs are sent unchanged, up to 2 MB.
 
 An agent can send an image as data, up to 2 MB, or give a public `https` address for the deck to copy, up to 5 MB. The deck decides the type from the content, and refuses SVG because it can hold scripts. Images are served only to someone who is signed in. Deleting one for good deletes its file.
 

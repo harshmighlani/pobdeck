@@ -3,9 +3,9 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOUR_NAMES, ColourLabel, Field } from '../../app/fields.js'
+import { ColourSelect, ColourLabel, Field } from '../../app/fields.js'
 import { formatTime } from '../../app/format.js'
-import { LABEL_COLOURS, type LabelColour } from '../../shared/colours.js'
+import type { LabelColour } from '../../shared/colours.js'
 import type { Feed } from './events.js'
 
 export function FeedsDialog({ feeds, onClose }: { feeds: Feed[]; onClose: () => void }) {
@@ -37,32 +37,6 @@ function useFeedEdit() {
       then?.()
     })
   return { busy, error, edit }
-}
-
-function ColourSelect({
-  value,
-  onChange,
-  ...rest
-}: {
-  value: LabelColour
-  onChange: (colour: LabelColour) => void
-  id?: string
-  'aria-label'?: string
-}) {
-  return (
-    <select
-      {...rest}
-      className="pds-input"
-      value={value}
-      onChange={({ target }) => onChange(target.value as LabelColour)}
-    >
-      {LABEL_COLOURS.map((colour) => (
-        <option key={colour} value={colour}>
-          {COLOUR_NAMES[colour]}
-        </option>
-      ))}
-    </select>
-  )
 }
 
 function FeedItem({ feed }: { feed: Feed }) {

@@ -9,6 +9,7 @@ import {
   type SessionTools,
 } from './saving.js'
 import type { Note } from './notes.js'
+import { withoutMarks } from '../../shared/markdown.js'
 
 /** Notes that are open or have words still to be saved. */
 const sessions = new Map<string, NoteSession>()
@@ -49,7 +50,11 @@ const tools: SessionTools = {
   forget(id) {
     localStorage.removeItem(keyOf(id))
     atRisk.delete(id)
-    queueMicrotask(tellListeners)
+    // A note saved after its page was left has nothing more to do here.
+    queueMicrotask(() => {
+      const session = sessions.get(id)
+      if (session) release(session)
+    })
   },
   onSaved(activityId, added) {
     if (added) askToRefresh()
@@ -97,7 +102,10 @@ window.addEventListener('beforeunload', (event) => {
 })
 
 function release(session: NoteSession) {
-  if (!session.isDirty && !session.isWatched) sessions.delete(session.id)
+  if (!session.isDirty && !session.isWatched && sessions.get(session.id) === session) {
+    sessions.delete(session.id)
+  }
+  tellListeners()
 }
 
 /** Starts a note that the deck does not have yet. It is added once something is written. */
@@ -110,6 +118,42 @@ export function startNote(
   sessions.set(id, session)
   if (content) session.change(content)
   return id
+}
+
+/**
+ * Adds a note that was written somewhere else on the page. The words are kept in the browser until
+ * the deck has them, so this never fails. It gives what to tell the owner if they are not there yet.
+ */
+export async function captureNote(text: string): Promise<string> {
+  const id = startNote({}, undefined, { text })
+  const session = sessions.get(id)!
+  await session.save()
+  if (!session.isDirty) return ''
+  tellListeners()
+  return 'Not saved yet. It is kept on this device, and listed under Notes.'
+}
+
+/** Notes with words that the deck does not have, unless they are just being saved. */
+export function useUnsaved(): { id: string; title: string }[] {
+  const list = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () =>
+      JSON.stringify(
+        [...sessions.values()]
+          .filter((session) => session.isDirty && session.getState().status !== 'saving')
+          .map(({ id, getState }) => {
+            const { title, text } = getState().mine
+            return {
+              id,
+              title: title || withoutMarks(text.slice(0, 300)).trim().split('\n')[0] || 'Untitled',
+            }
+          }),
+      ),
+  )
+  return JSON.parse(list) as { id: string; title: string }[]
 }
 export const isStarted = (id: string) => sessions.has(id)
 

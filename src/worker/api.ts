@@ -1,4 +1,3 @@
-import { ZodError } from 'zod'
 import type { Identity } from './access.js'
 import { commands, executeCommand } from './commands/index.js'
 import { CommandError } from './commands/errors.js'
@@ -50,9 +49,6 @@ export async function handleApi(
       }),
     )
   } catch (error) {
-    if (error instanceof ZodError) {
-      return errorResponse(400, 'invalid_input', error.issues.map((i) => i.message).join(' '))
-    }
     if (error instanceof CommandError) {
       return errorResponse(STATUS[error.code], error.code, error.message)
     }

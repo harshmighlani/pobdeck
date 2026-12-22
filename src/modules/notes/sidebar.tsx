@@ -2,6 +2,7 @@ import {
   Archive,
   CalendarDays,
   ChevronRight,
+  CloudOff,
   LayoutTemplate,
   SquarePen,
   Star,
@@ -14,6 +15,7 @@ import { useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
+import { useIsPhone } from '../../app/window.js'
 import { dailyId } from './daily.js'
 import { openDay } from './day.js'
 import {
@@ -26,7 +28,7 @@ import {
   type Tag,
   type TreePage,
 } from './notes.js'
-import { startNote, useOpenTitle } from './session.js'
+import { startNote, useOpenTitle, useUnsaved } from './session.js'
 import { useOrganise } from './tags-input.js'
 
 export const openNew = (start: object = {}) => {
@@ -64,6 +66,8 @@ function useFolds(name: string) {
  * there twice. This is remembered when it has been unfolded there.
  */
 const UNFOLDED = 'All notes, beside a list'
+/** The same for tags on a phone, where they would push the notes off the screen. */
+const UNFOLDED_TAGS = 'Tags, on a phone'
 
 function Fold({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
   return (
@@ -100,12 +104,14 @@ export function NewNote({ tags, current }: { tags: Tag[]; current: string }) {
 
 export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; current: string }) {
   const sections = useFolds('notes-sections')
+  const phone = useIsPhone()
   const { today, refresh } = useDeck()
   const { error, run } = useAction()
+  const unsaved = useUnsaved().filter(({ id }) => id !== current)
   const live = pages.filter(({ archived }) => !archived)
   const favourites = live.filter(({ favourite }) => favourite)
   const isOpen = (name: string) =>
-    name === UNFOLDED ? sections.isFolded(name) : !sections.isFolded(name)
+    name === UNFOLDED || name === UNFOLDED_TAGS ? sections.isFolded(name) : !sections.isFolded(name)
   const section = (name: string, link: ReactNode, content: ReactNode, id = name) => (
     <section>
       <div className="deck-notes-section-bar">
@@ -141,6 +147,21 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
         <span>Today</span>
       </a>
       <ErrorMessage error={error} />
+      {unsaved.length > 0 && (
+        <section>
+          <h2 className="deck-notes-section">Not saved yet</h2>
+          <ul>
+            {unsaved.map(({ id, title }) => (
+              <li key={id}>
+                <a href={addressOf(id)} className="deck-page-link">
+                  <CloudOff aria-hidden="true" className="deck-button-icon" />
+                  <span>{title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {favourites.length > 0 &&
         section(
           'Favourites',
@@ -153,7 +174,13 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
             ))}
           </ul>,
         )}
-      {tags.length > 0 && section('Tags', 'Tags', <TagTree tags={tags} current={current} />)}
+      {tags.length > 0 &&
+        section(
+          'Tags',
+          'Tags',
+          <TagTree tags={tags} current={current} />,
+          phone ? UNFOLDED_TAGS : undefined,
+        )}
       {section(
         'All notes',
         <a href="#/notes" aria-current={current === '' ? 'page' : undefined}>

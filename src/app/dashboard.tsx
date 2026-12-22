@@ -1,3 +1,4 @@
+import { Move, Pencil, Trash2 } from 'lucide-react'
 import {
   useEffect,
   useRef,
@@ -140,8 +141,10 @@ export function Dashboard({
     if (!final || !changed) return setDrag(null)
     const moved = final.layout.flatMap(({ id, ...position }) => {
       const { version, [field]: saved } = widgets.find((candidate) => candidate.id === id)!
-      const height = id === final.id && final.setsHeight ? { height: 'fixed' } : {}
-      return samePlace(saved, position) ? [] : [{ id, version, position, ...height }]
+      // A height chosen by hand counts even if it is the one saved from before it fitted its content.
+      const sets = id === final.id && final.setsHeight
+      if (!sets && samePlace(saved, position)) return []
+      return [{ id, version, position, ...(sets && { height: 'fixed' }) }]
     })
     void run(async () => {
       try {
@@ -284,7 +287,9 @@ export function Dashboard({
                   aria-label={`Resize ${name}. Use the arrow keys.`}
                   title="Resize"
                 >
-                  <ToolIcon path="M12 5 5 12M12 9.5 9.5 12" />
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="deck-icon">
+                    <path d="M12 5 5 12M12 9.5 9.5 12" />
+                  </svg>
                 </button>
               )}
             </li>
@@ -343,7 +348,7 @@ function WidgetTools({
           aria-label={`Move ${name}. Use the arrow keys.`}
           title="Move"
         >
-          <ToolIcon path="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2" />
+          <Move aria-hidden="true" className="deck-button-icon" />
         </button>
         <button
           type="button"
@@ -352,7 +357,7 @@ function WidgetTools({
           title="Edit"
           onClick={onEdit}
         >
-          <ToolIcon path="M2.5 13.5v-3l8-8 3 3-8 8zM8.5 4.5l3 3" />
+          <Pencil aria-hidden="true" className="deck-button-icon" />
         </button>
         <button
           type="button"
@@ -362,18 +367,10 @@ function WidgetTools({
           disabled={busy}
           onClick={remove}
         >
-          <ToolIcon path="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9" />
+          <Trash2 aria-hidden="true" className="deck-button-icon" />
         </button>
       </div>
       <ErrorMessage error={error} />
     </>
-  )
-}
-
-function ToolIcon({ path }: { path: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="deck-icon">
-      <path d={path} />
-    </svg>
   )
 }

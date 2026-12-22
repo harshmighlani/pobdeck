@@ -87,7 +87,7 @@ export const commands: readonly Command[] = [
 ]
 
 /**
- * Validates the input, runs the command and logs every write. Throws ZodError on bad input and
+ * Validates the input, runs the command and logs every write. Throws CommandError on bad input and
  * CommandError when the command is refused.
  */
 export async function executeCommand(
@@ -100,7 +100,13 @@ export async function executeCommand(
     origin = '',
   }: { db: D1Database; files?: R2Bucket | null; actor: Actor; origin?: string },
 ): Promise<Record<string, unknown>> {
-  const input = command.input.parse(rawInput)
+  // Only this is the caller's mistake. Anything else that does not fit a schema is a fault here.
+  const parsed = command.input.safeParse(rawInput)
+  if (!parsed.success) {
+    const messages = parsed.error.issues.map(({ message }) => message)
+    throw new CommandError('invalid_input', messages.join(' '))
+  }
+  const input = parsed.data
   const now = new Date().toISOString()
   if (command.access === 'read') return command.run(input, { db, files, now })
   if (command.access === 'page') {

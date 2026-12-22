@@ -5,6 +5,7 @@ import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import {
+  checkRoom,
   countRecords,
   findExisting,
   findRecord,
@@ -17,10 +18,10 @@ import { excerpt } from '../../worker/commands/text.js'
 import { anyRecord } from '../../worker/modules.js'
 import { blocksOf, editBlocks } from './blocks.js'
 import { dailyId, fillIn, longDate } from './daily.js'
-import { MAX_TEXT, MAX_TITLE } from './limits.js'
+import { MAX_TEXT, MAX_TITLE, MAX_TAGS_EACH } from './limits.js'
 import {
   checkParent,
-  MAX_PAGES,
+  NOTE_ROOM,
   NOTE,
   noteSchema,
   pageSchema,
@@ -31,7 +32,7 @@ import {
   type Page,
 } from './records.js'
 import { notesOrganise } from './organise.js'
-import { MAX_TAGS_EACH, readTags, tagPath, tagSchema, type Tags } from './tags.js'
+import { readTags, tagPath, tagSchema, type Tags } from './tags.js'
 
 /** Room for the longest note in any alphabet. */
 const MAX_BYTES = MAX_TEXT * 4 + 4096
@@ -178,7 +179,10 @@ function listTags(tags: Tags, pages: Page[]): z.infer<typeof tagSchema>[] {
         colour: data.colour,
         parent: tags.live(data.parent),
         count: pages.filter(
-          (page) => !page.archived && page.tags.some((path) => within.includes(path)),
+          (page) =>
+            !page.archived &&
+            page.template === 'none' &&
+            page.tags.some((path) => within.includes(path)),
         ).length,
       }
     })
@@ -224,7 +228,7 @@ const notesList = defineRead({
     tags: z.array(tagSchema).optional(),
   }),
   async run({ id, outline, ...wanted }, { db }) {
-    const count = () => countRecords(db, anyRecord(NOTE), 'live')
+    const count = () => countRecords(db, NOTE, 'live')
     if (id !== undefined) {
       const [noteCount, record, tags] = await Promise.all([
         count(),
@@ -283,9 +287,7 @@ const notesAdd = defineWrite({
           : `There is already a note for this date. Its id is ${id}.`,
       )
     }
-    if ((await countRecords(db, anyRecord(NOTE), 'live')) >= MAX_PAGES) {
-      throw new CommandError('conflict', `A deck holds up to ${MAX_PAGES} notes.`)
-    }
+    await checkRoom(db, NOTE, NOTE_ROOM)
     const template = await findTemplate(db, from, daily !== undefined)
     const date = longDate(daily ?? (await readToday(db, now)))
     const title =
@@ -346,7 +348,7 @@ async function findTemplate(
   }
   if (!isDaily) return null
   const [chosen] = await listRecords(db, NOTE, 'live', 1, {
-    where: `data ->> 'template' = 'daily'`,
+    where: `data ->> 'template' = 'daily' AND NOT coalesce(data ->> 'archived', 0)`,
     orderBy: 'seq',
   })
   return chosen?.data ?? null

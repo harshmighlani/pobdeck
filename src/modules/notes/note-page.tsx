@@ -65,9 +65,9 @@ const TEMPLATE_CHOICES: [Template, string][] = [
   ['none', 'Stop using as a template'],
 ]
 
-const BackButton = () => (
+export const BackButton = () => (
   <a href="#/notes" className="pds-button pds-button-sm deck-back">
-    <ChevronLeft aria-hidden="true" className="deck-button-icon" />
+    <ChevronLeft aria-hidden="true" />
     Notes
   </a>
 )
@@ -99,9 +99,11 @@ function OpenNote({
   const remove = () =>
     run(async () => {
       await session.save()
-      const { saved } = session.getState()
+      if (session.getState().saved) {
+        await runCommand('notes_organise', { action: 'delete', notes: [id] })
+      }
+      // Only now, because if that failed then the words are still wanted.
       session.discard()
-      if (saved) await runCommand('notes_organise', { action: 'delete', notes: [id] })
       window.location.hash = note?.parent ? addressOf(note.parent) : '#/notes'
       await refresh()
     })
@@ -138,7 +140,7 @@ function OpenNote({
           {saved && (
             <Menu
               label="More for this note"
-              className="pds-button pds-button-sm deck-format"
+              className="pds-button pds-button-sm pds-icon-button"
               items={[
                 { label: 'Add a note inside', run: () => openNew({ parent: id }) },
                 {
@@ -175,7 +177,7 @@ function OpenNote({
           )}
           <button
             type="button"
-            className="pds-button pds-button-sm deck-format deck-toggle"
+            className="pds-button pds-button-sm pds-icon-button deck-toggle"
             aria-label="Details"
             title="Details"
             aria-pressed={details}
@@ -260,7 +262,7 @@ function Details({
   note: Note | undefined
   pages: Page[]
   text: { current: RichTextHandle | null }
-  onError: (action: () => Promise<unknown>) => Promise<void>
+  onError: (action: () => Promise<unknown>) => Promise<unknown>
   children: React.ReactNode
 }) {
   const { refresh } = useDeck()

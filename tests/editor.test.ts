@@ -68,6 +68,7 @@ const NOTES: Record<string, string> = {
   footnotes: 'Text[^1].\n\n[^1]: Note',
   'links by name': 'See [docs][d].\n\n[d]: https://example.com',
   highlight: 'Some ==marked **bold** words== and a == b == c.',
+  'highlight beside letters': 'un==believ==able, a==b.==c and ==(d)==e',
   'highlight inside marks': '**a ==b== c**, ==~~d~~== and ==*e*==',
   'a picture of the deck': 'Before\n\n![A cat](/files/images/abc-123)\n\nAfter',
   'a picture in a line':

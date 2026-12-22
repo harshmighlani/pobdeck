@@ -3,7 +3,9 @@ import { LABEL_COLOURS } from '../../shared/colours.js'
 import { addDays, startOfWeek, WEEKDAYS } from '../../shared/dates.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
+  checkRoom,
   findRecord,
+  findRecords,
   listRecords,
   type RecordType,
   type StoredRecord,
@@ -42,17 +44,18 @@ const habitData = z.object({
 export type HabitData = z.infer<typeof habitData>
 export type StoredHabit = StoredRecord<HabitData>
 
+export const HABIT_ROOM = {
+  max: MAX_HABITS,
+  message: `A deck holds up to ${MAX_HABITS} habits.`,
+}
+
 export const habitType: RecordType<HabitData> = {
   name: 'habit',
   table: 'habits',
   schema: habitData,
   title: ({ name }) => name,
   notSearched: ['$.colour', '$.every', '$.weekdays', '$.established', '$.followedFrom'],
-  async checkRestore(db) {
-    if ((await readHabits(db)).length >= MAX_HABITS) {
-      throw new CommandError('conflict', `A deck holds up to ${MAX_HABITS} habits.`)
-    }
-  },
+  checkRestore: (db, back) => checkRoom(db, habitType, { ...HABIT_ROOM, adding: back.length }),
 }
 
 const checkInData = z.object({
@@ -72,8 +75,9 @@ export const checkInType: RecordType<CheckInData> = {
   title: ({ name, date, count }) => `${name}, ${date}: ${count}`,
   notSearched: ['$'],
   belongsTo: { type: 'habit', id: `data ->> 'habit'`, of: ({ habit }) => habit },
-  async checkRestore(db, { habit }) {
-    if ((await findRecord(db, habitType, habit)).deletedAt !== null) {
+  async checkRestore(db, back) {
+    const habits = [...new Set(back.map(({ data }) => data.habit))]
+    if ((await findRecords(db, habitType, habits)).some(({ deletedAt }) => deletedAt !== null)) {
       throw new CommandError('conflict', 'Its habit is in the trash. Restore that first.')
     }
   },

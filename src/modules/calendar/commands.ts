@@ -8,7 +8,7 @@ import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readSettings } from '../../worker/commands/settings.js'
 import {
-  countRecords,
+  checkRoom,
   findRecords,
   listRecords,
   type RecordType,
@@ -45,12 +45,15 @@ const eventData = z.object({
   skip: z.array(z.string()),
 }) satisfies z.ZodType<OwnEvent>
 
+const ROOM = { max: MAX_EVENTS, message: `A deck holds up to ${MAX_EVENTS} events.` }
+
 export const EVENT: RecordType<OwnEvent> = {
   name: 'event',
   table: 'calendar_events',
   schema: eventData,
   title: ({ title }) => title,
   notSearched: ['$.date', '$.endDate', '$.time', '$.endTime', '$.colour', '$.repeat', '$.skip'],
+  checkRestore: (db, back) => checkRoom(db, EVENT, { ...ROOM, adding: back.length }),
 }
 
 const shown = z.object({
@@ -225,17 +228,14 @@ export const eventsEdit = defineWrite({
       throw new CommandError('invalid_input', 'Change each event only once.')
     }
     const adding = changes.length - targets.length
-    const [found, total] = await Promise.all([
+    const [found] = await Promise.all([
       findRecords(
         db,
         EVENT,
         targets.map(({ id }) => id),
       ),
-      adding > 0 ? countRecords(db, anyRecord(EVENT), 'live') : 0,
+      adding > 0 && checkRoom(db, EVENT, { ...ROOM, adding }),
     ])
-    if (total + adding > MAX_EVENTS) {
-      throw new CommandError('conflict', `A deck holds up to ${MAX_EVENTS} events.`)
-    }
     const records = changes.map(({ action, id, version, ...fields }) => {
       if (action === 'add') {
         const { title, date } = fields

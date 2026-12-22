@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_TAGS_EACH } from './limits.js'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
@@ -15,7 +16,7 @@ import {
   type NoteData,
   type Page,
 } from './records.js'
-import { MAX_TAGS_EACH, readTags, tagPath } from './tags.js'
+import { readTags, tagPath } from './tags.js'
 
 const MAX_NOTES = 100
 /** With those inside them. Keeps one delete well inside what D1 does in one go. */

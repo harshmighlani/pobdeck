@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { dayOf } from './daily.js'
-import { MAX_NOTES } from './limits.js'
+import { MAX_DEPTH, MAX_NOTES } from './limits.js'
 import { readTags, type Tags } from './tags.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
+  checkRoom,
   findRecord,
   listRecords,
   recordFields,
@@ -13,8 +14,6 @@ import {
 } from '../../worker/commands/store.js'
 
 export const MAX_PAGES = MAX_NOTES
-/** Pages inside pages. Deep enough for anyone, and it bounds how far a check has to look. */
-const MAX_DEPTH = 10
 
 export const TEMPLATES = ['none', 'template', 'daily'] as const
 
@@ -37,12 +36,17 @@ export type NoteData = z.infer<typeof noteData>
 const nameOf = ({ title, text }: Pick<NoteData, 'title' | 'text'>) =>
   title || withoutMarks(text).trim().split('\n')[0] || 'Untitled'
 
+export const NOTE_ROOM = { max: MAX_PAGES, message: `A deck holds up to ${MAX_PAGES} notes.` }
+
 export const NOTE: RecordType<NoteData> = {
   name: 'note',
   table: 'notes',
   schema: noteData,
-  title: ({ title, text }) => title || withoutMarks(text),
+  nested: true,
+  // Only the start is needed, and taking the marks off a long note is slow.
+  title: ({ title, text }) => title || withoutMarks(text.slice(0, 300)),
   notSearched: ['$.parent', '$.cover', '$.icon', '$.tags', '$.template'],
+  checkRestore: (db, back) => checkRoom(db, NOTE, { ...NOTE_ROOM, adding: back.length }),
 }
 
 /** The order that notes were put in by hand, for those inside one note, by its id, or at the top. */
@@ -109,11 +113,22 @@ export async function readPages(db: D1Database, tags: Tags): Promise<Page[]> {
     }
     return false
   }
+  /** Two moves at the same moment can put notes inside each other. They are shown at the top. */
+  const isLooped = (row: PageRow) => {
+    const seen = new Set<string>()
+    for (let at: PageRow | undefined = row; at;) {
+      if (seen.has(at.id)) return true
+      seen.add(at.id)
+      at = at.parent === null ? undefined : live.get(at.parent)
+    }
+    return false
+  }
   return results
     .map((row) => {
       const { text, ...page } = row
       // If the page it was in has gone, it is shown at the top rather than nowhere.
-      const parent = page.parent !== null && live.has(page.parent) ? page.parent : null
+      const parent =
+        page.parent !== null && live.has(page.parent) && !isLooped(row) ? page.parent : null
       return {
         place: places.get(`${orderId(parent)} ${page.id}`) ?? Infinity,
         page: {

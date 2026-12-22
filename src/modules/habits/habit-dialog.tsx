@@ -3,7 +3,7 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOUR_NAMES, Field, WeekdayPicker } from '../../app/fields.js'
+import { ColourSelect, Field, WeekdayPicker } from '../../app/fields.js'
 import type { LabelColour } from '../../shared/colours.js'
 import type { Habit, HabitFields } from './habits.js'
 
@@ -24,6 +24,7 @@ export function HabitDialog({
     return { name, colour, every, weekdays, target }
   })
   const [established, setEstablished] = useState(Boolean(habit?.established))
+  const [start] = useState(() => JSON.stringify([form, established]))
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const set = (changed: Partial<HabitFields>) => setForm({ ...form, ...changed })
@@ -36,7 +37,9 @@ export function HabitDialog({
     })
   function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
-    if (habit)
+    const now = JSON.stringify([form, established])
+    if (habit && now === start) close()
+    else if (habit)
       finish('habits_update', { id: habit.id, version: habit.version, ...form, established }, close)
     else finish('habits_add', { ...form, established }, close)
   }
@@ -95,18 +98,7 @@ export function HabitDialog({
           )}
           <Field label="Colour">
             {(id) => (
-              <select
-                id={id}
-                className="pds-input"
-                value={form.colour}
-                onChange={(event) => set({ colour: event.target.value as LabelColour })}
-              >
-                {Object.entries(COLOUR_NAMES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <ColourSelect id={id} value={form.colour} onChange={(colour) => set({ colour })} />
             )}
           </Field>
           <div className="grid gap-2">

@@ -1,10 +1,10 @@
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
-import { COLOUR_NAMES } from '../../app/fields.js'
-import type { LabelColour } from '../../shared/colours.js'
+import { ColourSelect } from '../../app/fields.js'
 import type { Category, Column } from './tasks.js'
 
 /** Changes save as they are made, like the rest of the board. */
@@ -32,11 +32,11 @@ export function SetupDialog({
         <>
           <ErrorMessage error={error} />
           <section className="grid gap-3">
-            <h3 className="pds-label">Columns</h3>
+            <h3 className="pds-card-title">Columns</h3>
             <ul className="grid gap-2">
               {columns.map(({ id, version, name, done }, index) => (
                 <NamedRow
-                  key={`${id} ${version}`}
+                  key={id}
                   name={name}
                   kind="column"
                   busy={busy}
@@ -51,7 +51,7 @@ export function SetupDialog({
                 >
                   <button
                     type="button"
-                    className="pds-button pds-button-sm"
+                    className="pds-button pds-button-sm pds-icon-button"
                     aria-label={`Move ${name} earlier`}
                     disabled={busy || index === 0}
                     onClick={() =>
@@ -63,11 +63,11 @@ export function SetupDialog({
                       })
                     }
                   >
-                    ↑
+                    <ArrowUp aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    className="pds-button pds-button-sm"
+                    className="pds-button pds-button-sm pds-icon-button"
                     aria-label={`Move ${name} later`}
                     disabled={busy || index === columns.length - 1}
                     onClick={() =>
@@ -79,7 +79,7 @@ export function SetupDialog({
                       })
                     }
                   >
-                    ↓
+                    <ArrowDown aria-hidden="true" />
                   </button>
                 </NamedRow>
               ))}
@@ -95,11 +95,11 @@ export function SetupDialog({
             </p>
           </section>
           <section className="grid gap-3">
-            <h3 className="pds-label">Categories</h3>
+            <h3 className="pds-card-title">Categories</h3>
             <ul className="grid gap-2">
               {categories.map(({ id, version, name, colour }) => (
                 <NamedRow
-                  key={`${id} ${version}`}
+                  key={id}
                   name={name}
                   kind="category"
                   busy={busy}
@@ -108,26 +108,15 @@ export function SetupDialog({
                   }
                   remove={() => void save('task_category_edit', { action: 'delete', id, version })}
                 >
-                  <select
-                    className="pds-input deck-colour-choice"
+                  <ColourSelect
+                    className="deck-colour-choice"
                     aria-label={`Colour of ${name}`}
                     value={colour}
                     disabled={busy}
-                    onChange={(event) =>
-                      void save('task_category_edit', {
-                        action: 'update',
-                        id,
-                        version,
-                        colour: event.target.value as LabelColour,
-                      })
+                    onChange={(colour) =>
+                      void save('task_category_edit', { action: 'update', id, version, colour })
                     }
-                  >
-                    {Object.entries(COLOUR_NAMES).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </NamedRow>
               ))}
             </ul>
@@ -159,6 +148,11 @@ function NamedRow({
   children: ReactNode
 }) {
   const [text, setText] = useState(name)
+  const [shown, setShown] = useState(name)
+  if (shown !== name) {
+    setShown(name)
+    setText(name)
+  }
   const changed = text.trim() !== '' && text.trim() !== name
 
   function submit(event: FormEvent) {
@@ -209,13 +203,14 @@ function AddNamed({
 }: {
   label: string
   busy: boolean
-  add: (name: string) => Promise<void>
+  add: (name: string) => Promise<boolean>
 }) {
   const [name, setName] = useState('')
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    void add(name).then(() => setName(''))
+    // Kept if it failed, and so is anything typed meanwhile.
+    void add(name).then((added) => added && setName((now) => (now === name ? '' : now)))
   }
 
   return (

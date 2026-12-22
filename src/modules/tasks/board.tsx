@@ -1,3 +1,4 @@
+import { GripVertical } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
@@ -148,12 +149,7 @@ export function Board({
                         aria-label={`Move ${task.title} with the arrow keys`}
                         onKeyDown={(event) => onKeyDown(event, task)}
                       >
-                        <svg className="deck-icon" viewBox="0 0 16 16" aria-hidden="true">
-                          <path
-                            d="M5 3v.01M5 8v.01M5 13v.01M11 3v.01M11 8v.01M11 13v.01"
-                            strokeWidth="2"
-                          />
-                        </svg>
+                        <GripVertical aria-hidden="true" className="deck-button-icon" />
                       </button>
                     </TaskItem>
                   </li>

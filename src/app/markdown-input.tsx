@@ -68,7 +68,7 @@ export function MarkdownInput({
               <button
                 key={name}
                 type="button"
-                className="pds-button pds-button-sm deck-format"
+                className="pds-button pds-button-sm pds-icon-button"
                 aria-label={title}
                 title={title}
                 onClick={() => format(name)}

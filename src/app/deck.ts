@@ -17,15 +17,19 @@ export const DeckContext = createContext<DeckState>({
 })
 export const useDeck = () => useContext(DeckContext)
 
+const RETRY_MS = 10_000
+
 /** Runs a read command, and again whenever the deck changes or a new day starts. */
 export function useCommand<Result>(name: string, input: object = {}) {
   const { revision, today } = useDeck()
   const [data, setData] = useState<Result | null>(null)
   const [error, setError] = useState<Error | null>(null)
+  const [tries, setTries] = useState(0)
   const body = JSON.stringify(input)
 
   useEffect(() => {
     let current = true
+    let timer: ReturnType<typeof setTimeout> | undefined
     runCommand<Result>(name, JSON.parse(body)).then(
       (result) => {
         if (!current) return
@@ -33,13 +37,20 @@ export function useCommand<Result>(name: string, input: object = {}) {
         setError(null)
       },
       (failure: Error) => {
-        if (current) setError(failure)
+        if (!current) return
+        setError(failure)
+        const code = failure instanceof CommandFailure ? failure.code : 'other'
+        // Others would only be refused again.
+        if (code === 'offline' || code === 'other') {
+          timer = setTimeout(() => setTries((count) => count + 1), RETRY_MS)
+        }
       },
     )
     return () => {
       current = false
+      clearTimeout(timer)
     }
-  }, [name, body, revision, today])
+  }, [name, body, revision, today, tries])
   return {
     data,
     error: error && error.message,
@@ -122,5 +133,6 @@ export interface QuickAdd {
   /** Lower comes first. Enter adds the first when nothing is found. */
   order: number
   maxLength: number
+  /** Can give words for the owner in place of “Added”. */
   add: (text: string) => Promise<unknown>
 }

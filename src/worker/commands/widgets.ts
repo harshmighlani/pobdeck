@@ -18,10 +18,11 @@ import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
 import { orNull } from './nullable.js'
 import {
+  type Draft,
   findRecord,
+  findRecords,
   listRecords,
   recordFields,
-  type Draft,
   type RecordType,
   type StoredRecord,
 } from './store.js'
@@ -97,17 +98,25 @@ export const widgetType: RecordType<WidgetData> = {
   notSearched: ['$.type', '$.dashboard', '$.height', '$.style', '$.icon', '$.colour'],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   belongsTo: { type: 'dashboard', id: DASHBOARD_ID, of: ({ dashboard }) => dashboard },
-  async checkRestore(db, { dashboard }) {
-    if ((await findRecord(db, dashboardType, dashboard)).deletedAt !== null) {
-      throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')
-    }
-    if ((await loadDashboard(db, dashboard)).length >= MAX_WIDGETS) {
-      throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
+  async checkRestore(db, back) {
+    const groups = Map.groupBy(back, ({ data }) => data.dashboard)
+    const [dashboards, widgets] = await Promise.all([
+      findRecords(db, dashboardType, [...groups.keys()]),
+      loadWidgets(db),
+    ])
+    for (const { id, deletedAt } of dashboards) {
+      if (deletedAt !== null) {
+        throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')
+      }
+      const there = widgets.filter(({ data }) => data.dashboard === id).length
+      if (there + groups.get(id)!.length > MAX_WIDGETS) {
+        throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
+      }
     }
   },
 }
 
-export const widgetSchema = widgetData.extend(recordFields)
+const widgetSchema = widgetData.extend(recordFields)
 
 const defaultHeight = (type: string): Height => (findWidgetType(type)?.fills ? 'fixed' : 'fit')
 

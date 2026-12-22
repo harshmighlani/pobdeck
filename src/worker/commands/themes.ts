@@ -10,7 +10,7 @@ import { defineRead, defineWrite } from './define.js'
 import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
 import { readSettings } from './settings.js'
-import { findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
+import { checkRoom, findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
 
 const MAX_THEMES = 50
 
@@ -28,18 +28,14 @@ const corners = z.enum(['round', 'square'])
 
 const themeData = z.object({ name, corners, light: colours, dark: colours })
 
-async function checkRoom(db: D1Database) {
-  if ((await listRecords(db, themeType, 'live', MAX_THEMES)).length >= MAX_THEMES) {
-    throw new CommandError('conflict', `A deck holds up to ${MAX_THEMES} themes.`)
-  }
-}
+const ROOM = { max: MAX_THEMES, message: `A deck holds up to ${MAX_THEMES} themes.` }
 
 export const themeType: RecordType<CustomTheme> = {
   name: 'theme',
   table: 'themes',
   schema: themeData,
   title: (theme) => theme.name,
-  checkRestore: checkRoom,
+  checkRestore: (db, back) => checkRoom(db, themeType, { ...ROOM, adding: back.length }),
 }
 
 /** Built-in themes have a name only. Their colours are part of the page. */
@@ -121,7 +117,7 @@ export const themeEdit = defineWrite({
         const missing = parsed.error.issues.map(({ path }) => path.join('.')).join(', ')
         throw new CommandError('invalid_input', `A new theme also needs: ${missing}.`)
       }
-      await checkRoom(db)
+      await checkRoom(db, themeType, ROOM)
       const theme = toTheme(draft.create(themeType, checkContrast(parsed.data)))
       return { summary: 'Added a theme', result: { theme } }
     }

@@ -1,3 +1,4 @@
+import { DONE, MAX_OPEN } from './limits.js'
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { addDays, nextDate, WEEKDAYS, type Repeat } from '../../shared/dates.js'
@@ -5,15 +6,13 @@ import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
-import { findRecord, findRecords, type Draft } from '../../worker/commands/store.js'
+import { findExisting, findRecords, type Draft } from '../../worker/commands/store.js'
 import {
   categorySchema,
   columnOf,
   columnSchema,
   countDoneOn,
-  DONE,
   firstColumn,
-  MAX_OPEN,
   PRIORITIES,
   readBoard,
   readDoneTasks,
@@ -37,7 +36,9 @@ const fields = {
   notes: z.string().trim().max(4000).describe(`More detail. ${MARKDOWN}`),
   column: id.describe('A column id from tasks_list. The done column completes the task.'),
   category: orNull(id).describe('A category id from tasks_list, or null for none.'),
-  due: orNull(date).describe('A date such as 2026-12-31, or null for none.'),
+  due: orNull(date).describe(
+    'A date such as 2026-12-31, or null for none. Without a date, a task stops repeating.',
+  ),
   priority: z.enum(PRIORITIES),
   subtasks: z
     .array(z.object({ text: z.string().trim().min(1).max(200), done: z.boolean().default(false) }))
@@ -377,6 +378,11 @@ export const tasksUpdate = defineWrite({
       bench.load(record)
     }
 
+    const nexts = await findExisting(
+      db,
+      taskType,
+      records.flatMap(({ data }) => (data.repeated ? [data.repeated.task] : [])),
+    )
     const created: string[] = []
     for (const { id, version: _version, done, before, column, repeat, ...values } of changes) {
       bench.checkCategory(values.category)
@@ -398,7 +404,7 @@ export const tasksUpdate = defineWrite({
         const next = bench.complete(id)
         if (next) created.push(next)
       } else if (!isDone) {
-        if (wasDone) await reopen(db, bench, draft, id, ids)
+        if (wasDone) reopen(nexts, bench, draft, id, ids)
         const current = columnOf(bench.board, old)
         const to = column && column !== DONE ? column : wasDone ? firstColumn(bench.board) : current
         if (wasDone || to !== current || before !== undefined) bench.place(id, to, before ?? null)
@@ -422,8 +428,8 @@ function dropUndefined<Values extends object>(values: Values) {
 }
 
 /** Clears a task's completion. If it had repeated, takes back the next task unless it was used. */
-async function reopen(
-  db: D1Database,
+function reopen(
+  nexts: Map<string, StoredTask>,
   bench: Workbench,
   draft: Draft,
   taskId: string,
@@ -432,7 +438,7 @@ async function reopen(
   const { data } = bench.get(taskId)
   const open = { ...data, completedAt: null, completedOn: null, repeated: null }
   if (data.repeated) {
-    const next = await findRecord(db, taskType, data.repeated.task).catch(() => null)
+    const next = nexts.get(data.repeated.task)
     const unused =
       next?.version === 1 &&
       next.deletedAt === null &&

@@ -5,7 +5,7 @@ import { definePageOnly } from '../../worker/commands/define.js'
 import { editTarget, needTarget } from '../../worker/commands/edit.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
-  countRecords,
+  checkRoom,
   Draft,
   findRecord,
   listRecords,
@@ -28,11 +28,7 @@ const READ_EVERY_MS = 3 * 86_400_000
 const feedData = z.object({ name: z.string(), colour: z.enum(LABEL_COLOURS) })
 type FeedData = z.infer<typeof feedData>
 
-async function checkRoom(db: D1Database) {
-  if ((await countRecords(db, anyRecord(FEED), 'live')) >= MAX_FEEDS) {
-    throw new CommandError('conflict', `A deck can follow up to ${MAX_FEEDS} calendars.`)
-  }
-}
+const ROOM = { max: MAX_FEEDS, message: `A deck can follow up to ${MAX_FEEDS} calendars.` }
 
 export const FEED: RecordType<FeedData> = {
   name: 'calendar_feed',
@@ -41,7 +37,7 @@ export const FEED: RecordType<FeedData> = {
   title: ({ name }) => name,
   companion: 'calendar_sources',
   ownerOnly: true,
-  checkRestore: checkRoom,
+  checkRestore: (db, back) => checkRoom(db, FEED, { ...ROOM, adding: back.length }),
 }
 
 interface Source {
@@ -157,6 +153,16 @@ async function refresh(db: D1Database, source: Source, now: string): Promise<voi
 const LIVE = `SELECT record_id, url, etag, modified, read_at FROM calendar_sources
   WHERE record_id IN (SELECT id FROM calendar_feeds WHERE deleted_at IS NULL)`
 
+/** Checking a calendar is not a change to the deck, so nothing is logged when it brings something new. */
+export const feedMarker = async (db: D1Database) =>
+  (await db
+    .prepare(
+      `SELECT group_concat(record_id || ' ' || checked_at || ' ' || coalesce(error, ''), ';') AS marker
+       FROM calendar_sources
+       WHERE record_id IN (SELECT id FROM calendar_feeds WHERE deleted_at IS NULL)`,
+    )
+    .first<string | null>('marker')) ?? ''
+
 /** Refreshes the feed that has waited longest. One at a time keeps each run within its limits. */
 export async function refreshNext(db: D1Database, now: string): Promise<void> {
   const due = new Date(Date.parse(now) - CHECK_EVERY_MS).toISOString()
@@ -207,7 +213,7 @@ export const feedEdit = definePageOnly({
       if (!name || !url) {
         throw new CommandError('invalid_input', 'Give the calendar a name and its address.')
       }
-      await checkRoom(db)
+      await checkRoom(db, FEED, ROOM)
       const { id } = draft.create(FEED, { name, colour: colour ?? 'teal' })
       // Reading it first shows a wrong address at once, before anything is saved.
       await (await insert(id, url)).run()

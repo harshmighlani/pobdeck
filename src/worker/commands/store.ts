@@ -38,12 +38,16 @@ export interface RecordType<Data extends object = object> {
   hasFile?: boolean
   /** A table with more about each record, by `record_id`, that history must not keep. */
   companion?: string
+  /** True if they can be inside one another, by the id in `data.parent`. */
+  nested?: boolean
   /** True if it only supports other records, so nobody would look for it in the trash. */
   unlisted?: boolean
   /** True if agents cannot change it, even by undoing or restoring. */
   ownerOnly?: boolean
-  /** Refuses to bring back something that has nowhere to go. */
-  checkRestore?(db: D1Database, data: Data): Promise<void>
+  /** Refuses to bring these back, all in one change, if they have nowhere to go. */
+  checkRestore?(db: D1Database, back: StoredRecord<Data>[]): Promise<void>
+  /** Refuses to move these live records to the trash, all in one change, if some must stay. */
+  checkTrash?(db: D1Database, ids: string[]): Promise<void>
 }
 
 export interface StoredRecord<Data extends object = object> {
@@ -136,14 +140,15 @@ export async function searchRecords<Data extends object>(
   words: string[],
   limit: number,
 ): Promise<StoredRecord<Data>[]> {
+  const tests = wordTests(type, words, 2)
   const { results } = await db
     .prepare(
       `SELECT * FROM ${type.table}
        WHERE deleted_at IS NULL ${type.visible ? `AND ${type.visible}` : ''}
-         AND ${wordTests(type, words, 2)}
+         AND ${tests.sql}
        ORDER BY updated_at DESC LIMIT ?1`,
     )
-    .bind(limit, ...words)
+    .bind(limit, ...tests.values)
     .all<Row>()
   return results.map((row) => fromRow(type, row))
 }
@@ -154,30 +159,41 @@ export async function matching<Data extends object>(
   type: RecordType<Data>,
   words: string[],
 ): Promise<Set<string>> {
+  const tests = wordTests(type, words, 1)
   const { results } = await db
-    .prepare(
-      `SELECT id FROM ${type.table} WHERE deleted_at IS NULL AND ${wordTests(type, words, 1)}`,
-    )
-    .bind(...words)
+    .prepare(`SELECT id FROM ${type.table} WHERE deleted_at IS NULL AND ${tests.sql}`)
+    .bind(...tests.values)
     .all<{ id: string }>()
   return new Set(results.map(({ id }) => id))
 }
 
-/** SQL that is true for records with every word, which are bound from `first`. */
+/**
+ * SQLite's `lower` leaves letters such as É as they are, so these also find a word that starts with
+ * one, or is all capitals.
+ */
+const formsOf = (word: string) => {
+  const lower = (text: string) => text.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+  const [first = '', ...rest] = word
+  return [...new Set([word, lower(first.toUpperCase() + rest.join('')), lower(word.toUpperCase())])]
+}
+
+/** SQL that is true for records with every word, and the values it binds from `first`. */
 function wordTests<Data extends object>(type: RecordType<Data>, words: string[], first: number) {
   // instr has no wildcards to escape, and D1 limits the length of LIKE patterns.
   const ignored = (type.notSearched ?? [])
     .map((path) => `AND part.fullkey NOT GLOB '${path}*'`)
     .join(' ')
-  return words
-    .map(
-      (_, index) => `EXISTS (
-      SELECT 1 FROM json_tree(${type.table}.data) AS part
-      WHERE part.type = 'text' ${ignored}
-        AND instr(lower(part.value), ?${index + first}) > 0
-    )`,
+  const values: string[] = []
+  const tests = words.map((word) => {
+    const found = formsOf(word).map(
+      (form) => `instr(lower(part.value), ?${values.push(form) + first - 1}) > 0`,
     )
-    .join(' AND ')
+    return `EXISTS (
+      SELECT 1 FROM json_tree(${type.table}.data) AS part
+      WHERE part.type = 'text' ${ignored} AND (${found.join(' OR ')})
+    )`
+  })
+  return { sql: tests.join(' AND '), values }
 }
 
 /**
@@ -234,7 +250,7 @@ export async function exportRecords(db: D1Database, type: RecordType, after: num
 
 export async function countRecords(
   db: D1Database,
-  type: RecordType,
+  type: { table: string },
   from: 'live' | 'trash',
 ): Promise<number> {
   const test = from === 'live' ? 'IS NULL' : 'IS NOT NULL'
@@ -242,6 +258,63 @@ export async function countRecords(
     .prepare(`SELECT COUNT(*) AS total FROM ${type.table} WHERE deleted_at ${test}`)
     .first<number>('total')
   return total ?? 0
+}
+
+/** Refuses to add more than there is room for. `where` is written into SQL. */
+export async function checkRoom(
+  db: D1Database,
+  type: { table: string },
+  { adding = 1, max, message, where = 'TRUE' }: Room & { adding?: number },
+) {
+  const total = await db
+    .prepare(`SELECT COUNT(*) AS total FROM ${type.table} WHERE deleted_at IS NULL AND ${where}`)
+    .first<number>('total')
+  if ((total ?? 0) + adding > max) throw new CommandError('conflict', message)
+}
+
+export interface Room {
+  max: number
+  message: string
+  where?: string
+}
+
+/** Refuses to put any of these inside itself, as undoing an old move could. */
+export async function checkNesting(db: D1Database, type: RecordType, placed: StoredRecord[]) {
+  const parentOf = ({ data }: StoredRecord) => (data as { parent?: string | null }).parent ?? null
+  const { results } = await db
+    .prepare(`SELECT id, data ->> 'parent' AS parent FROM ${type.table} WHERE deleted_at IS NULL`)
+    .all<{ id: string; parent: string | null }>()
+  const parents = new Map(results.map(({ id, parent }) => [id, parent]))
+  for (const record of placed) parents.set(record.id, parentOf(record))
+  for (const { id } of placed) {
+    const seen = new Set<string>()
+    for (let at: string | null | undefined = id; at; at = parents.get(at)) {
+      if (seen.has(at)) {
+        throw new CommandError(
+          'conflict',
+          `That would put a ${type.name} inside itself, because others have moved since.`,
+        )
+      }
+      seen.add(at)
+    }
+  }
+}
+
+/** Refuses to delete these if no others would be left. `where` is written into SQL. */
+export async function checkOthers(
+  db: D1Database,
+  type: { table: string },
+  ids: string[],
+  { message, where = 'TRUE' }: Omit<Room, 'max'>,
+) {
+  const other = await db
+    .prepare(
+      `SELECT id FROM ${type.table} WHERE deleted_at IS NULL AND ${where}
+         AND id NOT IN (SELECT value FROM json_each(?1)) LIMIT 1`,
+    )
+    .bind(JSON.stringify(ids))
+    .first()
+  if (!other) throw new CommandError('conflict', message)
 }
 
 /**
@@ -334,10 +407,9 @@ export class Draft {
     if (this.#changes.length === 0) throw new Error(`${activity.command} changed nothing`)
     const activityId = crypto.randomUUID()
     const actor = JSON.stringify(this.actor)
-    const joined =
-      activity.sitting && this.#changes.length === 1
-        ? await findSitting(db, this.#changes[0]!, actor, this.now)
-        : null
+    // An entry that also changed something else must stay, because its history has nowhere to go.
+    const sitting = activity.sitting && this.#changes.length === 1
+    const joined = sitting ? await findSitting(db, this.#changes[0]!, actor, this.now) : null
     const statements = [
       db
         .prepare(
@@ -351,7 +423,7 @@ export class Draft {
           actor,
           this.now,
           activity.undoes ?? null,
-          joined?.started_at ?? (activity.sitting ? this.now : null),
+          joined?.started_at ?? (sitting ? this.now : null),
         ),
       ...this.#changes.flatMap((change) => [
         writeHistory(
@@ -390,6 +462,14 @@ export class Draft {
         throw changedSinceRead()
       }
       if (/NOT NULL constraint failed: changes\.after/.test(String(error))) {
+        const found = await db.batch(
+          this.#changes.flatMap(({ type, before }) =>
+            before
+              ? [db.prepare(`SELECT id FROM ${type.table} WHERE id = ?1`).bind(before.id)]
+              : [],
+          ),
+        )
+        if (found.every(({ results }) => results.length > 0)) throw changedSinceRead()
         throw new CommandError('not_found', 'This was permanently deleted, so nothing was saved.')
       }
       throw error
@@ -476,9 +556,10 @@ function writeHistory(
   { type, before, after }: Change,
   earlier: string | null,
 ): D1PreparedStatement {
-  // A missing state fails, and so cancels the write, if the record was just deleted for good.
+  // A missing state fails, and so cancels the write, if the record has just been deleted for good or
+  // changed. A clash of versions is not enough: a sitting removes the ones in between.
   const state = before
-    ? `CASE WHEN EXISTS (SELECT 1 FROM ${type.table} WHERE id = ?2) THEN ?6 END`
+    ? `CASE WHEN EXISTS (SELECT 1 FROM ${type.table} WHERE id = ?2 AND version = ?3 - 1) THEN ?6 END`
     : '?6'
   return db
     .prepare(

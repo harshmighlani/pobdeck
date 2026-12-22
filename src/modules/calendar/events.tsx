@@ -32,6 +32,8 @@ export interface Feed {
 }
 
 export interface Listed {
+  from: string
+  to: string
   today: string
   timeZone: string
   events: Shown[]
@@ -39,8 +41,11 @@ export interface Listed {
   calendars: Feed[]
 }
 
-export const useCalendar = (from: string, to: string) =>
-  useCommand<Listed>('calendar_list', { from, to })
+export function useCalendar(from: string, to: string) {
+  const { data, ...rest } = useCommand<Listed>('calendar_list', { from, to })
+  // While other days are on their way, the last ones must not be shown under the new dates.
+  return { data: data?.from === from && data.to === to ? data : null, ...rest }
+}
 
 /** The events on one day, in order. Ones that carry on from the day before come first. */
 export const onDay = (events: Shown[], day: string) =>
@@ -75,23 +80,31 @@ export function toItem(
   }
 }
 
-/** The time on the owner's clock, such as 14:05. It keeps up while the page is open. */
+/**
+ * The owner's date and time, such as 2026-12-22T14:05. It keeps up while the page is open. The date
+ * is the calendar's own, even if the owner's day starts later than midnight.
+ */
 export function useClock(timeZone: string | undefined): string {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
-  return new Date(now).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(timeZone && { timeZone }),
-  })
+  // Swedish writes dates in the order that sorts.
+  return new Date(now)
+    .toLocaleString('sv-SE', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      ...(timeZone && { timeZone }),
+    })
+    .replace(' ', 'T')
 }
 
-/** Whether something today has ended. */
-export const isOver = ({ endDate, time, endTime }: Shown, today: string, clock: string) =>
-  time !== '' && endDate === today && (endTime || time) < clock && endTime !== '00:00'
+/** Whether something has ended. One that ends at 00:00 lasts to the end of its day. */
+export const isOver = ({ endDate, time, endTime }: Shown, clock: string) =>
+  time === '' || endTime === '00:00'
+    ? `${endDate}T24:00` <= clock
+    : `${endDate}T${endTime || time}` < clock
 
 export const daysFrom = (first: string, count: number) =>
   Array.from({ length: count }, (_, index) => addDays(first, index))

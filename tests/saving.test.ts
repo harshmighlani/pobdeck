@@ -346,4 +346,32 @@ describe('saving while writing', () => {
     ])
     expect(session.getState().outside).toBe(1)
   })
+
+  it('brings back an old version of a note that has been cleared', async () => {
+    const { deck, open } = fakeDeck()
+    const session = open()
+    session.change({ text: '' })
+    await session.bringBack({ title: '', text: 'Older', icon: '', cover: null })
+    expect(deck.note!.text).toBe('Older')
+  })
+
+  it('does not bring one back over words that could not be saved', async () => {
+    const { deck, open } = fakeDeck()
+    const session = open()
+    deck.fail = 'offline'
+    session.change({ text: 'Mine' })
+    const old = { title: '', text: 'Older', icon: '', cover: null }
+    await expect(session.bringBack(old)).rejects.toThrow()
+    expect(session.getState().mine.text).toBe('Mine')
+  })
+
+  it('keeps a large deletion apart in the history, so it can be undone alone', async () => {
+    const { deck, open } = fakeDeck({ text: 'Long words. '.repeat(50) })
+    const session = open()
+    session.change({ text: 'Short' })
+    await wait(2000)
+    session.change({ text: 'Short again' })
+    await wait(2000)
+    expect(deck.saves).toMatchObject([{ autosave: false }, { autosave: true }])
+  })
 })

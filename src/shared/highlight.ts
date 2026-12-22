@@ -30,6 +30,8 @@ declare module 'micromark-util-types' {
 }
 
 const EQUALS = 61
+/** What `classifyCharacter` gives for a space or the end of a line. */
+const WHITESPACE = 1
 
 const tokenize: Tokenizer = function (effects, ok, nok) {
   const { previous, events } = this
@@ -46,8 +48,9 @@ const tokenize: Tokenizer = function (effects, ok, nok) {
     const token = effects.exit('highlightSequenceTemporary')
     const before = classifyCharacter(previous)
     const after = classifyCharacter(code)
-    token._open = !after || (after === 2 && Boolean(before))
-    token._close = !before || (before === 2 && Boolean(after))
+    // Letters beside a mark make no difference, as in Obsidian, so part of a word can have one.
+    token._open = after !== WHITESPACE
+    token._close = before !== WHITESPACE
     return ok(code)
   }
   return (code) => {

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
 
 export interface MenuItem {
@@ -22,7 +23,7 @@ export function placeBeside(element: HTMLElement, at: DOMRect, gap = 4, above = 
 }
 
 /** Moves between the parts of a menu with the arrow keys. */
-export function moveFocus(menu: HTMLElement, key: string): boolean {
+function moveFocus(menu: HTMLElement, key: string): boolean {
   const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
   const at = items.indexOf(document.activeElement as HTMLElement)
   const next = {
@@ -36,7 +37,7 @@ export function moveFocus(menu: HTMLElement, key: string): boolean {
   return true
 }
 
-export function MenuItems({ items, close }: { items: MenuItem[]; close: () => void }) {
+function MenuItems({ items, close }: { items: MenuItem[]; close: () => void }) {
   const item = ({ label, hint, destructive, checked, run }: MenuItem) => (
     <button
       key={label}
@@ -53,6 +54,7 @@ export function MenuItems({ items, close }: { items: MenuItem[]; close: () => vo
     >
       <span>{label}</span>
       {hint && <span className="pds-hint">{hint}</span>}
+      {checked && <Check aria-hidden="true" className="deck-button-icon" />}
     </button>
   )
   return [...Map.groupBy(items, ({ group }) => group)].map(([group, members]) =>

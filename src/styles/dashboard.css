@@ -6,6 +6,7 @@
   }
   /* The same as a chosen tab in the design system. */
   .deck-toggle:is([aria-pressed='true'], [aria-current='page']) {
+    --pds-button-hover: var(--pds-selected);
     background: var(--pds-selected);
     border-color: currentColor;
     color: var(--pds-primary);
@@ -75,14 +76,27 @@
     flex: 1;
     min-height: 0;
   }
-  :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll) {
+  :is(
+    .deck-widget-body,
+    .deck-dialog,
+    .deck-options,
+    .deck-board,
+    .deck-heatmap-scroll,
+    .deck-notes-sidebar,
+    .deck-note-details
+  ) {
     scrollbar-width: thin;
     scrollbar-color: var(--pds-scrollbar) transparent;
   }
-  :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll):is(
-    :hover,
-    :focus-within
-  ) {
+  :is(
+    .deck-widget-body,
+    .deck-dialog,
+    .deck-options,
+    .deck-board,
+    .deck-heatmap-scroll,
+    .deck-notes-sidebar,
+    .deck-note-details
+  ):is(:hover, :focus-within) {
     scrollbar-color: var(--pds-scrollbar-hover) transparent;
   }
   .deck-widget[data-height='fixed'] .deck-widget-content {
@@ -158,6 +172,10 @@
     text-decoration: underline;
     text-underline-offset: var(--pds-space-1);
   }
+  /* In a sentence or a trail, it is the size of what is around it. */
+  :is(.pds-hint, .deck-trail) .deck-link {
+    font: inherit;
+  }
   /* Formatted text. Line breaks count, as people write them on purpose. */
   .deck-prose {
     display: grid;
@@ -225,8 +243,8 @@
   :is(.deck-prose, .deck-prose-line) code {
     padding-inline: var(--pds-space-1);
     background: var(--pds-muted);
-    border-radius: var(--pds-radius-sm);
-    font-family: ui-monospace, monospace;
+    border-radius: var(--pds-radius-xs);
+    font-family: var(--pds-font-mono);
   }
   .deck-prose pre {
     padding: var(--pds-space-3);
@@ -260,10 +278,6 @@
   :is(.deck-prose pre, .deck-prose a, .deck-prose-line a, .deck-prose-table):focus-visible {
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
-  }
-  .deck-format > svg {
-    width: 1rem;
-    height: 1rem;
   }
   .deck-address {
     flex: 1 1 12rem;
@@ -315,6 +329,33 @@
       gap: var(--pds-space-4);
     }
   }
+  .deck-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pds-space-1);
+  }
+  @media (max-width: 47.99rem) {
+    .deck-header-button {
+      width: var(--pds-control-md);
+      padding-inline: 0;
+    }
+    /* One row that scrolls to the edges of the screen, so that the page starts higher. */
+    .deck-tabs {
+      flex-wrap: nowrap;
+      margin-inline: calc(var(--pds-space-4) * -1);
+      padding-inline: var(--pds-space-4);
+      /* Room for focus outlines, which scrolling would cut off. */
+      padding-block: var(--pds-space-1);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .deck-tabs .pds-button {
+      white-space: nowrap;
+    }
+    .deck-app {
+      gap: var(--pds-space-4);
+    }
+  }
   .deck-button-icon {
     width: var(--pds-space-4);
     height: var(--pds-space-4);
@@ -334,11 +375,16 @@
     min-width: 0;
   }
   .deck-day-page {
+    justify-self: start;
+    align-content: center;
+    min-height: var(--pds-space-6);
     font: var(--pds-type-caption);
   }
   .deck-notes-section {
     padding-inline: var(--pds-space-2);
     font: var(--pds-type-heading);
+    letter-spacing: var(--pds-heading-spacing);
+    text-transform: var(--pds-heading-case);
     color: var(--pds-muted-foreground);
   }
   .deck-notes-section a:hover {
@@ -486,8 +532,6 @@
       overflow-y: auto;
       /* Room for focus outlines, which scrolling would cut off. */
       padding: var(--pds-space-1);
-      scrollbar-width: thin;
-      scrollbar-color: var(--pds-scrollbar) transparent;
     }
     .deck-notes-tools {
       display: flex;
@@ -766,20 +810,22 @@
     outline: 2px solid var(--pds-ring);
     outline-offset: -2px;
   }
-  .deck-menu {
+  :is(.deck-menu, .deck-floating, .deck-slash) {
     position: fixed;
     inset: auto;
-    min-width: 12rem;
     max-width: calc(100vw - var(--pds-space-4));
-    max-height: min(24rem, calc(100dvh - var(--pds-space-4)));
     margin: 0;
     padding: var(--pds-space-1);
-    overflow-y: auto;
     background: var(--pds-surface-raised);
     color: var(--pds-foreground);
     border: 1px solid var(--pds-border);
     border-radius: var(--pds-radius-tile);
     box-shadow: var(--pds-shadow-floating);
+  }
+  .deck-menu {
+    min-width: 12rem;
+    max-height: min(24rem, calc(100dvh - var(--pds-space-4)));
+    overflow-y: auto;
   }
   .deck-menu-item {
     display: flex;
@@ -807,7 +853,9 @@
     min-height: var(--pds-control-md);
     padding-inline: var(--pds-space-2);
     border-radius: var(--pds-radius-tile);
+    text-align: start;
     overflow-wrap: anywhere;
+    cursor: pointer;
   }
   .deck-page-link > :first-child {
     flex: none;
@@ -876,6 +924,11 @@
     overflow-wrap: anywhere;
     cursor: pointer;
   }
+  /* Easier to press than its words are tall, without moving anything. */
+  :is(.pds-agenda-event .deck-text-button, .deck-task-title) {
+    padding-block: var(--pds-space-1);
+    margin-block: calc(-1 * var(--pds-space-1));
+  }
   .deck-text-button:hover {
     text-decoration: underline;
     text-underline-offset: var(--pds-space-1);
@@ -883,7 +936,7 @@
   :is(.deck-text-button, .deck-month a, .deck-month button):focus-visible {
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
-    border-radius: var(--pds-radius-sm);
+    border-radius: var(--pds-radius-xs);
   }
   .deck-month-names,
   .deck-month-days {
@@ -1141,7 +1194,7 @@
     padding-inline: 0.1em;
     background: color-mix(in srgb, var(--pds-warning) 35%, transparent);
     color: inherit;
-    border-radius: var(--pds-radius-sm);
+    border-radius: var(--pds-radius-xs);
   }
   .deck-callout {
     position: relative;
@@ -1199,8 +1252,11 @@
   }
   .deck-callout-toggle::before {
     content: '';
-    border-block: 0.3em solid transparent;
-    border-inline-start: 0.45em solid currentColor;
+    width: 0.45em;
+    height: 0.6em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    forced-color-adjust: none;
     transition: transform var(--pds-motion-fast);
   }
   .deck-callout-toggle[aria-expanded='true']::before {
@@ -1265,16 +1321,7 @@
     height: var(--pds-space-4);
   }
   .deck-floating {
-    position: fixed;
-    inset: auto;
-    max-width: calc(100vw - var(--pds-space-4));
-    margin: 0;
     padding: var(--pds-space-2);
-    background: var(--pds-surface-raised);
-    color: var(--pds-foreground);
-    border: 1px solid var(--pds-border);
-    border-radius: var(--pds-radius-tile);
-    box-shadow: var(--pds-shadow-floating);
   }
   .deck-tool-choice {
     width: auto;
@@ -1287,19 +1334,9 @@
     color: var(--pds-muted-foreground);
   }
   .deck-slash {
-    position: fixed;
-    inset: auto;
     width: 14rem;
-    max-width: calc(100vw - var(--pds-space-4));
     max-height: min(20rem, 50vh);
-    margin: 0;
-    padding: var(--pds-space-1);
     overflow-y: auto;
-    background: var(--pds-surface-raised);
-    color: var(--pds-foreground);
-    border: 1px solid var(--pds-border);
-    border-radius: var(--pds-radius-tile);
-    box-shadow: var(--pds-shadow-floating);
   }
   .deck-slash-item {
     display: flex;
@@ -1333,7 +1370,7 @@
     appearance: none;
     background: var(--pds-surface);
     border: 1px solid var(--pds-input-border);
-    border-radius: var(--pds-space-1);
+    border-radius: var(--pds-radius-xs);
     cursor: pointer;
   }
   :is(.deck-checkbox, .deck-editor input[type='checkbox']):hover {
@@ -1657,10 +1694,10 @@
     position: absolute;
     inset-block: 0;
     background: var(--pds-primary);
-    border-radius: 0 var(--pds-space-1) var(--pds-space-1) 0;
+    border-radius: 0 var(--pds-radius-xs) var(--pds-radius-xs) 0;
   }
   .deck-bar[data-negative] {
-    border-radius: var(--pds-space-1) 0 0 var(--pds-space-1);
+    border-radius: var(--pds-radius-xs) 0 0 var(--pds-radius-xs);
   }
   .deck-chart {
     position: relative;
@@ -1700,7 +1737,7 @@
     padding: var(--pds-space-1) var(--pds-space-2);
     background: var(--pds-surface-raised);
     border: 1px solid var(--pds-border);
-    border-radius: var(--pds-space-1);
+    border-radius: var(--pds-radius-xs);
     pointer-events: none;
   }
   .deck-chart-tip strong {
@@ -1846,8 +1883,13 @@
     border-radius: var(--pds-radius-panel);
     cursor: pointer;
   }
+  .deck-choice {
+    border: 1px solid transparent;
+  }
   .deck-choice[aria-pressed='true'] {
-    outline: 2px solid var(--pds-ring);
+    background: var(--pds-selected);
+    border-color: currentColor;
+    color: var(--pds-primary);
   }
   .deck-theme-sample {
     padding: var(--pds-space-4);
@@ -1867,10 +1909,6 @@
     cursor: pointer;
   }
   .deck-colour-input:focus-visible,
-  .deck-file-button:focus-within {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: 2px;
-  }
   .deck-swatch {
     width: var(--pds-space-6);
     height: var(--pds-space-6);
@@ -1878,5 +1916,30 @@
   }
   .deck-choice:hover {
     background: var(--pds-panel-emphasis);
+  }
+}
+
+/* Backgrounds are replaced in forced colours, and here they carry meaning. */
+@layer components {
+  @media (forced-colors: active) {
+    :is(.deck-toggle, .deck-page-link, .deck-choice):is([aria-pressed='true'], [aria-current]),
+    :is(.deck-slash-item, .deck-option)[aria-selected='true'],
+    .deck-menu-item[aria-checked='true'],
+    .pds-filter:is([aria-pressed='true'], [aria-current]) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    :is(.deck-bar, .deck-label, .deck-month) {
+      forced-color-adjust: none;
+    }
+    .deck-label {
+      color: CanvasText;
+    }
+  }
+  @media (pointer: coarse) {
+    .deck-tag-input {
+      font-size: 1rem;
+    }
   }
 }
