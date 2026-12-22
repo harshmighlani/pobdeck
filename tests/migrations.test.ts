@@ -5,7 +5,7 @@ import { command, testEnv } from './helpers.js'
 it('keeps the notes and activity a Release 0 deck already has', async () => {
   const { DB: db, TEST_MIGRATIONS: migrations } = testEnv
   await db.exec(
-    'DROP TABLE changes; DROP TABLE activity; DROP TABLE notes; DROP TABLE settings; DROP TABLE records; DROP TABLE d1_migrations;',
+    'DROP TABLE changes; DROP TABLE activity; DROP TABLE notes; DROP TABLE settings; DROP TABLE widgets; DROP TABLE records; DROP TABLE d1_migrations;',
   )
   await applyD1Migrations(db, migrations.slice(0, 1))
 
@@ -26,7 +26,7 @@ it('keeps the notes and activity a Release 0 deck already has', async () => {
   await applyD1Migrations(db, migrations)
 
   const by = { name: 'owner', via: 'mcp', client: 'agent 1' }
-  expect(await (await command('deck_overview', {})).json()).toMatchObject({
+  expect(await (await command('notes_list', {})).json()).toMatchObject({
     noteCount: 2,
     notes: [
       {
@@ -49,7 +49,8 @@ it('keeps the notes and activity a Release 0 deck already has', async () => {
   // Old notes can be undone like new ones.
   expect((await command('undo', { activityId: 'log-1' })).status).toBe(200)
   expect(await (await command('deck_overview', {})).json()).toMatchObject({
-    noteCount: 1,
+    widgets: [{ type: 'notes', title: 'Notes', settings: { count: 5 } }],
+    modules: { notes: { noteCount: 1 } },
     trashCount: 1,
   })
 })

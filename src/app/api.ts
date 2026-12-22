@@ -1,21 +1,45 @@
+import type { Box } from '../shared/grid.js'
+
 export interface Actor {
   name: string
   via: 'ui' | 'mcp'
   client: string | null
 }
-export interface Note {
-  id: string
-  text: string
-  version: number
-  createdAt: string
-  createdBy: Actor
-  updatedAt: string
-  updatedBy: Actor
-}
 export type Appearance = 'system' | 'light' | 'dark'
 export interface Settings {
   appearance: Appearance
   version: number
+}
+export interface Widget<Values = Record<string, unknown>> {
+  id: string
+  type: string
+  title: string
+  settings: Values
+  position: Box
+  version: number
+}
+/** The parts of JSON schema that widget settings use. */
+export interface FieldSchema {
+  type?: string
+  title?: string
+  description?: string
+  default?: unknown
+  enum?: string[]
+  format?: string
+  minLength?: number
+  maxLength?: number
+  minimum?: number
+  maximum?: number
+  maxItems?: number
+  items?: FieldSchema
+  properties?: Record<string, FieldSchema>
+  required?: string[]
+}
+export interface WidgetType {
+  type: string
+  title: string
+  description: string
+  settings: FieldSchema
 }
 export interface Activity {
   id: string
@@ -25,10 +49,15 @@ export interface Activity {
   canUndo: boolean
   changes: { type: string; id: string; title: string }[]
 }
+export interface RecordState {
+  data: Record<string, unknown>
+  inTrash: boolean
+}
 export interface ChangeDetail {
   id: string
-  before: { data: Record<string, unknown>; inTrash: boolean } | null
-  after: { data: Record<string, unknown>; inTrash: boolean }
+  title: string
+  before: RecordState | null
+  after: RecordState
 }
 export interface TrashItem {
   type: string

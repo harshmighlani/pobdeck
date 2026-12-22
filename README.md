@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** It has a page of notes that you and agents can add, edit and delete, with an activity log, undo and a trash. Dashboards and widgets come next. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** It has one dashboard that you and agents can both build, with text, number, list, link and notes widgets. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -25,7 +25,13 @@ npm run try:mcp -- "Hello from an agent"
 
 | Tool | What it does |
 | --- | --- |
-| `deck_overview` | Reads the note count, recent notes, trash count and settings |
+| `deck_overview` | Reads the dashboard, recent notes, trash count and settings |
+| `widget_types` | Lists the kinds of widget and the settings each takes |
+| `widgets_add` | Adds one or more widgets |
+| `widget_update` | Changes a widget's title or settings |
+| `widget_delete` | Moves a widget to the trash |
+| `dashboard_arrange` | Moves and resizes widgets |
+| `notes_list` | Reads the most recent notes |
 | `notes_add` | Adds a plain-text note |
 | `notes_update` | Replaces a note's text |
 | `notes_delete` | Moves a note to the trash |
@@ -36,7 +42,7 @@ npm run try:mcp -- "Hello from an agent"
 | `trash_restore` | Puts a deleted item back |
 | `settings_update` | Sets the deck to light, dark or follow the device |
 
-The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands`.
+The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
 Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since. Nothing can be permanently deleted yet: deleted text stays in the trash and the history.
 
@@ -91,7 +97,7 @@ The local sign-in lives in `src/worker/dev.ts`, which only the local server load
 npm run check
 ```
 
-This checks types, runs the tests, builds the app and scans the build.
+This checks migrations and types, runs the tests, builds the app and scans the build.
 
 ## Licence
 

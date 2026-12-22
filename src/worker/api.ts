@@ -6,6 +6,7 @@ import type { DeckEnv } from './env.js'
 import { errorResponse, json } from './http.js'
 
 const MAX_BODY_BYTES = 64 * 1024
+const STATUS = { not_found: 404, conflict: 409, invalid_input: 400 } as const
 
 /** POST /api/commands/:name, with the command's input as the JSON body. */
 export async function handleApi(
@@ -51,7 +52,7 @@ export async function handleApi(
       return errorResponse(400, 'invalid_input', error.issues.map((i) => i.message).join(' '))
     }
     if (error instanceof CommandError) {
-      return errorResponse(error.code === 'not_found' ? 404 : 409, error.code, error.message)
+      return errorResponse(STATUS[error.code], error.code, error.message)
     }
     throw error
   }

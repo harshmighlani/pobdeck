@@ -3,7 +3,7 @@ import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
 import { actorSchema, findRecord, type Snapshot } from './store.js'
 import { shorten } from './text.js'
-import { recordType } from './types.js'
+import { recordType, recordTypes } from './types.js'
 
 const changeSchema = z.object({
   type: z.string(),
@@ -74,9 +74,15 @@ function describe(row: ActivityRow, changes: ChangeRow[]): z.infer<typeof activi
       type: change.record_type,
       id: change.record_id,
       version: change.version,
-      title: shorten(recordType(change.record_type).title(parseState(change.after).data)),
+      title: titleOf(change),
     })),
   }
+}
+
+/** The module that owns a record may have been removed since, so fall back to its type. */
+function titleOf({ record_type, after }: ChangeRow): string {
+  const type = recordTypes.find((candidate) => candidate.name === record_type)
+  return type ? shorten(type.title(parseState(after).data)) : record_type
 }
 
 const parseState = (state: string) => JSON.parse(state) as Snapshot

@@ -1,15 +1,45 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type Note } from './api.js'
-import { describe, formatTime } from './format.js'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ErrorMessage, useAction } from '../../app/action.js'
+import { runCommand, type Actor, type Widget } from '../../app/api.js'
+import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
+import { describe, formatTime } from '../../app/format.js'
 
 const MAX_LENGTH = 4000
 
-interface Refreshes {
-  refresh: () => Promise<void>
+interface Note {
+  id: string
+  text: string
+  version: number
+  updatedAt: string
+  updatedBy: Actor
 }
 
-export function AddNote({ refresh }: Refreshes) {
+function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
+  const { data, error } = useCommand<{ noteCount: number; notes: Note[] }>('notes_list', {
+    limit: widget.settings.count,
+  })
+  return (
+    <div className="grid gap-4">
+      <AddNote />
+      <ErrorMessage error={error} />
+      {data?.noteCount === 0 && <p className="pds-hint">No notes yet.</p>}
+      <ul className="grid gap-3">
+        {data?.notes.map((note) => (
+          <NoteCard key={note.id} note={note} />
+        ))}
+      </ul>
+      {data && data.noteCount > data.notes.length && (
+        <p className="pds-hint">
+          Showing {data.notes.length} of {data.noteCount} notes.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function AddNote() {
+  const id = useId()
+  const { refresh } = useDeck()
   const [text, setText] = useState('')
   const { busy, error, run } = useAction()
 
@@ -24,11 +54,11 @@ export function AddNote({ refresh }: Refreshes) {
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <label htmlFor="note" className="pds-label">
+      <label htmlFor={id} className="pds-label">
         New note
       </label>
       <textarea
-        id="note"
+        id={id}
         className="pds-input pds-textarea"
         rows={3}
         maxLength={MAX_LENGTH}
@@ -47,7 +77,8 @@ export function AddNote({ refresh }: Refreshes) {
   )
 }
 
-export function NoteCard({ note, refresh }: { note: Note } & Refreshes) {
+function NoteCard({ note }: { note: Note }) {
+  const { refresh } = useDeck()
   // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
   const [editing, setEditing] = useState<Note | null>(null)
   const editButton = useRef<HTMLButtonElement>(null)
@@ -63,7 +94,7 @@ export function NoteCard({ note, refresh }: { note: Note } & Refreshes) {
   if (editing) {
     return (
       <li className="pds-panel">
-        <EditNote note={editing} refresh={refresh} onDone={() => setEditing(null)} />
+        <EditNote note={editing} onDone={() => setEditing(null)} />
       </li>
     )
   }
@@ -107,7 +138,8 @@ export function NoteCard({ note, refresh }: { note: Note } & Refreshes) {
   )
 }
 
-function EditNote({ note, refresh, onDone }: { note: Note; onDone: () => void } & Refreshes) {
+function EditNote({ note, onDone }: { note: Note; onDone: () => void }) {
+  const { refresh } = useDeck()
   const [text, setText] = useState(note.text)
   const { busy, error, run } = useAction()
   const input = useRef<HTMLTextAreaElement>(null)
@@ -153,3 +185,5 @@ function EditNote({ note, refresh, onDone }: { note: Note; onDone: () => void } 
     </form>
   )
 }
+
+export default { widgets: { notes: NotesWidget } } satisfies ModuleUi

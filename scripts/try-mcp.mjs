@@ -12,6 +12,6 @@ const { tools } = await client.listTools()
 console.log('Tools:', tools.map((tool) => tool.name).join(', '))
 const text = process.argv[2] ?? 'Hello from an MCP client'
 await client.callTool({ name: 'notes_add', arguments: { text } })
-const overview = await client.callTool({ name: 'deck_overview', arguments: { limit: 1 } })
+const overview = await client.callTool({ name: 'notes_list', arguments: { limit: 1 } })
 console.log(JSON.stringify(overview.structuredContent, null, 2))
 await client.close()

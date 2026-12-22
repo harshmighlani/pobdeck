@@ -9,12 +9,11 @@ describe('commands over the web API', () => {
     const { note } = await added.json<{ note: { id: string } }>()
     const by = { name: 'owner@example.com', via: 'ui', client: null }
 
-    const overview = await (await command('deck_overview', {})).json()
+    const overview = await (await command('notes_list', {})).json()
     expect(overview).toEqual({
       noteCount: 1,
-      trashCount: 0,
+
       notes: [{ ...note, text: 'Buy milk', version: 1, createdBy: by, updatedBy: by }],
-      settings: expect.objectContaining({ appearance: 'system', version: 1 }),
     })
     const log = await (await command('activity_list', {})).json()
     expect(log).toMatchObject({
@@ -24,7 +23,7 @@ describe('commands over the web API', () => {
 
   it('returns the newest first, up to the limit', async () => {
     for (const text of ['one', 'two', 'three']) await command('notes_add', { text })
-    const overview = await (await command('deck_overview', { limit: 2 })).json()
+    const overview = await (await command('notes_list', { limit: 2 })).json()
     expect(overview).toMatchObject({ noteCount: 3, notes: [{ text: 'three' }, { text: 'two' }] })
   })
 

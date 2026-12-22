@@ -37,5 +37,5 @@ Repeat the script test with `npm run try:mcp:live -- https://your-deck.example.c
 ## Deployment
 
 - A push to main builds and deploys through Workers Builds.
-- Cloudflare's docs do not list D1 edit among the permissions of the token that Workers Builds creates, so the README says to add it. Not yet confirmed from a build log that the migration step ran there.
+- Cloudflare's docs do not list D1 edit among the permissions of the token that Workers Builds creates, so the README says to add it. A later push did apply new migrations to the live database during the build, so the step works there.
 - Untested: the deploy button on a clean account, and the time it takes.

@@ -13,5 +13,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src/app"]
+  "include": ["src/app", "src/shared", "src/modules/**/*.tsx"]
 }

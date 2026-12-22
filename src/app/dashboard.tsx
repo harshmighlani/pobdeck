@@ -1,0 +1,268 @@
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { COLUMNS, MAX_HEIGHT, MIN_SIZE, moveTo, type Box, type Placed } from '../shared/grid.js'
+import { ErrorMessage, useAction } from './action.js'
+import { runCommand, type Widget } from './api.js'
+import { useDeck, type ModuleUi } from './deck.js'
+import { EditWidgetDialog } from './widget-dialogs.js'
+
+const components = Object.assign(
+  {},
+  ...Object.values(
+    import.meta.glob<ModuleUi>('../modules/*/ui.tsx', { eager: true, import: 'default' }),
+  ).map((ui) => ui.widgets),
+) as NonNullable<ModuleUi['widgets']>
+
+type Mode = 'move' | 'resize'
+interface Drag {
+  id: string
+  /** Where the widget would be without the others in the way. */
+  target: Box
+  layout: Placed[]
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+
+function shift(start: Box, mode: Mode, columns: number, rows: number): Box {
+  return mode === 'move'
+    ? {
+        ...start,
+        x: clamp(start.x + columns, 0, COLUMNS - start.w),
+        y: Math.max(start.y + rows, 0),
+      }
+    : {
+        ...start,
+        w: clamp(start.w + columns, MIN_SIZE, COLUMNS - start.x),
+        h: clamp(start.h + rows, MIN_SIZE, MAX_HEIGHT),
+      }
+}
+
+const samePlace = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+
+export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: boolean }) {
+  const { refresh } = useDeck()
+  const { busy, error, run } = useAction()
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [opened, setOpened] = useState<Widget | null>(null)
+  const grid = useRef<HTMLUListElement>(null)
+
+  const current: Placed[] = widgets.map(({ id, position }) => ({ id, ...position }))
+  const layout = drag?.layout ?? current
+
+  const preview = (id: string, target: Box): Drag => {
+    const next = { id, target, layout: moveTo(current, id, target) }
+    setDrag(next)
+    return next
+  }
+
+  function save(final: Drag | null) {
+    const moved = (final?.layout ?? []).flatMap(({ id, ...position }) => {
+      const widget = widgets.find((candidate) => candidate.id === id)!
+      return samePlace(widget.position, position) ? [] : [{ id, version: widget.version, position }]
+    })
+    if (moved.length === 0) return setDrag(null)
+    void run(async () => {
+      try {
+        await runCommand('dashboard_arrange', { widgets: moved })
+      } finally {
+        await refresh()
+        setDrag(null)
+      }
+    })
+  }
+
+  function startDrag(event: ReactPointerEvent, widget: Widget, mode: Mode) {
+    if (busy || event.button !== 0 || !grid.current) return
+    event.preventDefault()
+    ;(event.currentTarget as HTMLElement).focus()
+    const { clientX, clientY, pointerId } = event
+    const style = getComputedStyle(grid.current)
+    const gap = parseFloat(style.columnGap)
+    const column = (grid.current.clientWidth + gap) / COLUMNS
+    const row = parseFloat(style.gridAutoRows) + gap
+    const startScroll = window.scrollY
+    let latest: Drag | null = null
+
+    const controller = new AbortController()
+    const listen = (type: string, handle: (event: PointerEvent) => void) =>
+      window.addEventListener(type, handle as EventListener, { signal: controller.signal })
+    listen('pointermove', (move) => {
+      if (move.pointerId !== pointerId) return
+      const across = Math.round((move.clientX - clientX) / column)
+      const down = Math.round((move.clientY - clientY + window.scrollY - startScroll) / row)
+      latest = preview(widget.id, shift(widget.position, mode, across, down))
+    })
+    listen('pointerup', (up) => {
+      if (up.pointerId !== pointerId) return
+      controller.abort()
+      save(latest)
+    })
+    const cancel = () => {
+      controller.abort()
+      setDrag(null)
+    }
+    listen('pointercancel', cancel)
+    window.addEventListener('keydown', (key) => key.key === 'Escape' && cancel(), {
+      signal: controller.signal,
+    })
+  }
+
+  function handleKey(event: KeyboardEvent, widget: Widget, mode: Mode) {
+    if (busy) return
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+      event.key
+    ]
+    if (step) {
+      event.preventDefault()
+      const from = drag?.id === widget.id ? drag.target : widget.position
+      preview(widget.id, shift(from, mode, step[0]!, step[1]!))
+    } else if (event.key === 'Enter' && drag) {
+      event.preventDefault()
+      save(drag)
+    } else if (event.key === 'Escape') {
+      setDrag(null)
+    }
+  }
+
+  const handleProps = (widget: Widget, mode: Mode) => ({
+    type: 'button' as const,
+    onPointerDown: (event: ReactPointerEvent) => startDrag(event, widget, mode),
+    onKeyDown: (event: KeyboardEvent) => handleKey(event, widget, mode),
+    onBlur: () => {
+      if (drag && !busy) save(drag)
+    },
+  })
+  const dragged = drag && layout.find((box) => box.id === drag.id)
+
+  return (
+    <>
+      <ErrorMessage error={error} />
+      <p className="sr-only" role="status">
+        {dragged &&
+          `Column ${dragged.x + 1}, row ${dragged.y + 1}, ${dragged.w} wide, ${dragged.h} high. Press Enter to save or Escape to cancel.`}
+      </p>
+      <ul ref={grid} className="deck-grid">
+        {widgets.map((widget) => {
+          const box = layout.find((candidate) => candidate.id === widget.id) ?? widget.position
+          const name = widget.title || widget.type
+          return (
+            <li
+              key={widget.id}
+              className="deck-widget pds-card"
+              data-dragging={drag?.id === widget.id || undefined}
+              style={
+                {
+                  '--deck-column': `${box.x + 1} / span ${box.w}`,
+                  '--deck-place': `${box.y + 1} / span ${box.h}`,
+                } as CSSProperties
+              }
+            >
+              {editing && (
+                <WidgetTools
+                  widget={widget}
+                  name={name}
+                  moveProps={handleProps(widget, 'move')}
+                  onEdit={() => setOpened(widget)}
+                />
+              )}
+              {widget.title && <h2 className="pds-card-title break-words">{widget.title}</h2>}
+              <WidgetBody widget={widget} />
+              {editing && (
+                <button
+                  {...handleProps(widget, 'resize')}
+                  className="deck-handle deck-resize"
+                  aria-label={`Resize ${name}. Use the arrow keys.`}
+                  title="Resize"
+                >
+                  <Icon path="M12 5 5 12M12 9.5 9.5 12" />
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {opened && <EditWidgetDialog widget={opened} onClose={() => setOpened(null)} />}
+    </>
+  )
+}
+
+function WidgetBody({ widget }: { widget: Widget }) {
+  const Component = components[widget.type]
+  return (
+    <div className="deck-widget-body">
+      {Component ? (
+        <Component widget={widget} />
+      ) : (
+        <p className="pds-hint">This widget’s module is no longer part of the deck.</p>
+      )}
+    </div>
+  )
+}
+
+function WidgetTools({
+  widget,
+  name,
+  moveProps,
+  onEdit,
+}: {
+  widget: Widget
+  name: string
+  moveProps: object
+  onEdit: () => void
+}) {
+  const { refresh } = useDeck()
+  const { busy, error, run } = useAction()
+  const remove = () =>
+    run(async () => {
+      await runCommand('widget_delete', { id: widget.id, version: widget.version })
+      await refresh()
+    })
+
+  return (
+    <>
+      <div className="flex gap-1" role="group" aria-label={`Change ${name}`}>
+        <button
+          {...moveProps}
+          className="deck-handle deck-move"
+          aria-label={`Move ${name}. Use the arrow keys.`}
+          title="Move"
+        >
+          <Icon path="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2" />
+        </button>
+        <button
+          type="button"
+          className="deck-handle"
+          aria-label={`Edit ${name}`}
+          title="Edit"
+          onClick={onEdit}
+        >
+          <Icon path="M2.5 13.5v-3l8-8 3 3-8 8zM8.5 4.5l3 3" />
+        </button>
+        <button
+          type="button"
+          className="deck-handle"
+          aria-label={`Delete ${name}`}
+          title="Delete"
+          disabled={busy}
+          onClick={remove}
+        >
+          <Icon path="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9" />
+        </button>
+      </div>
+      <ErrorMessage error={error} />
+    </>
+  )
+}
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="deck-icon">
+      <path d={path} />
+    </svg>
+  )
+}

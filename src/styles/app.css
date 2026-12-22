@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import './tailwind.css';
 @import './components.css';
+@import './dashboard.css';
 
 @layer base {
   body {

@@ -1,0 +1,136 @@
+/* The dashboard grid, its editing controls and dialogs. Values come from tokens only. */
+@layer components {
+  .deck-grid {
+    --deck-row: var(--pds-space-16);
+    display: grid;
+    gap: var(--pds-space-4);
+  }
+  .deck-widget {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pds-space-3);
+    min-width: 0;
+    padding: var(--pds-space-4);
+  }
+  .deck-widget-body {
+    flex: 1;
+    min-height: 0;
+  }
+  .deck-move,
+  .deck-resize {
+    display: none;
+  }
+
+  /* Phones show one column in reading order. */
+  @media (min-width: 48rem) {
+    .deck-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-auto-rows: var(--deck-row);
+    }
+    .deck-widget {
+      grid-column: var(--deck-column);
+      grid-row: var(--deck-place);
+    }
+    .deck-widget-body {
+      overflow: auto;
+    }
+    .deck-move,
+    .deck-resize {
+      display: inline-flex;
+    }
+  }
+  .deck-widget[data-dragging] {
+    z-index: 1;
+    outline: 2px solid var(--pds-ring);
+    box-shadow: var(--pds-shadow-floating);
+  }
+
+  .deck-handle {
+    align-items: center;
+    justify-content: center;
+    width: var(--pds-control-sm);
+    height: var(--pds-control-sm);
+    border-radius: var(--pds-radius-control);
+    color: var(--pds-foreground);
+    cursor: pointer;
+  }
+  .deck-handle:not(.deck-move, .deck-resize) {
+    display: inline-flex;
+  }
+  .deck-handle:hover {
+    background: var(--pds-hover);
+  }
+  .deck-handle:disabled {
+    color: var(--pds-disabled-foreground);
+    cursor: not-allowed;
+  }
+  .deck-move {
+    cursor: move;
+    touch-action: none;
+  }
+  .deck-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    background: var(--pds-surface);
+    cursor: nwse-resize;
+    touch-action: none;
+  }
+  .deck-icon {
+    width: var(--pds-space-4);
+    height: var(--pds-space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .deck-link {
+    font: var(--pds-type-card);
+    text-decoration: underline;
+    text-underline-offset: var(--pds-space-1);
+  }
+  .deck-checkbox {
+    flex: none;
+    width: var(--pds-space-4);
+    height: var(--pds-space-4);
+    margin-top: calc(var(--pds-space-1) / 2);
+    accent-color: var(--pds-primary);
+  }
+  :is(.deck-handle, .deck-link, .deck-checkbox, .deck-choice):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+
+  .deck-dialog {
+    width: min(100% - var(--pds-space-8), 32rem);
+    max-height: calc(100dvh - var(--pds-space-8));
+    margin: auto;
+    background: var(--pds-surface-raised);
+    color: var(--pds-foreground);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+    box-shadow: var(--pds-shadow-floating);
+  }
+  .deck-dialog::backdrop {
+    background: var(--pds-overlay);
+  }
+  .deck-dialog-side {
+    margin-right: var(--pds-space-4);
+    height: calc(100dvh - var(--pds-space-8));
+  }
+  .deck-choice {
+    display: grid;
+    gap: var(--pds-space-1);
+    width: 100%;
+    padding: var(--pds-space-4);
+    text-align: left;
+    background: var(--pds-panel);
+    border-radius: var(--pds-radius-panel);
+    cursor: pointer;
+  }
+  .deck-choice:hover {
+    background: var(--pds-panel-emphasis);
+  }
+}

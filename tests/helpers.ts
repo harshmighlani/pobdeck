@@ -94,7 +94,7 @@ export async function ok<Result>(name: string, input: object): Promise<Result> {
 /** Counts everything saved, so a test can show that a refused request saved nothing. */
 export async function countSaved(): Promise<number> {
   const total = await testEnv.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM activity)
+    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM activity)
        + (SELECT COUNT(*) FROM changes) + (SELECT COUNT(*) FROM records) AS total`,
   ).first<number>('total')
   return total!

@@ -1,13 +1,57 @@
 import { useState } from 'react'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type Activity, type ChangeDetail, type TrashItem } from './api.js'
+import {
+  runCommand,
+  type Activity,
+  type ChangeDetail,
+  type RecordState,
+  type TrashItem,
+} from './api.js'
+import { useCommand, useDeck } from './deck.js'
+import { Dialog } from './dialog.js'
 import { describe, formatTime } from './format.js'
 
-interface Refreshes {
-  refresh: () => Promise<void>
+export function HistoryDialog({ onClose }: { onClose: () => void }) {
+  const log = useCommand<{ activity: Activity[] }>('activity_list', { limit: 50 })
+  const trash = useCommand<{ items: TrashItem[] }>('trash_list', { limit: 50 })
+
+  return (
+    <Dialog title="History" side onClose={onClose}>
+      {() => (
+        <>
+          <ErrorMessage error={log.error ?? trash.error} />
+          <section className="grid gap-4" aria-labelledby="trash-title">
+            <h3 id="trash-title" className="pds-card-title">
+              Trash
+            </h3>
+            {trash.data?.items.length === 0 && <p className="pds-hint">The trash is empty.</p>}
+            <ul className="grid gap-4">
+              {trash.data?.items.map((item) => (
+                <TrashEntry key={`${item.type} ${item.id}`} item={item} />
+              ))}
+            </ul>
+          </section>
+          <section className="grid gap-4" aria-labelledby="activity-title">
+            <h3 id="activity-title" className="pds-card-title">
+              Activity
+            </h3>
+            {log.data?.activity.length === 0 && (
+              <p className="pds-hint">Nothing has changed yet.</p>
+            )}
+            <ol className="grid gap-6">
+              {log.data?.activity.map((entry) => (
+                <ActivityEntry key={entry.id} entry={entry} />
+              ))}
+            </ol>
+          </section>
+        </>
+      )}
+    </Dialog>
+  )
 }
 
-export function ActivityEntry({ entry, refresh }: { entry: Activity } & Refreshes) {
+function ActivityEntry({ entry }: { entry: Activity }) {
+  const { refresh } = useDeck()
   const [details, setDetails] = useState<ChangeDetail[] | null>(null)
   const { busy, error, run } = useAction()
   const title = entry.changes.map((change) => change.title).join(', ')
@@ -59,25 +103,50 @@ export function ActivityEntry({ entry, refresh }: { entry: Activity } & Refreshe
         </button>
       </div>
       {details?.map((change) => (
-        <dl key={change.id} className="pds-panel grid gap-2">
-          <dt className="pds-label">Before</dt>
-          <dd className="break-words whitespace-pre-wrap">{showState(change.before)}</dd>
-          <dt className="pds-label">After</dt>
-          <dd className="break-words whitespace-pre-wrap">{showState(change.after)}</dd>
-        </dl>
+        <div key={change.id} className="pds-panel grid gap-3">
+          {details.length > 1 && <p className="pds-label break-words">{change.title}</p>}
+          <dl className="grid gap-3">
+            {differences(change).map(({ name, before, after }) => (
+              <div key={name}>
+                <dt className="pds-label">{name}</dt>
+                {before !== null && (
+                  <dd className="break-words whitespace-pre-wrap">
+                    <del>{before}</del>
+                  </dd>
+                )}
+                {after !== null && <dd className="break-words whitespace-pre-wrap">{after}</dd>}
+              </div>
+            ))}
+          </dl>
+        </div>
       ))}
     </li>
   )
 }
 
-function showState(state: ChangeDetail['before']): string {
-  if (state === null) return 'Did not exist'
-  const { text } = state.data
-  const content = typeof text === 'string' ? text : JSON.stringify(state.data, null, 2)
-  return state.inTrash ? `In the trash: ${content}` : content
+/** Lists each value as text by its path, such as `position y`. */
+function flatten(value: unknown, path: string[] = []): [string, string][] {
+  if (typeof value !== 'object' || value === null) return [[path.join(' '), String(value)]]
+  return Object.entries(value).flatMap(([key, child]) =>
+    // Count list items from one, as people do.
+    flatten(child, [...path, Array.isArray(value) ? String(Number(key) + 1) : key]),
+  )
 }
 
-export function TrashEntry({ item, refresh }: { item: TrashItem } & Refreshes) {
+const values = (state: RecordState | null) =>
+  new Map(state ? flatten({ ...state.data, 'in the trash': state.inTrash ? 'yes' : 'no' }) : [])
+
+/** What a change replaced. For something new, everything it started with. */
+function differences(change: ChangeDetail) {
+  const before = values(change.before)
+  const after = values(change.after)
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .map((name) => ({ name, before: before.get(name) ?? null, after: after.get(name) ?? null }))
+    .filter((row) => row.before !== row.after)
+}
+
+function TrashEntry({ item }: { item: TrashItem }) {
+  const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const restore = () =>
     run(async () => {

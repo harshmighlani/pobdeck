@@ -105,8 +105,8 @@ Built in four stages, each usable on a live deck:
 
 | Stage | Items below | Status |
 | --- | --- | --- |
-| 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Built, 22 December 2026 |
-| 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Next |
+| 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Live, 22 December 2026 |
+| 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Built, 22 December 2026 |
 | 3. Look and layout | 6, phone layouts and several dashboards from 5 | |
 | 4. Richer widgets | The rest of 7 and 9 | |
 
@@ -130,6 +130,14 @@ How stage 1 works, for later stages to build on:
 10. **Live updates.** The page asks for changes since its last known activity entry every few seconds. This meets the 5-second target without WebSockets, which Access does not support when it is enabled per Worker.
 
 **Done when:** an agent starting from an empty deck builds a working dashboard, the owner edits it by hand, and either can undo the other's changes.
+
+How stage 2 works:
+
+- Modules are described in [modules.md](modules.md). Module settings, screens and switching a module off wait for Tasks, because nothing uses them yet.
+- Notes became a module, so the contract is tested by one with its own records and commands as well as by the deck widgets.
+- The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
+- A move that pushes other widgets aside changes them too. Undoing it is refused if any of them has changed since.
+- Phones show the widgets in one column. Moving and resizing need a wider screen until stage 3.
 
 **Main risk:** the module contract is wrong. Review it again after Tasks, before Habits is built.
 

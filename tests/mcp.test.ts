@@ -35,7 +35,15 @@ describe.each<[Era, string]>([
       const { access } = commands.find((c) => c.name === tool.name)!
       expect(tool.annotations?.readOnlyHint).toBe(access === 'read')
       expect(tool.annotations?.destructiveHint).toBe(
-        ['notes_update', 'notes_delete', 'undo', 'settings_update'].includes(tool.name),
+        [
+          'notes_update',
+          'notes_delete',
+          'undo',
+          'settings_update',
+          'widget_update',
+          'widget_delete',
+          'dashboard_arrange',
+        ].includes(tool.name),
       )
     }
     await client.close()
@@ -47,7 +55,7 @@ describe.each<[Era, string]>([
     expect(added.isError).toBeFalsy()
 
     const by = { name: 'owner@example.com', via: 'mcp', client: recordedClient }
-    expect(await (await command('deck_overview', {})).json()).toMatchObject({
+    expect(await (await command('notes_list', {})).json()).toMatchObject({
       noteCount: 1,
       notes: [{ text: 'From an agent', createdBy: by }],
     })
@@ -72,11 +80,43 @@ describe.each<[Era, string]>([
     await call('notes_delete', { id: note.id, version: 3 })
     const [item] = (await call('trash_list', {})).data.items
     await call('trash_restore', { type: item.type, id: item.id })
-    expect((await call('deck_overview', {})).data).toMatchObject({
+    expect((await call('notes_list', {})).data).toMatchObject({
       noteCount: 1,
-      trashCount: 0,
       notes: [{ text: 'First', version: 5 }],
     })
+    await client.close()
+  })
+
+  it('builds, arranges and undoes a dashboard', async () => {
+    const client = await connect(era)
+    const call = async (name: string, args: object) => {
+      const result = await client.callTool({ name, arguments: args as Record<string, unknown> })
+      expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+      return result.structuredContent as Record<string, any>
+    }
+    const { types } = await call('widget_types', {})
+    expect(types.map((type: { type: string }) => type.type)).toContain('number')
+    const { widgets } = await call('widgets_add', {
+      widgets: [
+        { type: 'number', title: 'Steps', settings: { value: 9000 } },
+        { type: 'link', settings: { label: 'Example', url: 'https://example.com' } },
+      ],
+    })
+    const { activityId } = await call('dashboard_arrange', {
+      widgets: [{ id: widgets[1].id, version: 1, position: { x: 0, y: 0, w: 12, h: 2 } }],
+    })
+    const order = async () =>
+      (await call('deck_overview', {})).widgets.map((widget: { type: string }) => widget.type)
+    expect(await order()).toEqual(['link', 'number'])
+    await call('undo', { activityId })
+    expect(await order()).toEqual(['number', 'link'])
+
+    const bad = await client.callTool({
+      name: 'widgets_add',
+      arguments: { widgets: [{ type: 'number', settings: { value: 'many' } }] },
+    })
+    expect(bad.isError).toBe(true)
+    expect(JSON.stringify(bad.content)).toContain('value')
     await client.close()
   })
 

@@ -21,7 +21,13 @@ const remove = ({ note }: Written) =>
   ok<Written>('notes_delete', { id: note.id, version: note.version })
 const undo = ({ activityId }: { activityId: string }) =>
   ok<{ activityId: string }>('undo', { activityId })
-const overview = () => ok<Overview>('deck_overview', {})
+const overview = async () => {
+  const [notes, deck] = await Promise.all([
+    ok<Omit<Overview, 'trashCount'>>('notes_list', {}),
+    ok<Pick<Overview, 'trashCount'>>('deck_overview', {}),
+  ])
+  return { ...notes, trashCount: deck.trashCount }
+}
 const log = (input = {}) => ok<Log>('activity_list', input)
 
 async function refused(name: string, input: object, status: number, message: RegExp) {

@@ -124,10 +124,18 @@ export class Draft {
     private readonly now: string,
   ) {}
 
-  create<Data extends object>(type: RecordType<Data>, data: Data): StoredRecord<Data> {
+  get isEmpty(): boolean {
+    return this.#changes.length === 0
+  }
+
+  create<Data extends object>(
+    type: RecordType<Data>,
+    data: Data,
+    id: string = crypto.randomUUID(),
+  ): StoredRecord<Data> {
     const { actor, now } = this
     return this.#add(type, null, {
-      id: crypto.randomUUID(),
+      id,
       data,
       version: 1,
       createdAt: now,
@@ -145,7 +153,7 @@ export class Draft {
     expectedVersion: number,
     data: Data,
   ): StoredRecord<Data> {
-    this.#checkLive(type.name, before, expectedVersion)
+    this.check(type, before, expectedVersion)
     return this.set(type, before, { data, deletedAt: null })
   }
 
@@ -155,7 +163,7 @@ export class Draft {
     before: StoredRecord<Data>,
     expectedVersion: number,
   ): StoredRecord<Data> {
-    this.#checkLive(type.name, before, expectedVersion)
+    this.check(type, before, expectedVersion)
     return this.set(type, before, { data: before.data, deletedAt: this.now })
   }
 
@@ -218,9 +226,10 @@ export class Draft {
     return after
   }
 
-  #checkLive(typeName: string, record: StoredRecord, expectedVersion: number) {
+  /** Refuses a record that is in the trash or has changed since the caller read it. */
+  check(type: { name: string }, record: StoredRecord, expectedVersion: number) {
     if (record.deletedAt !== null) {
-      throw new CommandError('conflict', `This ${typeName} is in the trash. Restore it first.`)
+      throw new CommandError('conflict', `This ${type.name} is in the trash. Restore it first.`)
     }
     if (record.version !== expectedVersion) throw changedSinceRead(record.version)
   }
