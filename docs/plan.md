@@ -107,8 +107,8 @@ Built in four stages, each usable on a live deck:
 | --- | --- | --- |
 | 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Live, 22 December 2026 |
 | 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Live, 22 December 2026 |
-| 3. Look and layout | 6, phone layouts and several dashboards from 5 | Built, 22 December 2026 |
-| 4. Richer widgets | The rest of 7 and 9 | |
+| 3. Look and layout | 6, phone layouts and several dashboards from 5 | Live, 22 December 2026 |
+| 4. Richer widgets | The rest of 7 and 9 | Built, 22 December 2026 |
 
 How stage 1 works, for later stages to build on:
 
@@ -146,6 +146,15 @@ How stage 3 works:
 - Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
 - A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see.
 - People can switch and delete themes on the page. Only agents can create them until the theme editor in Release 5.
+
+How stage 4 works:
+
+- Custom HTML is served from `/frames/:id` in two nested sandboxed frames with their own content policy. The outer one stops the HTML from navigating itself to another site. Tested in Chromium only: fetch, images, pop-ups, frames and navigation to another address were all blocked.
+- The page's own policy allows frames from any `https` site, for embeds.
+- A dry run is part of the core, so every write has one, including those from modules.
+- `/mcp/read` lists only the read tools. Access gives both addresses the same sign-in.
+- Search is for agents only until the command palette in Release 2.
+- A chart shows one set of numbers. Several sets on one chart wait until something needs them.
 
 **Main risk:** the module contract is wrong. Review it again after Tasks, before Habits is built.
 

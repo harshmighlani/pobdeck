@@ -15,18 +15,21 @@ function describeClient(server: McpServer, request: Request): string | null {
   return name?.trim().slice(0, 200) || null
 }
 
+/** `/mcp` offers every command. `/mcp/read` offers only those that change nothing. */
 export function handleMcp(
   request: Request,
   env: DeckEnv,
   ctx: ExecutionContext,
   identity: Identity,
 ): Promise<Response> {
-  const { hostname } = new URL(request.url)
+  const { hostname, pathname } = new URL(request.url)
+  const readOnly = pathname === '/mcp/read'
+  const offered = commands.filter(({ access }) => !readOnly || access === 'read')
 
   const handler = createMcpHandler(
     () => {
       const server = new McpServer({ name: 'pobdeck', version: '0.0.0' })
-      for (const command of commands) {
+      for (const command of offered) {
         server.registerTool(
           command.name,
           {
@@ -65,6 +68,7 @@ export function handleMcp(
       return server
     },
     {
+      route: pathname,
       corsOptions: false,
       // The Access token check has already passed. These allow the deck's own address only.
       allowedHostnames: [hostname],

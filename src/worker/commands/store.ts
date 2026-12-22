@@ -25,6 +25,8 @@ export interface RecordType<Data extends object = object> {
   schema: z.ZodType<Data>
   /** A short label for lists of activity and trash. */
   title(data: Data): string
+  /** SQL that is false for live records the owner cannot see. Search leaves those out. */
+  visible?: string
   /** Refuses to bring back something that has nowhere to go. */
   checkRestore?(db: D1Database, data: Data): Promise<void>
 }
@@ -83,6 +85,32 @@ export async function findRecord<Data extends object>(
   const row = await db.prepare(`SELECT * FROM ${type.table} WHERE id = ?1`).bind(id).first<Row>()
   if (!row) throw new CommandError('not_found', `There is no ${type.name} with this id.`)
   return fromRow(type, row)
+}
+
+/** Live records whose text contains every word, most recently changed first. */
+export async function searchRecords<Data extends object>(
+  db: D1Database,
+  type: RecordType<Data>,
+  words: string[],
+  limit: number,
+): Promise<StoredRecord<Data>[]> {
+  // instr has no wildcards to escape, and D1 limits the length of LIKE patterns.
+  const matches = words.map(
+    (_, index) => `AND EXISTS (
+      SELECT 1 FROM json_tree(${type.table}.data) AS part
+      WHERE part.type = 'text' AND part.fullkey NOT IN ('$.type', '$.dashboard')
+        AND instr(lower(part.value), ?${index + 2}) > 0
+    )`,
+  )
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM ${type.table}
+       WHERE deleted_at IS NULL ${type.visible ? `AND ${type.visible}` : ''} ${matches.join(' ')}
+       ORDER BY updated_at DESC LIMIT ?1`,
+    )
+    .bind(limit, ...words)
+    .all<Row>()
+  return results.map((row) => fromRow(type, row))
 }
 
 export async function listRecords<Data extends object>(

@@ -67,5 +67,53 @@ export default defineModule({
       }),
       label: ({ label }) => String(label),
     },
+    {
+      type: 'chart',
+      title: 'Chart',
+      description:
+        'A chart of one set of numbers. Use bar to compare things, and line for change over time, with points in time order. To change points, send the whole list.',
+      size: { w: 6, h: 4 },
+      settings: z.strictObject({
+        kind: z.enum(['bar', 'line']).default('bar').meta({ title: 'Kind' }),
+        unit: text('Unit', 20).default('').describe('Shown after each number.'),
+        points: z
+          .array(
+            z.strictObject({
+              label: text('Label', 100).min(1),
+              value: z.number().meta({ title: 'Number' }),
+            }),
+          )
+          .max(200)
+          .default([])
+          .meta({ title: 'Points' }),
+      }),
+      label: ({ kind, points }) => `${kind} chart of ${(points as unknown[]).length}`,
+    },
+    {
+      type: 'embed',
+      title: 'Embed',
+      description:
+        'Another web page, such as a video, map or shared document, shown inside the widget. YouTube and Vimeo links work as they are. Many sites refuse to be shown this way: use the address from their embed or share option, or a link widget instead.',
+      size: { w: 6, h: 5 },
+      settings: z.strictObject({
+        url: z
+          .url({
+            protocol: /^https$/,
+            error: 'Enter a full web address that starts with https://',
+          })
+          .max(2000)
+          .meta({ title: 'Address' }),
+      }),
+      label: ({ url }) => new URL(String(url)).host,
+    },
+    {
+      type: 'html',
+      title: 'Custom HTML',
+      description:
+        'Your own HTML, CSS and JavaScript, for anything the other widgets cannot show. It runs in a sandbox with no network, storage, links, forms or access to the deck, so put everything inline, including data and images as data: addresses. It fills the widget and scrolls if it is taller. Match the deck’s theme with the CSS variables --deck-text, --deck-secondary-text, --deck-surface, --deck-panel, --deck-primary, --deck-primary-text and --deck-border.',
+      size: { w: 6, h: 5 },
+      settings: z.strictObject({ html: text('HTML', 20_000).min(1) }),
+      label: () => 'Custom HTML',
+    },
   ],
 })

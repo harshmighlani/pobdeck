@@ -5,7 +5,8 @@ import type { DeckEnv } from './env.js'
 const app = createApp({
   authenticate: createAccessAuthenticator(),
   contentSecurityPolicy:
-    "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+    // Embed widgets can show any https page. Those pages run in a sandbox of their own.
+    "default-src 'self'; frame-src 'self' https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
 })
 
 export default {

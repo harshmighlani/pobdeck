@@ -61,6 +61,8 @@ export const widgetType: RecordType<WidgetData> = {
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
+  visible: `COALESCE(data ->> 'dashboard', 'home') IN
+    (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   async checkRestore(db, { dashboard }) {
     if ((await findRecord(db, dashboardType, dashboard)).deletedAt !== null) {
       throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')

@@ -26,6 +26,9 @@ const text = (content: string, more = {}) => ({
 const rows = async () => (await read()).map(({ title, position: { x, y } }) => [title, x, y])
 
 const examples: Record<string, object> = {
+  chart: { kind: 'line', points: [{ label: 'Mon', value: -1.5 }] },
+  embed: { url: 'https://example.com/map' },
+  html: { html: '<p>Hello</p>' },
   text: { text: 'Hello' },
   number: { value: 4.5 },
   list: { items: [{ text: 'Milk' }] },

@@ -1,6 +1,8 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { ChartWidget } from './chart.js'
+import { EmbedWidget, HtmlWidget } from './frames.js'
 
 function TextWidget({ widget }: { widget: Widget<{ text: string }> }) {
   return <p className="break-words whitespace-pre-wrap">{widget.settings.text}</p>
@@ -88,5 +90,13 @@ function LinkWidget({
 }
 
 export default {
-  widgets: { text: TextWidget, number: NumberWidget, list: ListWidget, link: LinkWidget },
+  widgets: {
+    text: TextWidget,
+    number: NumberWidget,
+    list: ListWidget,
+    link: LinkWidget,
+    chart: ChartWidget,
+    embed: EmbedWidget,
+    html: HtmlWidget,
+  },
 } satisfies ModuleUi

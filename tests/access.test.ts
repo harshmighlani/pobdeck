@@ -19,6 +19,8 @@ const DATA_REQUESTS = [
   ['/api/commands/notes_add', NOTE],
   ['/api/commands/deck_overview', { method: 'POST', body: '{}' }],
   ['/mcp', MCP_CALL],
+  ['/mcp/read', MCP_CALL],
+  ['/frames/starter-notes', {}],
 ] as const
 
 const withToken = (init: RequestInit, token?: string): RequestInit => ({

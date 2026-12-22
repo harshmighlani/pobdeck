@@ -12,7 +12,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 
 ## Commands
 
-Each command becomes both a web API route and an MCP tool. A write puts its changes in the draft it is given. The core then saves them with their history, so undo and trash work without further code.
+Each command becomes both a web API route and an MCP tool. A write puts its changes in the draft it is given. The core then saves them with their history, so undo, trash and dry runs work without further code. `search` covers the text in every record type.
 
 ## Records
 

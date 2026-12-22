@@ -63,12 +63,22 @@ export function defineRead<I extends z.ZodObject, O extends z.ZodObject>(
   return { ...command, access: 'read' } as unknown as ReadCommand
 }
 
-/** Every write also returns the id of its activity entry, which `undo` accepts. */
+/**
+ * Every write can be tried without saving. A saved one also returns the id of its activity entry,
+ * which `undo` accepts.
+ */
 export function defineWrite<I extends z.ZodObject, O extends z.ZodObject>(
   command: Omit<WriteCommand<I, O>, 'access'>,
 ): Command {
-  const output = command.output.extend({
-    activityId: z.string().describe('Pass this to undo to reverse the change.'),
+  const input = command.input.extend({
+    dryRun: z
+      .boolean()
+      .default(false)
+      .describe('Check the change and return its result without saving anything.'),
   })
-  return { ...command, output, access: 'write' } as unknown as WriteCommand
+  const output = command.output.extend({
+    activityId: z.string().optional().describe('Pass this to undo to reverse the change.'),
+    dryRun: z.literal(true).optional().describe('Present if nothing was saved.'),
+  })
+  return { ...command, input, output, access: 'write' } as unknown as WriteCommand
 }

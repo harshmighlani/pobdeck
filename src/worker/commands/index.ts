@@ -3,6 +3,7 @@ import { modules } from '../registry.js'
 import { activityGet, activityList, undo } from './activity.js'
 import { dashboardAdd, dashboardDelete, dashboardRename } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
+import { search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
 import {
@@ -65,6 +66,7 @@ const deckOverview = defineRead({
 /** The web API and the MCP tools are both generated from this list. */
 export const commands: readonly Command[] = [
   deckOverview,
+  search,
   dashboardAdd,
   dashboardRename,
   dashboardDelete,
@@ -99,8 +101,10 @@ export async function executeCommand(
   const now = new Date().toISOString()
   if (command.access === 'read') return command.run(input, { db, now })
 
+  const { dryRun, ...change } = input
   const draft = new Draft(actor, now)
-  const { result, summary, undoes } = await command.prepare(input, { db, now }, draft)
+  const { result, summary, undoes } = await command.prepare(change, { db, now }, draft)
+  if (dryRun) return { ...result, dryRun: true }
   const activityId = await draft.commit(db, { command: command.name, summary, undoes })
   return { ...result, activityId }
 }

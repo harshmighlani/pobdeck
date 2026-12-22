@@ -1,6 +1,7 @@
 import type { Authenticate } from './access.js'
 import { handleApi } from './api.js'
 import type { DeckEnv } from './env.js'
+import { handleFrame } from './frames.js'
 import { errorResponse, secure } from './http.js'
 import { handleMcp } from './mcp.js'
 
@@ -10,8 +11,9 @@ export interface AppOptions {
   contentSecurityPolicy: string | null
 }
 
+const DATA_ROUTES = ['/mcp', '/api', '/frames']
 const isDataRoute = (path: string) =>
-  path === '/mcp' || path.startsWith('/mcp/') || path === '/api' || path.startsWith('/api/')
+  DATA_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))
 
 export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
   async function route(request: Request, env: DeckEnv, ctx: ExecutionContext): Promise<Response> {
@@ -33,7 +35,10 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
       return errorResponse(401, 'unauthorized', 'Sign in through Cloudflare Access.')
     }
 
-    if (url.pathname === '/mcp') return handleMcp(request, env, ctx, auth.identity)
+    if (url.pathname === '/mcp' || url.pathname === '/mcp/read') {
+      return handleMcp(request, env, ctx, auth.identity)
+    }
+    if (url.pathname.startsWith('/frames/')) return handleFrame(request, env)
     if (isDataRoute(url.pathname)) return handleApi(request, env, auth.identity)
     return env.ASSETS.fetch(request)
   }

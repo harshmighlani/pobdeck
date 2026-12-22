@@ -6,12 +6,13 @@ export function errorResponse(status: number, code: string, message: string): Re
   return json({ error: { code, message } }, status)
 }
 
-/** Adds the headers every response should carry. */
+/** Adds the headers every response should carry. Custom HTML frames set stricter ones themselves. */
 export function secure(response: Response, contentSecurityPolicy: string | null): Response {
   const secured = new Response(response.body, response)
   secured.headers.set('X-Content-Type-Options', 'nosniff')
-  secured.headers.set('X-Frame-Options', 'DENY')
   secured.headers.set('Referrer-Policy', 'no-referrer')
+  if (secured.headers.has('Content-Security-Policy')) return secured
+  secured.headers.set('X-Frame-Options', 'DENY')
   if (contentSecurityPolicy) {
     secured.headers.set('Content-Security-Policy', contentSecurityPolicy)
   }

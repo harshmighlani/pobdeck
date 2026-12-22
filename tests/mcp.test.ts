@@ -5,14 +5,14 @@ import { command, countSaved, ORIGIN, send, signToken } from './helpers.js'
 
 type Era = 'legacy' | 'auto'
 
-async function connect(mode: Era): Promise<Client> {
+async function connect(mode: Era, path = '/mcp'): Promise<Client> {
   const token = await signToken()
   const client = new Client(
     { name: 'test-agent', version: '1.2.3' },
     { versionNegotiation: { mode } },
   )
   await client.connect(
-    new StreamableHTTPClientTransport(new URL('/mcp', ORIGIN), {
+    new StreamableHTTPClientTransport(new URL(path, ORIGIN), {
       requestInit: {
         headers: { 'Cf-Access-Jwt-Assertion': token, 'User-Agent': 'test-agent-http/9' },
       },
@@ -146,6 +146,33 @@ describe.each<[Era, string]>([
     const deck = await call('deck_overview', {})
     expect(deck.dashboards.map((item: any) => item.widgets.length)).toEqual([0, 1])
     expect(deck.theme.name).toBe('Ink')
+    await client.close()
+  })
+
+  it('only reads through the read-only address', async () => {
+    const client = await connect(era, '/mcp/read')
+    const { tools } = await client.listTools()
+    const reads = commands.filter(({ access }) => access === 'read').map(({ name }) => name)
+    expect(tools.map(({ name }) => name).sort()).toEqual(reads.sort())
+    expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true)
+    const wrote = await client
+      .callTool({ name: 'notes_add', arguments: { text: 'x' } })
+      .then((result) => result.isError !== true)
+      .catch(() => false)
+    expect(wrote).toBe(false)
+    expect(await countSaved()).toBe(0)
+    await client.close()
+  })
+
+  it('tries a change without saving it', async () => {
+    const client = await connect(era)
+    const result = await client.callTool({
+      name: 'notes_add',
+      arguments: { text: 'Maybe', dryRun: true },
+    })
+    expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+    expect(result.structuredContent).toMatchObject({ dryRun: true, note: { text: 'Maybe' } })
+    expect(await countSaved()).toBe(0)
     await client.close()
   })
 

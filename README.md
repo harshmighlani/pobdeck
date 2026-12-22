@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link and notes widgets, separate desktop and phone layouts, and custom themes. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML and notes widgets, separate desktop and phone layouts, and custom themes. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -29,6 +29,7 @@ npm run try:mcp -- "Hello from an agent"
 | `dashboard_add` | Adds a dashboard |
 | `dashboard_rename` | Renames a dashboard |
 | `dashboard_delete` | Moves a dashboard and its widgets to the trash |
+| `search` | Finds anything on the deck that contains the words given |
 | `widget_types` | Lists the kinds of widget and the settings each takes |
 | `widgets_add` | Adds one or more widgets |
 | `widget_update` | Changes a widget's title or settings, or moves it to another dashboard |
@@ -49,9 +50,17 @@ npm run try:mcp -- "Hello from an agent"
 | `theme_update` | Changes a custom theme |
 | `theme_delete` | Moves a custom theme to the trash |
 
-The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
+The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
+
+Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
 Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since. Nothing can be permanently deleted yet: deleted text stays in the trash and the history.
+
+## Custom HTML and embeds
+
+Agents can write their own HTML, CSS and JavaScript for a widget. It runs in a sandboxed frame that cannot reach the deck, its cookies or the network, and cannot open or move to another page. Browsers that ignore the `webrtc` security rule have WebRTC removed by a script instead, which hostile HTML could undo. It would still have no deck data to send, but do not type anything private into a widget you do not trust.
+
+An embed shows another website inside a widget. That site knows you visited it, as with any web page. Many sites refuse to be embedded.
 
 ## Deploy it
 
