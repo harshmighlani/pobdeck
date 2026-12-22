@@ -243,7 +243,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 
 **Goal:** a note written by an agent can be edited by hand, and back.
 
-1. **Editor trial.** Compare BlockNote and Tiptap on Markdown round trips, bundle size and licence before choosing.
+1. **Editor trial.** Compare BlockNote and Tiptap on Markdown round trips, bundle size and licence before choosing. Done: the [results](editor-trial.md) recommend Tiptap with our own Markdown conversion.
 2. **Notes.** Nested pages, slash menu, page links, search, Markdown import and export. Widgets: pinned note, recent pages, quick capture.
 3. **Block editing for agents.** Stable block ids, so an agent can change one block without rewriting the page.
 4. **Images and icons.** R2 uploads with type and size limits, served only through the signed-in Worker. Built-in icons, emoji and covers. Widgets: image, photo rotation, link tiles.
