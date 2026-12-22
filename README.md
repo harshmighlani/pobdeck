@@ -198,7 +198,7 @@ Open your deck in the phone's browser and sign in first. Then:
 
 It opens in its own window, without the browser's bars, and may ask you to sign in once more. When your sign-in runs out, the deck shows a **Sign in** button. How long a sign-in lasts is the session duration of your Access application.
 
-It needs a connection: nothing is kept on the phone to read offline. Installing has been checked in Chromium on a computer, but not yet on a phone.
+It needs a connection: nothing is kept on the phone to read offline.
 
 ## Checks
 

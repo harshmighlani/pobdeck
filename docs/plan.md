@@ -172,7 +172,7 @@ How stage 4 works:
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** items 1 to 4 and 7 live, 22 December 2026. Item 6 is built, and needs a test on a phone.
+**Status:** finished, 22 December 2026. The owner has installed the app on a phone, and its icon and sign-in work.
 
 How the installable app works:
 
