@@ -6,6 +6,7 @@ import { settingEditors } from './modules.js'
 type Values = Record<string, unknown>
 
 const LONG_TEXT = 200
+const INPUT_TYPES: Record<string, string> = { uri: 'url', date: 'date', time: 'time' }
 
 export function initialValue(schema: FieldSchema): unknown {
   if (schema.default !== undefined) return schema.default
@@ -126,7 +127,7 @@ function Field(props: FieldProps) {
       ) : (
         <input
           {...text}
-          type={schema.format === 'uri' ? 'url' : 'text'}
+          type={INPUT_TYPES[schema.format ?? ''] ?? 'text'}
           placeholder={schema.format === 'uri' ? 'https://' : undefined}
           maxLength={schema.maxLength}
           onChange={(event) => onChange(event.target.value)}

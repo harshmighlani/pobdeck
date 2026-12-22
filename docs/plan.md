@@ -213,6 +213,7 @@ What the first real use found, when an agent rebuilt the owner's dashboard:
 - It worked in one go: 31 tracked items in one call, two habits with their history, and 11 widgets.
 - Its client could not send a null date. An empty string or the word null now count as none.
 - It had to read the deck again between arranging the desktop and phone layouts. Arranging now returns the new versions.
+- It looked plainer than the page it replaced, although the colours were the same. Agents had to guess heights without seeing the page, so widgets were cut off or half empty. Widgets now fit their content, and can have icons and other box styles. Tracked items and the banner were redesigned, an agenda widget was added, and `widget_types` gives advice on layout.
 - A habit cannot have a planned day off, which breaks a streak. Consider this later.
 
 ### Replacing the owner's current dashboard
@@ -225,7 +226,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 | Banner for what needs attention | Tracker widget |
 | Summary of the day, and headline numbers | Text, list and number widgets, which an agent can update |
 | Habit streaks | Habits |
-| Coming up, from work and family calendars | Release 4. An agent could show it in a list widget until then |
+| Coming up, from work and family calendars | Agenda widget, which an agent fills in. Live calendars are in Release 4 |
 | Picture of the day | Image widget, brought forward from Release 3 |
 | Small game | Custom HTML widget. Tried with a small game |
 | Search | Search palette, for the whole deck |

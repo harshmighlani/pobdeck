@@ -90,3 +90,20 @@ export function phoneLayout(
   }
   return placed
 }
+
+/** Heights on the page are measured in these, so a widget can be close to the size of its content. */
+export const UNITS_PER_ROW = 20
+
+/**
+ * Where each widget starts once their real heights are known. Takes them in reading order, and
+ * puts each one under those above it.
+ */
+export function stack(boxes: readonly { x: number; w: number; h: number }[]): number[] {
+  const bottoms: number[] = []
+  return boxes.map(({ x, w, h }) => {
+    let y = 0
+    for (let column = x; column < x + w; column++) y = Math.max(y, bottoms[column] ?? 0)
+    for (let column = x; column < x + w; column++) bottoms[column] = y + h
+    return y
+  })
+}

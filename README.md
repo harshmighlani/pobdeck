@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, image, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, agenda, link, chart, embed, custom HTML, image, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -31,9 +31,9 @@ npm run try:mcp -- "Hello from an agent"
 | `dashboard_delete` | Moves a dashboard and its widgets to the trash |
 | `search` | Finds anything on the deck that contains the words given |
 | `record_read` | Reads the whole of one item that search found |
-| `widget_types` | Lists the kinds of widget and the settings each takes |
+| `widget_types` | Lists the kinds of widget and the settings each takes, with advice on layout |
 | `widgets_add` | Adds one or more widgets |
-| `widget_update` | Changes a widget's title or settings, or moves it to another dashboard |
+| `widget_update` | Changes a widget's title, settings or look, or moves it to another dashboard |
 | `widget_delete` | Moves a widget to the trash |
 | `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout |
 | `notes_list` | Reads the most recent notes |
@@ -96,6 +96,10 @@ A check-in sets the total for a day instead of adding to it, so an agent that se
 The tracker holds things an agent is following for you, such as a delivery or a renewal. Each has a group and a status: needs you, watching, waiting or done. Adding one with the same title as an open item is refused, and the agent is told which item to update instead.
 
 An item can hold a request for you to copy into your chat with the agent. POBdeck cannot send it for you.
+
+## How widgets look
+
+New widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
 
 ## Images
 

@@ -12,7 +12,8 @@ export default defineModule({
     {
       type: 'tracker_attention',
       title: 'Needs your attention',
-      description: 'A banner that says how many tracked items need the owner, and names them.',
+      description:
+        'A banner that says how many tracked items need the owner, and names them. It is bright, so put it at the top, at full width. Its title is not shown.',
       size: { w: 12, h: 2 },
       settings: z.strictObject({}),
       label: () => 'Needs your attention',
@@ -21,7 +22,7 @@ export default defineModule({
       type: 'tracker_items',
       title: 'Tracked items',
       description:
-        'The things agents are following for the owner, by group. Can show one status or group.',
+        'The things agents are following for the owner. Without a group, it shows a column for each, which needs at least 8 columns. With one, it shows that group’s name, icon and count, so it needs no title.',
       size: { w: 6, h: 8 },
       settings: z.strictObject({
         status: z

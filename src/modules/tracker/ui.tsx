@@ -1,10 +1,11 @@
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
+import { Heading, Icon } from '../../app/icons.js'
 import { LoadRecord } from '../../app/record.js'
 import { ItemDialog } from './item-dialog.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
-import { MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
+import { groupLook, MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
 import { TrackerScreen } from './screen.js'
 
 const NAMED = 2
@@ -18,7 +19,10 @@ function AttentionWidget() {
   if (items.length > NAMED) names.push(`${items.length - NAMED} more`)
   return (
     <div className="deck-attention">
-      <div className="min-w-0">
+      <span className="deck-attention-icon">
+        <Icon name="bell" />
+      </span>
+      <div className="min-w-0 flex-1">
         <p className="pds-card-title">
           {items.length === 1
             ? '1 thing needs your attention'
@@ -26,8 +30,8 @@ function AttentionWidget() {
         </p>
         <p className="break-words">{names.join(' · ')}</p>
       </div>
-      <a href="#/tracker/needs_you" className="pds-button pds-button-primary">
-        Review
+      <a href="#/tracker/needs_you" className="pds-button">
+        Review {items.length}
       </a>
     </div>
   )
@@ -37,17 +41,34 @@ function ItemsWidget({ widget }: { widget: Widget<{ status: string; group: strin
   const { status, group } = widget.settings
   const { data, error } = useTracker({ status, limit: MAX_OPEN, ...(group && { group }) })
   const dialog = useItemDialog(data?.items ?? [])
-  if (!data) return <ErrorMessage error={error} />
+  const title = widget.title || group
+  const look = group ? groupLook(group) : undefined
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
+      {title && (
+        <Heading
+          icon={widget.icon ?? look?.icon}
+          colour={widget.colour ?? look?.colour}
+          count={data?.items.length}
+        >
+          {title}
+        </Heading>
+      )}
       <ErrorMessage error={error} />
-      {data.items.length === 0 && <p className="pds-hint">Nothing here.</p>}
-      {groupItems(data.items).map(([name, members]) => (
-        <section key={name} className="grid gap-1">
-          {!group && <h3 className="pds-label">{name}</h3>}
-          <ItemList items={members} open={dialog.open} />
-        </section>
-      ))}
+      {data?.items.length === 0 && <p className="pds-hint">Nothing here.</p>}
+      {data && group && <ItemList items={data.items} open={dialog.open} />}
+      {data && !group && (
+        <div className="deck-tracked-groups">
+          {groupItems(data.items).map(([name, members]) => (
+            <section key={name} className="deck-tracked-group">
+              <Heading level={3} {...groupLook(name)} count={members.length}>
+                {name}
+              </Heading>
+              <ItemList items={members} open={dialog.open} />
+            </section>
+          ))}
+        </div>
+      )}
       {dialog.dialog}
     </div>
   )
@@ -70,6 +91,7 @@ function ItemResult({ id, onClose }: { id: string; onClose: () => void }) {
 
 export default {
   widgets: { tracker_attention: AttentionWidget, tracker_items: ItemsWidget },
+  ownTitle: ['tracker_attention', 'tracker_items'],
   screen: { name: 'tracker', title: 'Tracker', component: TrackerScreen },
   results: { 'tracked item': { label: 'Tracked item', dialog: ItemResult } },
   quickAdd: [{ label: 'Track', order: 3, maxLength: 100, add: (title) => saveItem({ title }) }],

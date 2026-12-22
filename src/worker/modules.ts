@@ -10,6 +10,8 @@ export interface WidgetType {
   description: string
   /** Default size in grid cells. */
   size: { w: number; h: number }
+  /** True if it fills whatever height it is given, such as a chart, so it cannot fit its content. */
+  fills?: true
   /**
    * Generates the edit form and checks what agents send. Give every field a title, and a default
    * unless it is required.

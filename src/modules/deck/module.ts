@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LABEL_COLOURS } from '../../shared/colours.js'
 import { defineModule } from '../../worker/modules.js'
 
 const text = (title: string, max: number) => z.string().trim().max(max).meta({ title })
@@ -73,6 +74,7 @@ export default defineModule({
       description:
         'A chart of one set of numbers. Use bar to compare things, and line for change over time, with points in time order. To change points, send the whole list.',
       size: { w: 6, h: 4 },
+      fills: true,
       settings: z.strictObject({
         kind: z.enum(['bar', 'line']).default('bar').meta({ title: 'Kind' }),
         unit: text('Unit', 20).default('').describe('Shown after each number.'),
@@ -95,6 +97,7 @@ export default defineModule({
       description:
         'Another web page, such as a video, map or shared document, shown inside the widget. YouTube and Vimeo links work as they are. Many sites refuse to be shown this way: use the address from their embed or share option, or a link widget instead.',
       size: { w: 6, h: 5 },
+      fills: true,
       settings: z.strictObject({
         url: z
           .url({
@@ -112,8 +115,56 @@ export default defineModule({
       description:
         'Your own HTML, CSS and JavaScript, for anything the other widgets cannot show. It runs in a sandbox with no network, storage, links, forms or access to the deck, so put everything inline, including data and images as data: addresses. It fills the widget and scrolls if it is taller. Match the deck’s theme with the CSS variables --deck-text, --deck-secondary-text, --deck-surface, --deck-panel, --deck-primary, --deck-primary-text and --deck-border.',
       size: { w: 6, h: 5 },
+      fills: true,
       settings: z.strictObject({ html: text('HTML', 20_000).min(1) }),
       label: () => 'Custom HTML',
+    },
+    {
+      type: 'agenda',
+      title: 'Agenda',
+      description:
+        'Events by date and time: today as a timeline, and later days with date tiles. Use it for a calendar, deliveries or anything with a date. Past days are hidden, so it stays right until you next update it. To change events, send the whole list. Use one colour for each calendar or kind of event.',
+      size: { w: 4, h: 6 },
+      settings: z.strictObject({
+        show: z
+          .enum(['all', 'today', 'later'])
+          .default('all')
+          .meta({
+            title: 'Show',
+            labels: { all: 'Today and later', today: 'Today only', later: 'Later only' },
+          }),
+        events: z
+          .array(
+            z.strictObject({
+              title: text('Title', 200).min(1),
+              date: z.iso.date('Use a date like 2026-12-31.').meta({ title: 'Date' }),
+              time: z
+                .string()
+                .regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'Use a 24-hour time like 14:30.')
+                .default('')
+                .describe('24-hour, such as 14:30. Empty for all day.')
+                .meta({ title: 'Time', format: 'time' }),
+              note: text('Note', 200).default('').describe('Such as the calendar or place.'),
+              colour: z
+                .enum(LABEL_COLOURS)
+                .default('blue')
+                .meta({
+                  title: 'Colour',
+                  labels: {
+                    grey: 'Grey',
+                    blue: 'Blue',
+                    green: 'Green',
+                    amber: 'Amber',
+                    red: 'Red',
+                  },
+                }),
+            }),
+          )
+          .max(100)
+          .default([])
+          .meta({ title: 'Events' }),
+      }),
+      label: ({ events }) => `Agenda of ${(events as unknown[]).length}`,
     },
   ],
 })

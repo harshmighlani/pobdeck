@@ -5,7 +5,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | File | Purpose |
 | --- | --- |
 | `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd` and `editors`. |
+| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `editors` and `ownTitle`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
 `src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
@@ -33,6 +33,8 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 - give every field a default unless it is required
 
 A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result. For anything else, name one of the module's own inputs with `editor`, and export it in `editors`.
+
+A widget is as tall as its content unless someone chooses a height. Set `fills: true` on a type that takes up whatever height it is given, such as a chart. The dashboard shows the title and icon. To draw them in the component instead, for example to add a count, list the type in `ownTitle` and use `Heading` from `src/app/icons.tsx`. Icons come from Lucide, and `src/shared/icons.ts` lists those that a widget can have.
 
 A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
 

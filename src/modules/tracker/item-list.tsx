@@ -26,8 +26,8 @@ export function ItemList({ items, open }: { items: Item[]; open: (item: Item) =>
         <li key={item.id}>
           <button type="button" className="deck-item" onClick={() => open(item)}>
             <span className="deck-link-title">{item.title}</span>
-            {item.headline && <span>{item.headline}</span>}
-            <span className="pds-hint flex flex-wrap justify-between gap-x-3">
+            {item.headline && <span className="deck-item-text">{item.headline}</span>}
+            <span className="pds-hint flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <StatusLabel status={item.status} />
               {item.date && <span>{describeDate(item.date, today)}</span>}
             </span>

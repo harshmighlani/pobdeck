@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import { Heading } from '../../app/icons.js'
 import { OPEN_STATUSES } from '../../shared/tracker.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
-import { MAX_OPEN, STATUS_NAMES, useTracker, type Item } from './items.js'
+import { groupLook, MAX_OPEN, STATUS_NAMES, useTracker, type Item } from './items.js'
 
 const DONE_SHOWN = 20
 
@@ -80,9 +81,9 @@ export function TrackerScreen({ path }: { path: string }) {
       <div className="deck-groups">
         {groupItems(shown).map(([group, members]) => (
           <section key={group} className="pds-card grid gap-2">
-            <h2 className="pds-card-title flex justify-between gap-2">
-              {group} <span className="pds-hint">{members.length}</span>
-            </h2>
+            <Heading {...groupLook(group)} count={members.length}>
+              {group}
+            </Heading>
             <ItemList items={members} open={dialog.open} />
           </section>
         ))}

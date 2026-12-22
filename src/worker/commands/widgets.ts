@@ -9,10 +9,14 @@ import {
   type Layout,
   type Placed,
 } from '../../shared/grid.js'
+import { LABEL_COLOURS } from '../../shared/colours.js'
+import { ICON_NAMES } from '../../shared/icons.js'
+import { HEIGHTS, STYLES, type Height } from '../../shared/look.js'
 import { findWidgetType, widgetTypes } from '../registry.js'
 import { dashboardSchema, dashboardType, readDashboards } from './dashboards.js'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
+import { orNull } from './nullable.js'
 import {
   findRecord,
   listRecords,
@@ -43,6 +47,28 @@ const position = z
 const settings = z.record(z.string(), z.unknown())
 const title = z.string().trim().max(100)
 
+const height = z
+  .enum(HEIGHTS)
+  .describe(
+    'fit makes it as tall as its content, and its height in rows is then only a guess. fixed uses the height in rows, and scrolls.',
+  )
+const style = z
+  .enum(STYLES)
+  .describe('card is a box. highlight is a coloured box, for one or two. plain has no box.')
+const icon = z
+  .enum(ICON_NAMES, `Choose an icon: ${ICON_NAMES.join(', ')}.`)
+  .describe('Shown beside the title.')
+const colour = z.enum(LABEL_COLOURS).describe('The colour of its icon.')
+
+/** What a tool can set. */
+const look = {
+  height: height.optional(),
+  style: style.optional(),
+  icon: orNull(icon).optional(),
+  colour: colour.optional(),
+}
+type Look = z.infer<z.ZodObject<typeof look>>
+
 const widgetData = z.object({
   // Widgets saved before there were several dashboards have none.
   dashboard: z.string().default('home').describe('The id of its dashboard.'),
@@ -51,6 +77,11 @@ const widgetData = z.object({
   settings,
   position: position.describe('Its place on a desktop, 12 columns wide.'),
   phone: position.optional().describe('Its place on a phone, 4 columns wide.'),
+  // Widgets saved before these existed have none, and keep the size they were given.
+  height: height.optional(),
+  style: style.optional(),
+  icon: icon.optional(),
+  colour: colour.optional(),
 })
 type WidgetData = z.infer<typeof widgetData>
 type StoredWidget = StoredRecord<WidgetData>
@@ -63,7 +94,7 @@ export const widgetType: RecordType<WidgetData> = {
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
-  notSearched: ['$.type', '$.dashboard'],
+  notSearched: ['$.type', '$.dashboard', '$.height', '$.style', '$.icon', '$.colour'],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   belongsTo: { type: 'dashboard', id: DASHBOARD_ID, of: ({ dashboard }) => dashboard },
   async checkRestore(db, { dashboard }) {
@@ -78,7 +109,28 @@ export const widgetType: RecordType<WidgetData> = {
 
 export const widgetSchema = widgetData.extend(recordFields)
 
-const toWidget = ({ data, ...record }: StoredWidget) => widgetSchema.parse({ ...record, ...data })
+const toWidget = ({ data, ...record }: StoredWidget) =>
+  widgetSchema.parse({ ...record, height: 'fixed', style: 'card', ...data })
+
+function applyLook(
+  type: string,
+  data: WidgetData,
+  { height, style, icon, colour }: Look,
+): WidgetData {
+  if (height === 'fit' && findWidgetType(type)?.fills) {
+    throw new CommandError(
+      'invalid_input',
+      `A widget of type ${type} fills its box, so its height must be fixed.`,
+    )
+  }
+  const next = { ...data }
+  if (height) next.height = height
+  if (style) next.style = style
+  if (icon) next.icon = icon
+  if (icon === null) delete next.icon
+  if (colour) next.colour = colour
+  return next
+}
 
 const layoutOf = (widgets: StoredWidget[], layout: Layout): Placed[] =>
   layout === 'phone'
@@ -116,17 +168,28 @@ async function checkDashboard(db: D1Database, id: string) {
 }
 
 /** Saves the position of each widget that has moved, skipping new ones. */
-function savePositions(draft: Draft, widgets: StoredWidget[], boxes: Placed[], layout: Layout) {
+function savePositions(
+  draft: Draft,
+  widgets: StoredWidget[],
+  boxes: Placed[],
+  layout: Layout,
+  heights: ReadonlyMap<string, Height> = new Map(),
+) {
   const field = layout === 'phone' ? 'phone' : 'position'
   const versions = new Map(widgets.map(({ id, version }) => [id, version]))
   for (const { id, ...position } of boxes) {
     const widget = widgets.find((candidate) => candidate.id === id)
     if (!widget) continue
     const saved = widget.data[field]
-    if (saved && (['x', 'y', 'w', 'h'] as const).every((key) => saved[key] === position[key])) {
+    const height = heights.get(id)
+    if (
+      !height &&
+      saved &&
+      (['x', 'y', 'w', 'h'] as const).every((key) => saved[key] === position[key])
+    ) {
       continue
     }
-    const data = { ...widget.data, [field]: position }
+    const data = { ...widget.data, [field]: position, ...(height && { height }) }
     versions.set(id, draft.set(widgetType, widget, { data, deletedAt: null }).version)
   }
   return versions
@@ -148,22 +211,36 @@ function checkSettings(type: string, value: Record<string, unknown>): Record<str
   )
 }
 
+// Agents cannot see the page, so this tells them what works on it.
+const ADVICE = [
+  'Give the page a main part and a side part, such as 8 and 4 columns, instead of many boxes of the same size.',
+  'Put what needs the owner first. Put small extras last, or at the side.',
+  'Keep the height as fit where canFit is true, so nothing is cut off or half empty.',
+  'Give the main widgets an icon. Use few colours, each with one meaning.',
+  'Split a long list into groups, with a widget for each, two across.',
+  'Use the widget made for the content: agenda for anything with a date, tracker_items for things you follow, number for a figure. Use custom HTML only for what no other widget can show.',
+  'Do not repeat a widget’s title in its content.',
+  'Three or four small number widgets of the same width look good in a row.',
+]
+
 export const widgetTypesList = defineRead({
   name: 'widget_types',
   title: 'List widget types',
   description:
-    'List the kinds of widget this deck has, with a JSON schema for the settings of each. Read this before adding or changing widgets.',
+    'List the kinds of widget this deck has, with a JSON schema for the settings of each. It also has advice on layout. Read this before adding or changing widgets.',
   input: z.object({}),
   output: z.object({
     columns: z
       .object({ desktop: z.number().int(), phone: z.number().int() })
       .describe('How many columns each layout has.'),
+    advice: z.array(z.string()).describe('How to make a dashboard that looks good.'),
     types: z.array(
       z.object({
         type: z.string(),
         title: z.string(),
         description: z.string(),
         defaultSize: z.object({ w: z.number().int(), h: z.number().int() }),
+        canFit: z.boolean().describe('Whether its height can be fit.'),
         settings: settings.describe('JSON schema for the settings.'),
       }),
     ),
@@ -171,11 +248,13 @@ export const widgetTypesList = defineRead({
   async run() {
     return {
       columns: COLUMNS,
-      types: widgetTypes.map(({ type, title, description, size, settings }) => ({
+      advice: ADVICE,
+      types: widgetTypes.map(({ type, title, description, size, fills, settings }) => ({
         type,
         title,
         description,
         defaultSize: size,
+        canFit: !fills,
         settings: z.toJSONSchema(settings, { io: 'input' }) as Record<string, unknown>,
       })),
     }
@@ -186,7 +265,7 @@ export const widgetsAdd = defineWrite({
   name: 'widgets_add',
   title: 'Add widgets',
   description:
-    'Add one or more widgets to a dashboard as a single change, so one undo removes them all. Read widget_types first for the settings each type takes. Leave out position to use the next free space. Other widgets move down to make room. On a phone, new widgets go at the bottom.',
+    'Add one or more widgets to a dashboard as a single change, so one undo removes them all. Read widget_types first for the settings each type takes. Leave out position to use the next free space, and height to fit the content where possible. Other widgets move down to make room. On a phone, new widgets go at the bottom.',
   input: z.object({
     dashboard: z
       .string()
@@ -201,6 +280,7 @@ export const widgetsAdd = defineWrite({
           title: title.default('').describe('Shown above the widget. Leave empty for none.'),
           settings: settings.describe('As described by widget_types.'),
           position: position.optional(),
+          ...look,
         }),
       )
       .min(1)
@@ -238,9 +318,14 @@ export const widgetsAdd = defineWrite({
       layout.push({ id, ...findSpace(layout, size, COLUMNS.desktop) })
     }
 
-    const created = planned.map(({ id, type, title, settings }) => {
+    const created = planned.map(({ id, type, title, settings, ...chosen }) => {
       const { id: _id, ...position } = layout.find((box) => box.id === id)!
-      return toWidget(draft.create(widgetType, { dashboard, type, title, settings, position }, id))
+      const data: WidgetData = applyLook(
+        type,
+        { dashboard, type, title, settings, position },
+        { ...chosen, height: chosen.height ?? (findWidgetType(type)!.fills ? 'fixed' : 'fit') },
+      )
+      return toWidget(draft.create(widgetType, data, id))
     })
     return {
       summary: created.length === 1 ? 'Added a widget' : `Added ${created.length} widgets`,
@@ -258,19 +343,20 @@ export const widgetUpdate = defineWrite({
   name: 'widget_update',
   title: 'Edit a widget',
   description:
-    'Change the title or settings of one widget. Read it with deck_overview first and pass its version. Send only the settings to change; the rest stay as they are. Pass a dashboard id to move it to another dashboard. Use dashboard_arrange to move or resize it.',
+    'Change the title, settings or look of one widget. Read it with deck_overview first and pass its version. Send only the settings to change; the rest stay as they are. Pass a dashboard id to move it to another dashboard. Use dashboard_arrange to move or resize it.',
   input: z.object({
     ...target,
     title: title.optional(),
     settings: settings.optional(),
     dashboard: z.string().min(1).max(100).optional(),
+    ...look,
   }),
   output: z.object({ widget: widgetSchema }),
   destructive: true,
-  async prepare({ id, version, title, settings, dashboard }, { db }, draft) {
+  async prepare({ id, version, title, settings, dashboard, ...changes }, { db }, draft) {
     const before = await findRecord(db, widgetType, id)
     const data: WidgetData = {
-      ...before.data,
+      ...applyLook(before.data.type, before.data, changes),
       title: title ?? before.data.title,
       settings: checkSettings(before.data.type, { ...before.data.settings, ...settings }),
     }
@@ -309,11 +395,11 @@ export const dashboardArrange = defineWrite({
   name: 'dashboard_arrange',
   title: 'Move and resize widgets',
   description:
-    'Move or resize widgets on one dashboard as a single change. The desktop layout has 12 columns and the phone layout has 4, and changing one leaves the other alone. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room.',
+    'Move or resize widgets on one dashboard as a single change. The desktop layout has 12 columns and the phone layout has 4, and changing one leaves the other alone. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room. On the page, widgets with a fit height take only the space they need, and those below follow.',
   input: z.object({
     layout: z.enum(['desktop', 'phone']).default('desktop'),
     widgets: z
-      .array(z.object({ ...target, position }))
+      .array(z.object({ ...target, position, height: height.optional() }))
       .min(1)
       .max(MAX_WIDGETS),
   }),
@@ -336,7 +422,8 @@ export const dashboardArrange = defineWrite({
     const { dashboard } = (await findRecord(db, widgetType, moves[0]!.id)).data
     const widgets = await loadDashboard(db, dashboard)
     const boxes = new Map(layoutOf(widgets, layout).map((box) => [box.id, box]))
-    for (const { id, version, position } of moves) {
+    const heights = new Map<string, Height>()
+    for (const { id, version, position, height } of moves) {
       const widget =
         widgets.find((candidate) => candidate.id === id) ?? (await findRecord(db, widgetType, id))
       draft.check(widgetType, widget, version)
@@ -344,9 +431,13 @@ export const dashboardArrange = defineWrite({
         throw new CommandError('invalid_input', 'These widgets are on different dashboards.')
       }
       boxes.set(id, { id, ...position })
+      if (height && height !== (widget.data.height ?? 'fixed')) {
+        applyLook(widget.data.type, widget.data, { height })
+        heights.set(id, height)
+      }
     }
     const arranged = settle([...boxes.values()], new Set(moves.map(({ id }) => id)))
-    const versions = savePositions(draft, widgets, arranged, layout)
+    const versions = savePositions(draft, widgets, arranged, layout, heights)
     if (draft.isEmpty) {
       throw new CommandError('conflict', 'The widgets are already in those positions.')
     }

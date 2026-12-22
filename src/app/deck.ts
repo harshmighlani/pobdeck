@@ -54,6 +54,8 @@ export interface ModuleScreen {
 export interface ModuleUi {
   // Each component knows the settings of its own type, which the Worker has checked.
   widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
+  /** Widget types that draw their own title, or none. */
+  ownTitle?: string[]
   /** A page of its own at `#/name`, linked beside the dashboards. */
   screen?: ModuleScreen
   /** How the search palette opens each of its record types, by name. */

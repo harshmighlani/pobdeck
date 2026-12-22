@@ -1,4 +1,7 @@
+import type { LabelColour } from '../shared/colours.js'
 import type { Box } from '../shared/grid.js'
+import type { IconName } from '../shared/icons.js'
+import type { Height, Style } from '../shared/look.js'
 import type { Colours, Corners } from '../shared/theme.js'
 
 export interface Actor {
@@ -39,6 +42,10 @@ export interface Widget<Values = Record<string, unknown>> {
   dashboard: string
   position: Box
   phone: Box
+  height: Height
+  style: Style
+  icon?: IconName
+  colour?: LabelColour
   version: number
 }
 /** The parts of JSON schema that widget settings use. */
@@ -68,6 +75,7 @@ export interface WidgetType {
   type: string
   title: string
   description: string
+  canFit: boolean
   settings: FieldSchema
 }
 export interface Activity {

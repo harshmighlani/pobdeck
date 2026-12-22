@@ -1,15 +1,18 @@
 /* The dashboard grid, its editing controls and dialogs. Values come from tokens only. */
 @layer components {
   .deck-grid {
-    --deck-row: var(--pds-space-16);
     display: grid;
-    /* On a phone, widgets grow to fit their content, except while being arranged. */
+    /* Short rows, so a widget can be close to the height of its content. See measure.ts. */
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(var(--deck-row), auto);
-    gap: var(--pds-space-4);
+    grid-auto-rows: var(--pds-space-1);
+    column-gap: var(--pds-space-4);
+  }
+  .deck-grid:not([data-editing]) .deck-widget {
+    margin-bottom: var(--pds-space-4);
   }
   .deck-grid[data-editing] {
-    grid-auto-rows: var(--deck-row);
+    grid-auto-rows: var(--pds-space-16);
+    row-gap: var(--pds-space-4);
   }
   .deck-widget {
     position: relative;
@@ -21,9 +24,27 @@
     min-width: 0;
     padding: var(--pds-space-4);
   }
+  .deck-widget[data-style='highlight'] {
+    background: var(--pds-panel);
+  }
+  .deck-widget[data-style='plain'] {
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .deck-grid[data-editing] .deck-widget[data-style='plain'] {
+    border: 1px dashed var(--pds-border);
+  }
   .deck-widget-body {
     flex: 1;
     min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pds-input-border) transparent;
+  }
+  .deck-widget[data-height='fixed'] .deck-widget-content {
+    height: 100%;
   }
   .deck-grid[data-editing] .deck-widget-body {
     overflow: auto;
@@ -32,9 +53,8 @@
   @media (min-width: 48rem) {
     .deck-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-rows: var(--deck-row);
     }
-    .deck-widget-body {
+    .deck-widget[data-height='fixed'] .deck-widget-body {
       overflow: auto;
     }
   }
@@ -143,18 +163,101 @@
   }
   [data-colour] {
     --deck-colour: var(--pds-muted-foreground);
+    --deck-subtle: var(--pds-disabled);
   }
   [data-colour='blue'] {
     --deck-colour: var(--pds-info);
+    --deck-subtle: var(--pds-info-subtle);
   }
   [data-colour='green'] {
     --deck-colour: var(--pds-success);
+    --deck-subtle: var(--pds-success-subtle);
   }
   [data-colour='amber'] {
     --deck-colour: var(--pds-warning);
+    --deck-subtle: var(--pds-warning-subtle);
   }
   [data-colour='red'] {
     --deck-colour: var(--pds-danger);
+    --deck-subtle: var(--pds-danger-subtle);
+  }
+
+  .deck-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-3);
+  }
+  .deck-icon-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--pds-control-sm);
+    height: var(--pds-control-sm);
+    background: var(--deck-subtle);
+    border: 1px solid color-mix(in srgb, var(--deck-colour) 35%, transparent);
+    border-radius: calc(var(--pds-radius-card) / 2);
+    color: var(--deck-colour);
+  }
+  .deck-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--pds-space-1);
+    padding: 0 var(--pds-space-2);
+    background: var(--deck-subtle);
+    border: 1px solid color-mix(in srgb, var(--deck-colour) 35%, transparent);
+    border-radius: var(--pds-radius-pill);
+    font: var(--pds-type-label);
+    color: var(--deck-colour);
+  }
+
+  /* Columns, so that long and short groups pack together. */
+  .deck-tracked-groups {
+    columns: calc(var(--pds-space-16) * 5);
+    column-gap: var(--pds-space-4);
+  }
+  .deck-tracked-group {
+    display: grid;
+    gap: var(--pds-space-2);
+    margin-bottom: var(--pds-space-4);
+    break-inside: avoid;
+  }
+  .deck-widget[data-style='plain'] .deck-tracked-group {
+    padding: var(--pds-space-4);
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+  }
+
+  .deck-timeline-event {
+    padding: var(--pds-space-1) 0 var(--pds-space-2) var(--pds-space-3);
+    border-inline-start: 2px solid var(--deck-colour);
+  }
+  .deck-agenda-days > li + li {
+    margin-top: var(--pds-space-3);
+    padding-top: var(--pds-space-3);
+    border-top: 1px solid var(--pds-border);
+  }
+  .deck-agenda-day {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--pds-space-3);
+  }
+  .deck-date-tile {
+    display: grid;
+    justify-items: center;
+    min-width: var(--pds-space-12);
+    padding: var(--pds-space-1) var(--pds-space-2);
+    background: var(--pds-background);
+    border: 1px solid var(--pds-border);
+    border-radius: calc(var(--pds-radius-card) / 2);
+    font: var(--pds-type-caption);
+    color: var(--pds-muted-foreground);
+  }
+  .deck-date-tile strong {
+    font: var(--pds-type-section);
+    color: var(--pds-foreground);
   }
 
   .deck-groups {
@@ -170,15 +273,21 @@
     display: grid;
     gap: var(--pds-space-1);
     width: 100%;
-    padding: var(--pds-space-3) var(--pds-space-2);
-    border-radius: var(--pds-radius-card);
+    padding-block: var(--pds-space-3);
     font: var(--pds-type-body);
     text-align: start;
     overflow-wrap: anywhere;
     cursor: pointer;
   }
-  .deck-item:hover {
-    background: var(--pds-hover);
+  .deck-items > li:first-child > .deck-item {
+    padding-top: 0;
+  }
+  .deck-items > li:last-child > .deck-item {
+    padding-bottom: 0;
+  }
+  .deck-item:hover .deck-link-title {
+    text-decoration-line: underline;
+    text-underline-offset: var(--pds-space-1);
   }
   .deck-item:focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -187,16 +296,49 @@
   .deck-link-title {
     font: var(--pds-type-card);
   }
+  .deck-item-text {
+    color: var(--pds-muted-foreground);
+  }
   .deck-attention {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--pds-space-3);
   }
   /* The whole card stands out, not only what is in it. */
   .deck-widget:has(.deck-attention) {
-    background: var(--pds-panel-attention);
+    background: var(--pds-secondary);
+    border-color: var(--pds-secondary);
+    color: var(--pds-secondary-foreground);
+  }
+  .deck-widget:has(.deck-attention) .deck-move,
+  .deck-widget:has(.deck-attention) .deck-move ~ .deck-handle {
+    color: var(--pds-secondary-foreground);
+  }
+  .deck-widget:has(.deck-attention) .deck-handle:hover {
+    background: transparent;
+  }
+  .deck-attention-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--pds-control-md);
+    height: var(--pds-control-md);
+    background: var(--pds-secondary-foreground);
+    border-radius: var(--pds-radius-pill);
+    color: var(--pds-secondary);
+  }
+  .deck-attention .pds-button {
+    --pds-button-hover: var(--pds-secondary-foreground);
+    --pds-button-active: var(--pds-secondary-foreground);
+    background: var(--pds-secondary-foreground);
+    color: var(--pds-secondary);
+  }
+  .deck-attention .pds-button:hover {
+    text-decoration-line: underline;
+  }
+  .deck-attention .pds-button:focus-visible {
+    outline-color: var(--pds-secondary-foreground);
   }
 
   /* The last seven days of a habit. */
@@ -406,6 +548,12 @@
   }
   .deck-image img[data-fit='contain'] {
     object-fit: contain;
+  }
+  /* As tall as the picture, which can never be wider than the widget. */
+  .deck-widget[data-height='fit'] .deck-image,
+  .deck-widget[data-height='fit'] .deck-image img {
+    flex: none;
+    height: auto;
   }
   .deck-image-preview {
     width: 100%;

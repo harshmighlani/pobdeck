@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { widgetTypes } from '../src/worker/registry.js'
-import { ok, refused } from './helpers.js'
+import { stack } from '../src/shared/grid.js'
+import { ok, refused, testEnv } from './helpers.js'
 
 interface Widget {
   id: string
@@ -26,6 +27,7 @@ const text = (content: string, more = {}) => ({
 const rows = async () => (await read()).map(({ title, position: { x, y } }) => [title, x, y])
 
 const examples: Record<string, object> = {
+  agenda: { events: [{ title: 'Dentist', date: '2026-12-31', time: '09:30' }] },
   chart: { kind: 'line', points: [{ label: 'Mon', value: -1.5 }] },
   embed: { url: 'https://example.com/map' },
   html: { html: '<p>Hello</p>' },
@@ -184,4 +186,71 @@ it('gives new versions when arranging, so the other layout can follow', async ()
   expect(version(a!.id)).toBe(2)
   await arrange('phone', a!.id, version(a!.id), 2)
   await arrange('phone', b!.id, (await read()).find(({ id }) => id === b!.id)!.version, 0)
+})
+
+describe('the look of a widget', () => {
+  interface Look {
+    height: string
+    style: string
+    icon?: string
+  }
+  const looks = async () =>
+    ((await read()) as unknown as Look[]).map(({ height, style, icon }) => [height, style, icon])
+
+  it('fits its content unless it fills its box, and can be changed', async () => {
+    const chart = { type: 'chart', settings: {} }
+    const { widgets } = await add(text('a', { icon: 'home', style: 'plain' }), chart)
+    expect(await looks()).toEqual([
+      ['fit', 'plain', 'home'],
+      ['fixed', 'card', undefined],
+    ])
+    const target = { id: widgets[0]!.id, version: 1 }
+    const { activityId } = await ok<Added>('widget_update', {
+      ...target,
+      icon: null,
+      height: 'fixed',
+    })
+    expect((await looks())[0]).toEqual(['fixed', 'plain', undefined])
+    await ok('undo', { activityId })
+    expect((await looks())[0]).toEqual(['fit', 'plain', 'home'])
+
+    const fit = { id: widgets[1]!.id, version: 1, height: 'fit' }
+    await refused('widget_update', fit, 400, /must be fixed/)
+    await refused('widgets_add', { widgets: [{ ...chart, height: 'fit' }] }, 400, /must be fixed/)
+    await refused('widgets_add', { widgets: [text('b', { icon: 'nope' })] }, 400, /icon/)
+  })
+
+  it('takes a chosen height when resized, even in the same place', async () => {
+    const [widget] = (await add(text('a'))).widgets
+    const { id, position } = widget!
+    await ok('dashboard_arrange', { widgets: [{ id, version: 1, position, height: 'fixed' }] })
+    expect((await looks())[0]![0]).toBe('fixed')
+  })
+
+  it('stays fixed for widgets saved before heights could fit', async () => {
+    const [widget] = (await add(text('a'))).widgets
+    await testEnv.DB.prepare("UPDATE widgets SET data = json_remove(data, '$.height') WHERE id = ?")
+      .bind(widget!.id)
+      .run()
+    expect((await looks())[0]![0]).toBe('fixed')
+  })
+
+  it.each([{ time: '9am' }, { time: '24:00' }, { date: '31 December' }])(
+    'refuses an agenda event with %o',
+    async (wrong) => {
+      const events = [{ title: 'x', date: '2026-12-31', ...wrong }]
+      const widgets = [{ type: 'agenda', settings: { events } }]
+      await refused('widgets_add', { widgets }, 400, /Use a/)
+    },
+  )
+})
+
+it('stacks widgets under those above them by their real heights', () => {
+  const boxes = [
+    { x: 0, w: 8, h: 10 },
+    { x: 8, w: 4, h: 33 },
+    { x: 0, w: 4, h: 7 },
+    { x: 4, w: 8, h: 5 },
+  ]
+  expect(stack(boxes)).toEqual([0, 0, 10, 33])
 })

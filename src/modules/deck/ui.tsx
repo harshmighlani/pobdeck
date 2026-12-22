@@ -1,6 +1,7 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { AgendaWidget } from './agenda.js'
 import { ChartWidget } from './chart.js'
 import { EmbedWidget, HtmlWidget } from './frames.js'
 
@@ -95,6 +96,7 @@ export default {
     number: NumberWidget,
     list: ListWidget,
     link: LinkWidget,
+    agenda: AgendaWidget,
     chart: ChartWidget,
     embed: EmbedWidget,
     html: HtmlWidget,
