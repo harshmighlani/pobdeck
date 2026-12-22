@@ -244,6 +244,8 @@ It keeps your own changes to the code and to `wrangler.jsonc`. If one clashes wi
 
 The pull request says whether the release changes the database. If it does, download your data first.
 
+A page that was already open when a new version was deployed offers to refresh within a few minutes.
+
 ## Install it on a phone
 
 Open your deck in the phone's browser and sign in first. Then:

@@ -279,6 +279,22 @@
   .deck-emoji-input {
     width: calc(var(--pds-space-16) * 1.5);
   }
+  /* Over the page rather than in it, so that nothing moves as it arrives. */
+  .deck-new-version {
+    position: fixed;
+    inset: auto var(--pds-space-4) max(var(--pds-space-4), env(safe-area-inset-bottom));
+    z-index: 10;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+  .deck-new-version > .pds-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pds-space-3) var(--pds-space-4);
+    pointer-events: auto;
+  }
   .deck-notes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

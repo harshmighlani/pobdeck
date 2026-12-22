@@ -17,6 +17,7 @@ import { DeckContext } from './deck.js'
 import { HistoryDialog } from './history.js'
 import { mount } from './mount.js'
 import { resultTypes, screens } from './modules.js'
+import { NewVersion } from './new-version.js'
 import { Palette, type Destination, type Result } from './palette.js'
 import { SettingsDialog } from './settings-dialog.js'
 import { ThemeDialog } from './theme-dialog.js'
@@ -263,6 +264,7 @@ function App() {
           />
         )}
       </main>
+      <NewVersion />
       {open === 'add' && dashboard && <AddWidgetDialog dashboard={dashboard.id} onClose={close} />}
       {open === 'theme' && deck && <ThemeDialog settings={deck.settings} onClose={close} />}
       {open === 'settings' && deck && <SettingsDialog settings={deck.settings} onClose={close} />}
