@@ -52,7 +52,7 @@ A `screen` has a name, a title and a component. It is linked beside the dashboar
 
 ## Search palette
 
-`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`.
+`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `scheduled` in `module.ts` runs every ten minutes with nobody signed in. `companion` on a record type names a table for what its history must not keep, such as a secret, and permanent deletion clears it. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`.
 
 ## Migrations
 

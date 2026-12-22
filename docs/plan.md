@@ -274,6 +274,17 @@ The test for this release is `tests/editor.test.ts`. It passes a set of notes, a
 3. **Feed safety.** Fetch only public HTTPS addresses, with size and time limits. Treat feed addresses as secrets: never log them or return them to agents. Mark feed text as untrusted in tool results.
 4. **Widgets.** Today, next up, month.
 
+**Status:** built 22 December 2026. The owner still has to add their feeds.
+
+How the calendar works:
+
+- Each run of the schedule refreshes one feed, the one that has waited longest. That fits the free plan, which allows 10 ms of processing. A typical file took about 7 ms to read here, and one of 2.3 MB with 1,600 current events about 40 ms.
+- The repeat rules are our own, because that is much less code to run. Tests compare them with ical.js on 600 random rules.
+- Windows time zone names are translated. A zone that Outlook made up is matched by its offsets in winter and summer.
+- Rules that repeat by the hour, by week number or by day of the year are shown once only.
+- Feed addresses are in a table of their own, with nothing in the history. Only the page can add a feed, which is the one exception to agents being able to do everything, along with permanent deletion.
+- Merging the three dashboard tools into `dashboard_edit` made room for the two calendar tools, so there are still 39.
+
 **Done when:** one work and one home feed match their source calendars for a month, including repeats and a clock change.
 
 **Check first:** whether the employer allows its calendar to be published to a personal deck.

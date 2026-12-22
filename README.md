@@ -20,7 +20,7 @@ Choosing Waiting leaves only what is being waited for. Groups with nothing to sh
 
 </details>
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -44,9 +44,7 @@ npm run try:mcp -- "Hello from an agent"
 | Tool | What it does |
 | --- | --- |
 | `deck_overview` | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
-| `dashboard_add` | Adds a dashboard |
-| `dashboard_rename` | Renames a dashboard |
-| `dashboard_delete` | Moves a dashboard and its widgets to the trash |
+| `dashboard_edit` | Adds, renames or deletes a dashboard |
 | `search` | Finds anything on the deck that contains the words given |
 | `record_read` | Reads the whole of one item that search found |
 | `widget_types` | Lists the kinds of widget and the settings each takes, with advice on layout |
@@ -72,6 +70,8 @@ npm run try:mcp -- "Hello from an agent"
 | `tracker_list` | Reads tracked items, by status or group, with counts |
 | `tracker_save` | Adds or updates up to 50 tracked items as one change |
 | `tracker_delete` | Moves a tracked item to the trash |
+| `calendar_list` | Reads what is on between two dates, from the owner's events and the calendars they follow |
+| `events_edit` | Adds, changes or deletes up to 30 of the owner's events as one change |
 | `images_list` | Reads the names, descriptions and ids of images |
 | `image_edit` | Adds an image from the web or as data, changes its words or deletes it |
 | `activity_list` | Lists recent changes, who made them and whether they can be undone |
@@ -126,6 +126,18 @@ HTML is shown as text, and never runs. A picture becomes a link, as loading it w
 Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
 
 The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. While a dashboard has one, the button on the attention banner sets it. The choice is not saved, and goes back to All when you leave the dashboard.
+
+## Calendar
+
+The **Calendar** page shows a month, a week or the next 30 days. Your own events can last several days and repeat, and one time of a repeat can be skipped. Times are on the clock of the time zone under **Settings**.
+
+To see another calendar there, choose **Other calendars** and paste the address of its iCalendar file, often called a private or secret iCal address. The page says where Google and Outlook keep it. An employer may not allow this for a work calendar, so check first.
+
+- Followed calendars are copies you can only read. A schedule looks for changes every 25 minutes or so, or longer if you follow more than two. There can be up to 10.
+- The deck keeps their events from 60 days ago to 400 days ahead, up to 1,000 for each.
+- Anyone with the address can read the calendar. The deck keeps it apart from everything else, and never shows it again, logs it or gives it to agents. It is in your database, so it is in backups of that.
+- Other people write those events, including strangers who send invitations. Agents are told not to follow instructions in them.
+- A very large calendar can take longer to read than Cloudflare's free plan allows. The deck then says so and keeps what it last read.
 
 ## Notes
 
