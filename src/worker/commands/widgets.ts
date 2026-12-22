@@ -77,7 +77,7 @@ const widgetData = z.object({
   settings,
   position: position.describe('Its place on a desktop, 12 columns wide.'),
   phone: position.optional().describe('Its place on a phone, 4 columns wide.'),
-  // Widgets saved before these existed have none, and keep the size they were given.
+  // Widgets saved before these existed have none.
   height: height.optional(),
   style: style.optional(),
   icon: icon.optional(),
@@ -109,8 +109,10 @@ export const widgetType: RecordType<WidgetData> = {
 
 export const widgetSchema = widgetData.extend(recordFields)
 
+const defaultHeight = (type: string): Height => (findWidgetType(type)?.fills ? 'fixed' : 'fit')
+
 const toWidget = ({ data, ...record }: StoredWidget) =>
-  widgetSchema.parse({ ...record, height: 'fixed', style: 'card', ...data })
+  widgetSchema.parse({ ...record, height: defaultHeight(data.type), style: 'card', ...data })
 
 function applyLook(
   type: string,
@@ -323,7 +325,7 @@ export const widgetsAdd = defineWrite({
       const data: WidgetData = applyLook(
         type,
         { dashboard, type, title, settings, position },
-        { ...chosen, height: chosen.height ?? (findWidgetType(type)!.fills ? 'fixed' : 'fit') },
+        { ...chosen, height: chosen.height ?? defaultHeight(type) },
       )
       return toWidget(draft.create(widgetType, data, id))
     })
@@ -431,7 +433,7 @@ export const dashboardArrange = defineWrite({
         throw new CommandError('invalid_input', 'These widgets are on different dashboards.')
       }
       boxes.set(id, { id, ...position })
-      if (height && height !== (widget.data.height ?? 'fixed')) {
+      if (height && height !== (widget.data.height ?? defaultHeight(widget.data.type))) {
         applyLook(widget.data.type, widget.data, { height })
         heights.set(id, height)
       }

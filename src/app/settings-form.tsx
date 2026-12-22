@@ -186,7 +186,7 @@ function ArrayField({ schema, label, value, onChange }: FieldProps) {
     <fieldset className="grid gap-3">
       <legend className="pds-label mb-2">{label}</legend>
       {items.map((item, index) => (
-        <div key={index} className="pds-panel grid gap-3">
+        <div key={index} className="deck-panel grid gap-3">
           <SettingsFields
             schema={itemSchema}
             values={item}

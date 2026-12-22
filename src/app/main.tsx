@@ -145,7 +145,7 @@ function App() {
     <DeckContext value={context}>
       <main className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="pds-page-title">POBdeck</h1>
+          <h1 className="deck-page-title">POBdeck</h1>
           {deck && (
             <div className="flex flex-wrap items-center gap-2">
               <button

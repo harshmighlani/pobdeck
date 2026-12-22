@@ -227,12 +227,10 @@ describe('the look of a widget', () => {
     expect((await looks())[0]![0]).toBe('fixed')
   })
 
-  it('stays fixed for widgets saved before heights could fit', async () => {
-    const [widget] = (await add(text('a'))).widgets
-    await testEnv.DB.prepare("UPDATE widgets SET data = json_remove(data, '$.height') WHERE id = ?")
-      .bind(widget!.id)
-      .run()
-    expect((await looks())[0]![0]).toBe('fixed')
+  it('fits widgets saved before that was a choice, unless they fill their box', async () => {
+    await add(text('a'), { type: 'chart', settings: {} })
+    await testEnv.DB.prepare("UPDATE widgets SET data = json_remove(data, '$.height')").run()
+    expect((await looks()).map(([height]) => height)).toEqual(['fit', 'fixed'])
   })
 
   it.each([{ time: '9am' }, { time: '24:00' }, { date: '31 December' }])(

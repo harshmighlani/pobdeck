@@ -3,6 +3,7 @@ import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
 import { LoadRecord } from '../../app/record.js'
+import { Stat } from '../../app/stat.js'
 import { HabitDialog } from './habit-dialog.js'
 import { HabitToday } from './habit-items.js'
 import { useHabits, type Habit, type HabitFields } from './habits.js'
@@ -55,12 +56,12 @@ function StreakWidget({ widget }: { widget: Widget<{ habit: string }> }) {
   return (
     <OneHabit id={widget.settings.habit} days={1}>
       {(habit) => (
-        <a href="#/habits" className="deck-count">
-          <span className="pds-metric">{habit.streak.toLocaleString()}</span>
-          <span className="pds-hint">
-            {habit.streak === 1 ? habit.every : `${habit.every}s`} in a row: {habit.name}
-          </span>
-        </a>
+        <Stat
+          href="#/habits"
+          label={`${habit.name}: ${habit.streak === 1 ? habit.every : `${habit.every}s`} in a row`}
+        >
+          {habit.streak.toLocaleString()}
+        </Stat>
       )}
     </OneHabit>
   )

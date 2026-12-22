@@ -40,7 +40,7 @@ export function TasksScreen({ path }: { path: string }) {
               <li key={view}>
                 <a
                   href={view ? `#/tasks/${view}` : '#/tasks'}
-                  className="pds-button pds-button-sm pds-button-toggle"
+                  className="pds-button pds-button-sm deck-toggle"
                   aria-current={path === view ? 'page' : undefined}
                 >
                   {label}
@@ -81,7 +81,7 @@ export function TasksScreen({ path }: { path: string }) {
           edit={edit}
         />
       ) : (
-        <div className="pds-card grid gap-6">
+        <div className="pds-card grid gap-6 p-6">
           <AddTask label="New task" start={{ category }} />
           {tasks.length === 0 && <p className="pds-hint">Nothing to do.</p>}
           {groupByDate(tasks, today).map(([title, group]) => (

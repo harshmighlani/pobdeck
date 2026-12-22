@@ -34,7 +34,9 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 
 A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result. For anything else, name one of the module's own inputs with `editor`, and export it in `editors`.
 
-A widget is as tall as its content unless someone chooses a height. Set `fills: true` on a type that takes up whatever height it is given, such as a chart. The dashboard shows the title and icon. To draw them in the component instead, for example to add a count, list the type in `ownTitle` and use `Heading` from `src/app/icons.tsx`. Icons come from Lucide, and `src/shared/icons.ts` lists those that a widget can have.
+A widget is as tall as its content unless someone chooses a height. Set `fills: true` on a type that takes up whatever height it is given, such as a chart. The dashboard shows the title and icon. To draw them in the component instead, for example to add a count, list the type in `ownTitle` and use `Heading` from `src/app/icons.tsx`. For a figure, use `Stat` from `src/app/stat.tsx`. Icons come from Lucide, and `src/shared/icons.ts` lists those that a widget can have.
+
+Classes that start with `pds-` have the same names and values as in the design system, and live in `src/styles/components.css`. Anything else starts with `deck-`.
 
 A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
 

@@ -1,13 +1,18 @@
-/* The parts of the design system that POBdeck uses. Values come from tokens only. */
+/*
+ * The parts of the design system (@paul/ui) that POBdeck uses, with the same names and values.
+ * Anything of our own is in dashboard.css, under a deck- name.
+ */
 @layer components {
   .pds-button,
   .pds-input {
     margin: 0;
     border: 1px solid transparent;
     border-radius: var(--pds-radius-control);
-    padding: 0 var(--pds-space-4);
+    padding: 0 var(--pds-space-3);
     min-height: var(--pds-control-md);
-    transition: background-color var(--pds-motion-fast);
+    transition:
+      background-color var(--pds-motion-fast),
+      border-color var(--pds-motion-fast);
   }
   :is(.pds-button, .pds-input):focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -17,6 +22,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--pds-space-2);
     font: var(--pds-type-label);
     cursor: pointer;
     background: transparent;
@@ -24,13 +30,13 @@
   }
   .pds-button-sm {
     min-height: var(--pds-control-sm);
-    padding-inline: var(--pds-space-3);
+    padding-inline: var(--pds-space-2);
   }
-  .pds-button-danger {
+  .pds-button-destructive {
     background: var(--pds-danger);
     color: var(--pds-danger-foreground);
-    --pds-button-hover: var(--pds-danger);
-    --pds-button-active: var(--pds-danger);
+    --pds-button-hover: color-mix(in srgb, var(--pds-danger), var(--pds-foreground) 10%);
+    --pds-button-active: color-mix(in srgb, var(--pds-danger), var(--pds-foreground) 18%);
   }
   .pds-button-primary {
     background: var(--pds-primary);
@@ -40,10 +46,6 @@
   }
   .pds-button-outline {
     background: var(--pds-surface);
-    border-color: var(--pds-input-border);
-  }
-  .pds-button-toggle:is([aria-pressed='true'], [aria-current='page']) {
-    background: var(--pds-selected);
     border-color: var(--pds-input-border);
   }
   .pds-button:is(:enabled, a):hover {
@@ -69,34 +71,38 @@
   .pds-textarea {
     display: block;
     resize: vertical;
-    padding-block: var(--pds-space-3);
+    padding-block: var(--pds-space-2);
     border-radius: var(--pds-radius-card);
   }
   .pds-label {
     font: var(--pds-type-label);
+    color: var(--pds-foreground);
   }
   .pds-hint {
     font: var(--pds-type-secondary);
     color: var(--pds-muted-foreground);
   }
   .pds-card {
-    padding: var(--pds-space-6);
+    padding: var(--pds-space-4);
     background: var(--pds-surface);
     border: 1px solid var(--pds-border);
     border-radius: var(--pds-radius-card);
     box-shadow: var(--pds-shadow-subtle);
   }
   .pds-card-title {
+    font: var(--pds-type-card);
+  }
+  .pds-dialog-title {
     font: var(--pds-type-section);
   }
-  .pds-panel {
-    background: var(--pds-panel);
-    border-radius: var(--pds-radius-panel);
-    padding: var(--pds-space-4);
-  }
-  .pds-metric {
-    font: var(--pds-type-metric);
-    font-variant-numeric: tabular-nums;
+  .pds-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pds-space-1);
+    padding: var(--pds-space-1) var(--pds-space-2);
+    border-radius: var(--pds-radius-pill);
+    font: var(--pds-type-caption);
+    font-weight: 600;
   }
   .pds-alert {
     padding: var(--pds-space-3) var(--pds-space-4);
@@ -104,9 +110,5 @@
     border-radius: var(--pds-radius-card);
     background: var(--pds-danger-subtle);
     color: var(--pds-danger);
-  }
-  .pds-page-title {
-    font: var(--pds-type-page);
-    letter-spacing: var(--pds-tracking-page);
   }
 }

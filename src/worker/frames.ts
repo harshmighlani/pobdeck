@@ -35,7 +35,7 @@ function themeStyle(params: URLSearchParams): string {
     return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? [`--deck-${name}:${value}`] : []
   })
   const scheme = params.get('dark') === '1' ? 'dark' : 'light'
-  return `<style>:root{color-scheme:${scheme};${variables.join(';')}}
+  return `<style>:root{color-scheme:${scheme};scrollbar-width:thin;scrollbar-color:var(--deck-border) transparent;${variables.join(';')}}
 body{margin:0;background:var(--deck-surface);color:var(--deck-text);font:0.875rem/1.25rem system-ui,sans-serif}</style>`
 }
 

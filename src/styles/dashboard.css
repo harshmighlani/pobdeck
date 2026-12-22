@@ -1,5 +1,34 @@
 /* The dashboard grid, its editing controls and dialogs. Values come from tokens only. */
 @layer components {
+  .deck-page-title {
+    font: var(--pds-type-page);
+    letter-spacing: var(--pds-tracking-page);
+  }
+  /* The same as a chosen tab in the design system. */
+  .deck-toggle:is([aria-pressed='true'], [aria-current='page']) {
+    background: var(--pds-selected);
+    border-color: currentColor;
+    color: var(--pds-primary);
+  }
+  .deck-panel {
+    padding: var(--pds-space-4);
+    background: var(--pds-panel);
+    border-radius: var(--pds-radius-panel);
+  }
+  /* A figure under its name, like the design system's StatCard. */
+  .deck-stat {
+    display: grid;
+    gap: var(--pds-space-1);
+    overflow-wrap: anywhere;
+  }
+  .deck-stat dt {
+    font: var(--pds-type-label);
+  }
+  .deck-metric {
+    font: var(--pds-type-metric);
+    font-variant-numeric: tabular-nums;
+  }
+
   .deck-grid {
     display: grid;
     /* Short rows, so a widget can be close to the height of its content. See measure.ts. */
@@ -20,15 +49,17 @@
     grid-row: var(--deck-place);
     display: flex;
     flex-direction: column;
-    gap: var(--pds-space-3);
+    gap: var(--pds-space-4);
     min-width: 0;
-    padding: var(--pds-space-4);
+    padding: var(--deck-padding);
+    --deck-padding: var(--pds-space-4);
   }
-  .deck-widget[data-style='highlight'] {
+  .deck-widget[data-style='highlight'],
+  .deck-widget[data-style='card']:has(.deck-stat) {
     background: var(--pds-panel);
   }
   .deck-widget[data-style='plain'] {
-    padding: 0;
+    --deck-padding: 0rem;
     background: transparent;
     border-color: transparent;
     border-radius: 0;
@@ -40,7 +71,16 @@
   .deck-widget-body {
     flex: 1;
     min-height: 0;
+  }
+  /* Quiet until someone goes to use it. */
+  :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll) {
     scrollbar-width: thin;
+    scrollbar-color: var(--pds-border) transparent;
+  }
+  :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll):is(
+    :hover,
+    :focus-within
+  ) {
     scrollbar-color: var(--pds-input-border) transparent;
   }
   .deck-widget[data-height='fixed'] .deck-widget-content {
@@ -54,8 +94,17 @@
     .deck-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
     }
+    .deck-widget {
+      --deck-padding: var(--pds-space-6);
+    }
+    .deck-widget:is(:has(.deck-stat), :has(.deck-attention)) {
+      --deck-padding: var(--pds-space-4);
+    }
+    /* The scroll bar goes in the padding, clear of the content. */
     .deck-widget[data-height='fixed'] .deck-widget-body {
       overflow: auto;
+      margin-inline-end: calc(-1 * var(--deck-padding));
+      padding-inline-end: var(--deck-padding);
     }
   }
   .deck-widget[data-dragging] {
@@ -108,11 +157,41 @@
     text-underline-offset: var(--pds-space-1);
   }
   .deck-checkbox {
+    display: grid;
     flex: none;
-    width: var(--pds-space-4);
-    height: var(--pds-space-4);
-    margin-top: calc(var(--pds-space-1) / 2);
-    accent-color: var(--pds-primary);
+    place-items: center;
+    width: var(--pds-space-6);
+    height: var(--pds-space-6);
+    /* Centres it on a line of body text. */
+    margin-block: calc(var(--pds-space-1) / -2);
+    appearance: none;
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-input-border);
+    border-radius: var(--pds-space-1);
+    cursor: pointer;
+  }
+  .deck-checkbox:hover {
+    border-color: var(--pds-primary);
+  }
+  .deck-checkbox:checked {
+    background: var(--pds-primary);
+    border-color: var(--pds-primary);
+  }
+  .deck-checkbox:checked::before {
+    content: '';
+    width: var(--pds-space-3);
+    height: var(--pds-space-3);
+    background: var(--pds-primary-foreground);
+    clip-path: polygon(14% 47%, 4% 58%, 36% 90%, 97% 24%, 86% 14%, 36% 68%);
+  }
+  .deck-checkbox:disabled {
+    cursor: not-allowed;
+  }
+  /* High contrast modes replace backgrounds, which would hide the tick. */
+  @media (forced-colors: active) {
+    .deck-checkbox {
+      appearance: auto;
+    }
   }
   :is(.deck-handle, .deck-link, .deck-checkbox, .deck-choice):focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -139,11 +218,7 @@
     font: var(--pds-type-label);
     cursor: pointer;
   }
-  .deck-count {
-    display: grid;
-    justify-items: start;
-  }
-  :is(.deck-task-title, .deck-summary, .deck-count):focus-visible {
+  :is(.deck-task-title, .deck-summary, .deck-stat-link):focus-visible {
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
   }
@@ -194,20 +269,13 @@
     width: var(--pds-control-sm);
     height: var(--pds-control-sm);
     background: var(--deck-subtle);
-    border: 1px solid color-mix(in srgb, var(--deck-colour) 35%, transparent);
     border-radius: calc(var(--pds-radius-card) / 2);
     color: var(--deck-colour);
   }
+  /* Blue, green, amber and red match the design system's badges. It has no grey one. */
   .deck-pill {
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: var(--pds-space-1);
-    padding: 0 var(--pds-space-2);
     background: var(--deck-subtle);
-    border: 1px solid color-mix(in srgb, var(--deck-colour) 35%, transparent);
-    border-radius: var(--pds-radius-pill);
-    font: var(--pds-type-label);
     color: var(--deck-colour);
   }
 
@@ -218,7 +286,7 @@
   }
   .deck-tracked-group {
     display: grid;
-    gap: var(--pds-space-2);
+    gap: var(--pds-space-4);
     margin-bottom: var(--pds-space-4);
     break-inside: avoid;
   }
@@ -229,35 +297,60 @@
     border-radius: var(--pds-radius-card);
   }
 
-  .deck-timeline-event {
-    padding: var(--pds-space-1) 0 var(--pds-space-2) var(--pds-space-3);
-    border-inline-start: 2px solid var(--deck-colour);
-  }
   .deck-agenda-days > li + li {
-    margin-top: var(--pds-space-3);
-    padding-top: var(--pds-space-3);
+    margin-top: var(--pds-space-4);
+    padding-top: var(--pds-space-4);
     border-top: 1px solid var(--pds-border);
   }
   .deck-agenda-day {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    gap: var(--pds-space-3);
+    gap: var(--pds-space-4);
+  }
+  /* The bar is decoration: the note beside it says which calendar it is. */
+  .deck-agenda-event {
+    position: relative;
+    padding-inline-start: var(--pds-space-3);
+  }
+  .deck-agenda-event::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(var(--pds-space-1) / 2);
+    inset-inline-start: 0;
+    width: calc(var(--pds-space-1) * 0.75);
+    background: var(--deck-colour);
+    border-radius: var(--pds-radius-pill);
   }
   .deck-date-tile {
     display: grid;
     justify-items: center;
-    min-width: var(--pds-space-12);
-    padding: var(--pds-space-1) var(--pds-space-2);
-    background: var(--pds-background);
-    border: 1px solid var(--pds-border);
+    min-width: calc(var(--pds-space-1) * 13);
+    padding: var(--pds-space-2);
+    background: var(--pds-panel);
     border-radius: calc(var(--pds-radius-card) / 2);
     font: var(--pds-type-caption);
-    color: var(--pds-muted-foreground);
+    color: var(--pds-foreground);
+  }
+  .deck-date-tile[data-today] {
+    background: var(--pds-primary);
+    color: var(--pds-primary-foreground);
   }
   .deck-date-tile strong {
     font: var(--pds-type-section);
-    color: var(--pds-foreground);
+  }
+
+  .deck-rows > li {
+    padding-block: var(--pds-space-2);
+  }
+  .deck-rows > li:first-child {
+    padding-top: 0;
+  }
+  .deck-rows > li:last-child {
+    padding-bottom: 0;
+  }
+  .deck-rows > li + li {
+    border-top: 1px solid var(--pds-border);
   }
 
   .deck-groups {
@@ -273,7 +366,7 @@
     display: grid;
     gap: var(--pds-space-1);
     width: 100%;
-    padding-block: var(--pds-space-3);
+    padding-block: var(--pds-space-4);
     font: var(--pds-type-body);
     text-align: start;
     overflow-wrap: anywhere;
@@ -294,16 +387,25 @@
     outline-offset: -2px;
   }
   .deck-link-title {
-    font: var(--pds-type-card);
+    font: var(--pds-type-label);
+    font-weight: 600;
   }
   .deck-item-text {
     color: var(--pds-muted-foreground);
+  }
+  .deck-item-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pds-space-1) var(--pds-space-3);
+    margin-top: var(--pds-space-1);
   }
   .deck-attention {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--pds-space-3);
+    gap: var(--pds-space-4);
   }
   /* The whole card stands out, not only what is in it. */
   .deck-widget:has(.deck-attention) {

@@ -111,7 +111,7 @@ export function Pill({
   children: ReactNode
 }) {
   return (
-    <span className="deck-pill" data-colour={colour}>
+    <span className="pds-badge deck-pill" data-colour={colour}>
       {icon && <Icon name={icon} />}
       {children}
     </span>

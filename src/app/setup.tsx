@@ -4,12 +4,12 @@ function SetupGuide() {
   return (
     <main className="mx-auto grid max-w-2xl gap-8 p-4 sm:p-8">
       <header>
-        <h1 className="pds-page-title">Set up your deck</h1>
+        <h1 className="deck-page-title">Set up your deck</h1>
         <p className="mt-4">
           This deck is locked until Cloudflare Access protects it. It serves no data until then.
         </p>
       </header>
-      <ol className="pds-card grid list-decimal gap-4 pl-12">
+      <ol className="pds-card grid list-decimal gap-4 p-6 pl-12">
         <li>
           In the Cloudflare dashboard, open Zero Trust and create an Access application for this
           deck’s address. Allow only yourself.

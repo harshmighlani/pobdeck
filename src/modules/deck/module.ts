@@ -25,7 +25,7 @@ export default defineModule({
       settings: z.strictObject({
         value: z.number().meta({ title: 'Number' }),
         unit: text('Unit', 20).default('').describe('Shown after the number.'),
-        caption: text('Caption', 200).default('').describe('Shown below the number.'),
+        caption: text('Caption', 200).default('').describe('Shown above the number.'),
       }),
       label: ({ value, unit }) => `${value} ${unit}`,
     },
@@ -123,7 +123,7 @@ export default defineModule({
       type: 'agenda',
       title: 'Agenda',
       description:
-        'Events by date and time: today as a timeline, and later days with date tiles. Use it for a calendar, deliveries or anything with a date. Past days are hidden, so it stays right until you next update it. To change events, send the whole list. Use one colour for each calendar or kind of event.',
+        'Events by date and time, each day with a date tile, and today picked out. Use it for a calendar, deliveries or anything with a date. Past days are hidden, so it stays right until you next update it. To change events, send the whole list. Use one colour for each calendar or kind of event.',
       size: { w: 4, h: 6 },
       settings: z.strictObject({
         show: z

@@ -113,7 +113,7 @@ function ActivityEntry({ entry }: { entry: Activity }) {
         )}
       </div>
       {details?.map((change) => (
-        <div key={change.id} className="pds-panel grid gap-3">
+        <div key={change.id} className="deck-panel grid gap-3">
           {details.length > 1 && <p className="pds-label break-words">{change.title}</p>}
           <dl className="grid gap-3">
             {differences(change).map(({ name, before, after }) => (
@@ -196,7 +196,7 @@ function EraseButton({
         {label}
       </button>
       {items && (
-        <div className="pds-panel grid gap-3" role="group" aria-label="Delete for good?">
+        <div className="deck-panel grid gap-3" role="group" aria-label="Delete for good?">
           <p>
             {items.length === 1 ? 'Delete this' : `Delete these ${items.length} items`} for good,
             along with all saved history?
@@ -216,7 +216,7 @@ function EraseButton({
             </button>
             <button
               type="button"
-              className="pds-button pds-button-sm pds-button-danger"
+              className="pds-button pds-button-sm pds-button-destructive"
               disabled={busy}
               onClick={() => void erase()}
             >

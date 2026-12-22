@@ -2,6 +2,7 @@ import { ErrorMessage } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { LoadRecord } from '../../app/record.js'
+import { Stat } from '../../app/stat.js'
 import { addDays } from '../../shared/dates.js'
 import { TasksScreen } from './screen.js'
 import { TaskDialog } from './task-dialog.js'
@@ -97,12 +98,9 @@ function CountWidget({ widget }: { widget: Widget<{ count: keyof typeof COUNTS }
   const { data, error } = useTasks({ limit: 1 })
   if (!data) return <ErrorMessage error={error} />
   return (
-    <a href="#/tasks" className="deck-count">
-      <span className="pds-metric">{data.counts[count].toLocaleString()}</span>
-      <span className="pds-hint">
-        {data.counts[count] === 1 ? 'task' : 'tasks'} {COUNTS[count]}
-      </span>
-    </a>
+    <Stat href="#/tasks" label={`${data.counts[count] === 1 ? 'Task' : 'Tasks'} ${COUNTS[count]}`}>
+      {data.counts[count].toLocaleString()}
+    </Stat>
   )
 }
 

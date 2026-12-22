@@ -55,7 +55,7 @@ export function WeekdayPicker({
         <button
           key={day}
           type="button"
-          className="pds-button pds-button-sm pds-button-toggle"
+          className="pds-button pds-button-sm deck-toggle"
           aria-pressed={chosen.includes(day)}
           onClick={() =>
             onChange(

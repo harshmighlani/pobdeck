@@ -30,61 +30,37 @@ export function AgendaWidget({
   const { today } = useDeck()
   const { show, events } = widget.settings
   const sorted = events.toSorted(inOrder)
-  const now = show === 'later' ? [] : sorted.filter(({ date }) => date === today)
-  const later = show === 'today' ? [] : sorted.filter(({ date }) => date > today)
-  if (now.length + later.length === 0) {
+  const shown = sorted.filter(
+    ({ date }) => (date === today && show !== 'later') || (date > today && show !== 'today'),
+  )
+  if (shown.length === 0) {
     return <p className="pds-hint">{show === 'today' ? 'Nothing today.' : 'Nothing coming up.'}</p>
   }
   return (
-    <div className="grid gap-4">
-      {now.length > 0 && (
-        <section className="grid gap-2">
-          {show === 'all' && <h3 className="pds-label">Today</h3>}
-          <ul>
-            {now.map((event, index) => (
-              <li key={index} className="deck-timeline-event" data-colour={event.colour}>
-                <EventText event={event} />
+    <ul className="deck-agenda-days">
+      {[...Map.groupBy(shown, ({ date }) => date)].map(([date, members]) => (
+        <li key={date} className="deck-agenda-day">
+          <time
+            dateTime={date}
+            className="deck-date-tile"
+            data-today={date === today ? true : undefined}
+          >
+            <span>{date === today ? 'Today' : part(date, { weekday: 'short' })}</span>
+            <strong>{part(date, { day: 'numeric' })}</strong>
+            <span>{part(date, { month: 'short' })}</span>
+          </time>
+          <ul className="grid min-w-0 gap-3">
+            {members.map(({ title, time, note, colour }, index) => (
+              <li key={index} className="deck-agenda-event" data-colour={colour}>
+                <p className="deck-link-title break-words">{title}</p>
+                <p className="pds-hint break-words">
+                  {[describeTime(time), note].filter(Boolean).join(' · ')}
+                </p>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-      {later.length > 0 && (
-        <ul className="deck-agenda-days">
-          {[...Map.groupBy(later, ({ date }) => date)].map(([date, members]) => (
-            <li key={date} className="deck-agenda-day">
-              <time dateTime={date} className="deck-date-tile">
-                <span>{part(date, { weekday: 'short' })}</span>
-                <strong>{part(date, { day: 'numeric' })}</strong>
-                <span>{part(date, { month: 'short' })}</span>
-              </time>
-              <ul className="grid min-w-0 gap-2">
-                {members.map((event, index) => (
-                  <li key={index}>
-                    <EventText event={event} />
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function EventText({ event: { title, time, note, colour } }: { event: AgendaEvent }) {
-  return (
-    <>
-      <p className="deck-link-title break-words">{title}</p>
-      <p className="pds-hint flex flex-wrap gap-x-2 break-words">
-        <span>{describeTime(time)}</span>
-        {note && (
-          <span className="deck-label" data-colour={colour}>
-            {note}
-          </span>
-        )}
-      </p>
-    </>
+        </li>
+      ))}
+    </ul>
   )
 }

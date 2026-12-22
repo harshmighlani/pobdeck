@@ -32,7 +32,7 @@ export function Dialog({
     >
       <div className="grid gap-6 p-6">
         <header className="flex items-center justify-between gap-4">
-          <h2 id={titleId} className="pds-card-title">
+          <h2 id={titleId} className="pds-dialog-title">
             {title}
           </h2>
           <button type="button" className="pds-button pds-button-sm" onClick={close}>

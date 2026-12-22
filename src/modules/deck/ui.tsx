@@ -1,6 +1,7 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { Stat } from '../../app/stat.js'
 import { AgendaWidget } from './agenda.js'
 import { ChartWidget } from './chart.js'
 import { EmbedWidget, HtmlWidget } from './frames.js'
@@ -16,13 +17,10 @@ function NumberWidget({
 }) {
   const { value, unit, caption } = widget.settings
   return (
-    <>
-      <p className="pds-metric break-words">
-        {value.toLocaleString(undefined, { maximumFractionDigits: 10 })}
-        {unit && <span className="pds-card-title"> {unit}</span>}
-      </p>
-      {caption && <p className="pds-hint break-words">{caption}</p>}
-    </>
+    <Stat label={caption}>
+      {value.toLocaleString(undefined, { maximumFractionDigits: 10 })}
+      {unit && <span className="pds-card-title"> {unit}</span>}
+    </Stat>
   )
 }
 
@@ -50,7 +48,7 @@ function ListWidget({ widget }: { widget: Widget<{ checklist: boolean; items: Li
   return (
     <>
       <ErrorMessage error={error} />
-      <ul className={checklist ? 'grid gap-2' : 'grid list-disc gap-2 pl-6'}>
+      <ul className={checklist ? 'grid gap-3' : 'deck-rows'}>
         {items.map((item, index) => (
           <li key={index} className="break-words">
             {checklist ? (

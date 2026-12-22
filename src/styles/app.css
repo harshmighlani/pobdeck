@@ -6,6 +6,9 @@
 @import './themes.css';
 
 @layer base {
+  html {
+    scrollbar-color: var(--pds-input-border) transparent;
+  }
   body {
     background: var(--pds-background);
     color: var(--pds-foreground);

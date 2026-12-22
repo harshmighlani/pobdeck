@@ -44,7 +44,7 @@ function ItemsWidget({ widget }: { widget: Widget<{ status: string; group: strin
   const title = widget.title || group
   const look = group ? groupLook(group) : undefined
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       {title && (
         <Heading
           icon={widget.icon ?? look?.icon}

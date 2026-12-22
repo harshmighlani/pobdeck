@@ -95,7 +95,7 @@ function NoteCard({ note }: { note: Note }) {
 
   if (editing) {
     return (
-      <li className="pds-panel">
+      <li className="deck-panel">
         <EditNote note={editing} onDone={() => setEditing(null)} />
       </li>
     )
@@ -109,7 +109,7 @@ function NoteCard({ note }: { note: Note }) {
   const edited = note.version > 1
 
   return (
-    <li className="pds-panel grid gap-2">
+    <li className="deck-panel grid gap-2">
       <p className="break-words whitespace-pre-wrap">{note.text}</p>
       <p className="pds-hint break-words">
         {edited && 'Changed by '}

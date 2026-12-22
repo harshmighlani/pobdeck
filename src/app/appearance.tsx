@@ -122,7 +122,7 @@ export function AppearanceToggle({
           <button
             key={value}
             type="button"
-            className="pds-button pds-button-sm pds-button-toggle"
+            className="pds-button pds-button-sm deck-toggle"
             aria-pressed={settings.appearance === value}
             onClick={() => {
               if (!busy && settings.appearance !== value) void choose(value)

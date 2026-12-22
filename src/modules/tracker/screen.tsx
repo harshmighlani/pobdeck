@@ -46,7 +46,7 @@ export function TrackerScreen({ path }: { path: string }) {
               <li key={to}>
                 <a
                   href={`#/tracker${to}`}
-                  className="pds-button pds-button-sm pds-button-toggle"
+                  className="pds-button pds-button-sm deck-toggle"
                   aria-current={to === (status ? `/${status}` : '') ? 'page' : undefined}
                 >
                   {label} {count}
@@ -80,7 +80,7 @@ export function TrackerScreen({ path }: { path: string }) {
       )}
       <div className="deck-groups">
         {groupItems(shown).map(([group, members]) => (
-          <section key={group} className="pds-card grid gap-2">
+          <section key={group} className="pds-card grid gap-4 p-6">
             <Heading {...groupLook(group)} count={members.length}>
               {group}
             </Heading>
@@ -89,7 +89,7 @@ export function TrackerScreen({ path }: { path: string }) {
         ))}
       </div>
       {!status && words.length === 0 && done.data.items.length > 0 && (
-        <details className="pds-card">
+        <details className="pds-card px-6">
           <summary className="deck-summary">Recently done</summary>
           <div className="pt-3">
             <ItemList items={done.data.items} open={dialog.open} />

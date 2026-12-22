@@ -38,7 +38,7 @@ export function DashboardTabs({
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className="pds-button pds-button-toggle"
+                  className="pds-button deck-toggle"
                   aria-current={id === current?.id ? 'page' : undefined}
                 >
                   {name}
@@ -49,7 +49,7 @@ export function DashboardTabs({
               <li key={name}>
                 <a
                   href={`#/${name}`}
-                  className="pds-button pds-button-toggle"
+                  className="pds-button deck-toggle"
                   aria-current={name === screen ? 'page' : undefined}
                 >
                   {title}
