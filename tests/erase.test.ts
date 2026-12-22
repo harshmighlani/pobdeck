@@ -108,7 +108,7 @@ describe('deleting for good', () => {
     const draft = new Draft(actor, new Date().toISOString())
     draft.set(type, before, { data: before.data, deletedAt: null })
     await expect(
-      draft.commit(testEnv.DB, { command: 'trash_restore', summary: 'Restored a note' }),
+      draft.commit(testEnv.DB, null, { command: 'trash_restore', summary: 'Restored a note' }),
     ).rejects.toThrow(/permanently deleted/)
     expect(await everything()).not.toContain('zebra')
   })

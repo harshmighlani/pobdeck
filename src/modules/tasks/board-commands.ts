@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { arrange } from '../../worker/commands/arrange.js'
 import { defineWrite } from '../../worker/commands/define.js'
+import { editTarget, needTarget } from '../../worker/commands/edit.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { findRecord, type StoredRecord } from '../../worker/commands/store.js'
 import {
@@ -16,24 +17,14 @@ import {
   type CategoryData,
 } from './records.js'
 
-// Adding, changing and deleting share one tool, because agents choose better from a short list.
 const target = {
-  action: z.enum(['add', 'update', 'delete']),
-  id: z.string().min(1).max(100).optional().describe('From tasks_list. Not for add.'),
-  version: z.number().int().min(1).optional().describe('The version last read. Not for add.'),
+  ...editTarget('tasks_list'),
   name: z.string().trim().min(1).max(50).optional().describe('Needed for add.'),
 }
 
 function needName(name: string | undefined): string {
   if (name === undefined) throw new CommandError('invalid_input', 'Give the new one a name.')
   return name
-}
-
-function needTarget({ id, version }: { id?: string | undefined; version?: number | undefined }) {
-  if (id === undefined || version === undefined) {
-    throw new CommandError('invalid_input', 'Say which one, with its id and version.')
-  }
-  return { id, version }
 }
 
 const PAST = { add: 'Added', update: 'Changed', delete: 'Deleted' }

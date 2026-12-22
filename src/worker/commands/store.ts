@@ -18,6 +18,9 @@ export const recordFields = {
   updatedBy: actorSchema,
 }
 
+/** Where a record's file is kept. The path of its address is the same, after `/files/`. */
+export const fileKey = (type: { table: string }, id: string) => `${type.table}/${id}`
+
 export interface RecordType<Data extends object = object> {
   name: string
   /** Written into SQL, so it must be a constant. */
@@ -31,6 +34,8 @@ export interface RecordType<Data extends object = object> {
   notSearched?: string[]
   /** What it is part of, and SQL for that record's id. Deleting that for good deletes this too. */
   belongsTo?: { type: string; id: string; of(data: Data): string }
+  /** True if each record has a file, saved with `attach`. Deleting it for good deletes the file. */
+  hasFile?: boolean
   /** Refuses to bring back something that has nowhere to go. */
   checkRestore?(db: D1Database, data: Data): Promise<void>
 }
@@ -184,6 +189,7 @@ export async function countRecords(
  */
 export class Draft {
   readonly #changes: Change[] = []
+  readonly #files: { key: string; bytes: Uint8Array; contentType: string }[] = []
 
   constructor(
     private readonly actor: Actor,
@@ -248,8 +254,14 @@ export class Draft {
     })
   }
 
+  /** Saves a file with a new record. */
+  attach(type: { table: string }, id: string, bytes: Uint8Array, contentType: string) {
+    this.#files.push({ key: fileKey(type, id), bytes, contentType })
+  }
+
   async commit(
     db: D1Database,
+    files: R2Bucket | null,
     activity: { command: string; summary: string; undoes?: string | undefined },
   ): Promise<string> {
     if (this.#changes.length === 0) throw new Error(`${activity.command} changed nothing`)
@@ -274,8 +286,18 @@ export class Draft {
       ]),
     ]
     try {
+      // Files go first, so that a record never points at a file that is not there.
+      for (const { key, bytes, contentType } of this.#files) {
+        if (!files) throw noFileStorage()
+        await files.put(key, bytes, { httpMetadata: { contentType } })
+      }
       await db.batch(statements)
     } catch (error) {
+      if (files && this.#files.length > 0) {
+        await files
+          .delete(this.#files.map(({ key }) => key))
+          .catch((failure) => console.error('Unused files were left behind', failure))
+      }
       // Another write reached this version first, so its history row already exists.
       if (/UNIQUE constraint failed: changes\./.test(String(error))) throw changedSinceRead()
       if (/NOT NULL constraint failed: changes\.after/.test(String(error))) {
@@ -303,6 +325,12 @@ export class Draft {
     if (record.version !== expectedVersion) throw changedSinceRead(record.version)
   }
 }
+
+export const noFileStorage = () =>
+  new CommandError(
+    'conflict',
+    'This deck has no file storage yet. The owner can turn it on: see “Images” in the README.',
+  )
 
 function changedSinceRead(version?: number): CommandError {
   const now = version === undefined ? '' : ` It is now at version ${version}.`

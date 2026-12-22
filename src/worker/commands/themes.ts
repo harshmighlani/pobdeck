@@ -7,6 +7,7 @@ import {
   type CustomTheme,
 } from '../../shared/theme.js'
 import { defineRead, defineWrite } from './define.js'
+import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
 import { readSettings } from './settings.js'
 import { findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
@@ -89,28 +90,6 @@ export const themesList = defineRead({
   run: async (_input, { db }) => ({ themes: await readThemes(db) }),
 })
 
-export const themeAdd = defineWrite({
-  name: 'theme_add',
-  title: 'Add a theme',
-  description:
-    'Create a custom theme with colours for light and dark. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 3 on background and surface. The deck keeps its current theme until you pass the new id to settings_update.',
-  input: themeData.extend({ corners: corners.default('round') }),
-  output: z.object({ theme: themeSchema }),
-  destructive: false,
-  async prepare(theme, { db }, draft) {
-    await checkRoom(db)
-    return {
-      summary: 'Added a theme',
-      result: { theme: toTheme(draft.create(themeType, checkContrast(theme))) },
-    }
-  },
-})
-
-const target = {
-  id: z.string().min(1).max(100).describe('The id of a custom theme.'),
-  version: z.number().int().min(1).describe('The version you last read.'),
-}
-
 async function findTheme(db: D1Database, id: string) {
   if (builtIn.some((theme) => theme.id === id)) {
     throw new CommandError('conflict', 'Built-in themes cannot be changed. Add a new one instead.')
@@ -118,49 +97,50 @@ async function findTheme(db: D1Database, id: string) {
   return findRecord(db, themeType, id)
 }
 
-export const themeUpdate = defineWrite({
-  name: 'theme_update',
-  title: 'Edit a theme',
+export const themeEdit = defineWrite({
+  name: 'theme_edit',
+  title: 'Add, change or delete a theme',
   description:
-    'Change a custom theme. Read it with themes_list first and pass its version. Send only what should change. The same contrast rules apply as for theme_add.',
+    'Change the deck’s custom themes, which have colours for light and dark. To add one, give its name and every colour. To update one, read it with themes_list and send only what should change. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 3 on background and surface. Deleting moves it to the trash, and is refused while the deck uses it. A new theme is not used until you pass its id to settings_update.',
   input: z.object({
-    ...target,
-    name: name.optional(),
-    corners: corners.optional(),
+    ...editTarget('themes_list'),
+    name: name.optional().describe('Needed for add.'),
+    corners: corners.optional().describe('Round if left out when adding.'),
     light: colours.partial().optional(),
     dark: colours.partial().optional(),
   }),
   output: z.object({ theme: themeSchema }),
   destructive: true,
-  async prepare({ id, version, ...changes }, { db }, draft) {
-    const before = await findTheme(db, id)
-    const theme = themeData.parse({
-      name: changes.name ?? before.data.name,
-      corners: changes.corners ?? before.data.corners,
-      light: { ...before.data.light, ...changes.light },
-      dark: { ...before.data.dark, ...changes.dark },
-    })
-    return {
-      summary: 'Edited a theme',
-      result: { theme: toTheme(draft.update(themeType, before, version, checkContrast(theme))) },
+  async prepare({ action, id, version, ...changes }, { db }, draft) {
+    if (action === 'add') {
+      const parsed = themeData.safeParse({ corners: 'round', ...changes })
+      if (!parsed.success) {
+        const missing = parsed.error.issues.map(({ path }) => path.join('.')).join(', ')
+        throw new CommandError('invalid_input', `A new theme also needs: ${missing}.`)
+      }
+      await checkRoom(db)
+      const theme = toTheme(draft.create(themeType, checkContrast(parsed.data)))
+      return { summary: 'Added a theme', result: { theme } }
     }
-  },
-})
 
-export const themeDelete = defineWrite({
-  name: 'theme_delete',
-  title: 'Delete a theme',
-  description:
-    'Move a custom theme to the trash. Refused while the deck is using it. It can be restored with undo or trash_restore.',
-  input: z.object(target),
-  output: z.object({ id: z.string() }),
-  destructive: true,
-  async prepare({ id, version }, { db }, draft) {
-    const [before, settings] = await Promise.all([findTheme(db, id), readSettings(db)])
-    if (settings.theme === id) {
-      throw new CommandError('conflict', 'The deck is using this theme. Switch to another first.')
+    const target = needTarget({ id, version })
+    const before = await findTheme(db, target.id)
+    if (action === 'delete') {
+      if ((await readSettings(db)).theme === target.id) {
+        throw new CommandError('conflict', 'The deck is using this theme. Switch to another first.')
+      }
+      const theme = toTheme(draft.trash(themeType, before, target.version))
+      return { summary: 'Deleted a theme', result: { theme } }
     }
-    draft.trash(themeType, before, version)
-    return { summary: 'Deleted a theme', result: { id } }
+    const data = checkContrast(
+      themeData.parse({
+        name: changes.name ?? before.data.name,
+        corners: changes.corners ?? before.data.corners,
+        light: { ...before.data.light, ...changes.light },
+        dark: { ...before.data.dark, ...changes.dark },
+      }),
+    )
+    const theme = toTheme(draft.update(themeType, before, target.version, data))
+    return { summary: 'Edited a theme', result: { theme } }
   },
 })

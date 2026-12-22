@@ -30,7 +30,7 @@ export async function handleApi(
   }
 
   const body = await request.arrayBuffer()
-  if (body.byteLength > MAX_BODY_BYTES) {
+  if (body.byteLength > (command.maxBytes ?? MAX_BODY_BYTES)) {
     return errorResponse(413, 'too_large', 'The request is too large.')
   }
   let input: unknown
@@ -44,6 +44,7 @@ export async function handleApi(
     return json(
       await executeCommand(command, input, {
         db: env.DB,
+        files: env.FILES ?? null,
         actor: { ...identity, via: 'ui', client: null },
       }),
     )

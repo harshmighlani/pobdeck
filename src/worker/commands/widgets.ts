@@ -118,6 +118,7 @@ async function checkDashboard(db: D1Database, id: string) {
 /** Saves the position of each widget that has moved, skipping new ones. */
 function savePositions(draft: Draft, widgets: StoredWidget[], boxes: Placed[], layout: Layout) {
   const field = layout === 'phone' ? 'phone' : 'position'
+  const versions = new Map(widgets.map(({ id, version }) => [id, version]))
   for (const { id, ...position } of boxes) {
     const widget = widgets.find((candidate) => candidate.id === id)
     if (!widget) continue
@@ -126,8 +127,9 @@ function savePositions(draft: Draft, widgets: StoredWidget[], boxes: Placed[], l
       continue
     }
     const data = { ...widget.data, [field]: position }
-    draft.set(widgetType, widget, { data, deletedAt: null })
+    versions.set(id, draft.set(widgetType, widget, { data, deletedAt: null }).version)
   }
+  return versions
 }
 
 function checkSettings(type: string, value: Record<string, unknown>): Record<string, unknown> {
@@ -316,7 +318,11 @@ export const dashboardArrange = defineWrite({
       .max(MAX_WIDGETS),
   }),
   output: z.object({
-    widgets: z.array(z.object({ id: z.string(), position })).describe('The whole new layout.'),
+    widgets: z
+      .array(z.object({ id: z.string(), version: z.number().int(), position }))
+      .describe(
+        'The whole new layout, with the versions to pass if you arrange the other one next.',
+      ),
   }),
   destructive: true,
   async prepare({ layout, widgets: moves }, { db }, draft) {
@@ -340,13 +346,19 @@ export const dashboardArrange = defineWrite({
       boxes.set(id, { id, ...position })
     }
     const arranged = settle([...boxes.values()], new Set(moves.map(({ id }) => id)))
-    savePositions(draft, widgets, arranged, layout)
+    const versions = savePositions(draft, widgets, arranged, layout)
     if (draft.isEmpty) {
       throw new CommandError('conflict', 'The widgets are already in those positions.')
     }
     return {
       summary: moves.length === 1 ? 'Moved a widget' : 'Rearranged the dashboard',
-      result: { widgets: arranged.map(({ id, ...position }) => ({ id, position })) },
+      result: {
+        widgets: arranged.map(({ id, ...position }) => ({
+          id,
+          version: versions.get(id)!,
+          position,
+        })),
+      },
     }
   },
 })

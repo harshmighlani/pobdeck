@@ -60,7 +60,17 @@ export interface ModuleUi {
   results?: Record<string, ResultType>
   /** What the search palette can add from the text typed there. */
   quickAdd?: QuickAdd[]
+  /** Inputs that its widget settings name with `editor`. */
+  editors?: Record<string, SettingEditor>
 }
+
+/** An input for one widget setting. The label and hint are drawn around it. */
+export type SettingEditor = ComponentType<{
+  id: string
+  value: string
+  onChange: (value: string) => void
+  required: boolean
+}>
 
 export interface ResultType {
   label: string

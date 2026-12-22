@@ -5,7 +5,7 @@ import { command, testEnv } from './helpers.js'
 it('keeps the notes and activity a Release 0 deck already has', async () => {
   const { DB: db, TEST_MIGRATIONS: migrations } = testEnv
   await db.exec(
-    'DROP TABLE changes; DROP TABLE activity; DROP TABLE notes; DROP TABLE settings; DROP TABLE widgets; DROP TABLE dashboards; DROP TABLE themes; DROP TABLE tasks; DROP TABLE task_columns; DROP TABLE task_categories; DROP TABLE habits; DROP TABLE habit_check_ins; DROP TABLE tracked_items; DROP TABLE d1_migrations;',
+    'DROP TABLE changes; DROP TABLE activity; DROP TABLE notes; DROP TABLE settings; DROP TABLE widgets; DROP TABLE dashboards; DROP TABLE themes; DROP TABLE tasks; DROP TABLE task_columns; DROP TABLE task_categories; DROP TABLE habits; DROP TABLE habit_check_ins; DROP TABLE tracked_items; DROP TABLE images; DROP TABLE d1_migrations;',
   )
   await applyD1Migrations(db, migrations.slice(0, 1))
 

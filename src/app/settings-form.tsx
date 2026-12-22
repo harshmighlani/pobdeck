@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { FieldSchema } from './api.js'
 import { useCommand } from './deck.js'
+import { settingEditors } from './modules.js'
 
 type Values = Record<string, unknown>
 
@@ -73,13 +74,16 @@ function Field(props: FieldProps) {
     className: 'pds-input',
     'aria-describedby': schema.description ? `${id}-hint` : undefined,
   }
+  const Editor = schema.editor === undefined ? undefined : settingEditors[schema.editor]
   const text = { ...common, value: String(value), minLength: schema.minLength }
   return (
     <div className="grid gap-2">
       <label htmlFor={id} className="pds-label">
         {label}
       </label>
-      {schema.optionsFrom ? (
+      {Editor ? (
+        <Editor id={id} value={String(value)} onChange={onChange} required={required} />
+      ) : schema.optionsFrom ? (
         <OptionsField
           {...common}
           from={schema.optionsFrom}

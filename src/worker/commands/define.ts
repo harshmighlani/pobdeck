@@ -11,6 +11,8 @@ export interface Actor {
 
 export interface CommandContext {
   db: D1Database
+  /** Null if this deck has no file storage. */
+  files: R2Bucket | null
   now: string
 }
 
@@ -20,6 +22,10 @@ interface CommandBase<I extends z.ZodObject, O extends z.ZodObject> {
   description: string
   input: I
   output: O
+  /** The largest request the page can send, if this takes more than text. */
+  maxBytes?: number
+  /** True if it can contact other sites. */
+  openWorld?: boolean
 }
 
 export interface ReadCommand<

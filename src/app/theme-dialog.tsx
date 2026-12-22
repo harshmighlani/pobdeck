@@ -63,7 +63,11 @@ export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose
                       aria-label={`Delete ${theme.name}`}
                       disabled={busy}
                       onClick={() =>
-                        void act('theme_delete', { id: theme.id, version: theme.version })
+                        void act('theme_edit', {
+                          action: 'delete',
+                          id: theme.id,
+                          version: theme.version,
+                        })
                       }
                     >
                       Delete

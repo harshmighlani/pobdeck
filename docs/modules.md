@@ -5,10 +5,10 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | File | Purpose |
 | --- | --- |
 | `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results` and `quickAdd`. |
+| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd` and `editors`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits` and `src/modules/tracker` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -20,6 +20,10 @@ Give each record type a table with the same columns as `notes` in `migrations/00
 
 D1 limits how many queries one request can make, to 50 on the free plan. Read several records with `findRecords`, not one at a time. `arrange` changes the order of records that have an `order`.
 
+For a record with a file, set `hasFile` on its type and call `draft.attach` when creating it. The file is served at `/files/<table>/<id>`, and is deleted when the record is deleted for good. Set `maxBytes` on the command if the page sends more than 64 KB.
+
+To keep the list of tools short, use one command with an `action` for adding, changing and deleting. `editTarget` and `needTarget` in `src/worker/commands/edit.ts` help with that. Use `orNull` for a value that can be none, because some agents send an empty string.
+
 ## Widgets
 
 A widget type's settings are a Zod schema. It checks what agents send, tells them what is allowed, and generates the edit form. For the form to work:
@@ -28,7 +32,7 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 - give every field a title with `.meta({ title: '…' })`
 - give every field a default unless it is required
 
-A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result.
+A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result. For anything else, name one of the module's own inputs with `editor`, and export it in `editors`.
 
 A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
 

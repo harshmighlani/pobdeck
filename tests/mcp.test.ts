@@ -47,8 +47,8 @@ describe.each<[Era, string]>([
           'dashboard_arrange',
           'dashboard_rename',
           'dashboard_delete',
-          'theme_update',
-          'theme_delete',
+          'theme_edit',
+          'image_edit',
           'tasks_update',
           'tasks_delete',
           'task_column_edit',
@@ -152,7 +152,12 @@ describe.each<[Era, string]>([
     const [dark, light, mid] = ['#101010', '#fafafa', '#404040']
     const mode = { background: light, surface: light, panel: light, primaryText: light }
     const colours = { ...mode, text: dark, secondaryText: dark, primary: dark, border: mid }
-    const { theme } = await call('theme_add', { name: 'Ink', light: colours, dark: colours })
+    const { theme } = await call('theme_edit', {
+      action: 'add',
+      name: 'Ink',
+      light: colours,
+      dark: colours,
+    })
     await call('settings_update', { version: 1, theme: theme.id })
     const deck = await call('deck_overview', {})
     expect(deck.dashboards.map((item: any) => item.widgets.length)).toEqual([0, 1])

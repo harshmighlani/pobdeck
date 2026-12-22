@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { OPEN_STATUSES, STATUSES } from '../../shared/tracker.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
+import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
 import {
   findRecords,
@@ -140,10 +141,9 @@ const fields = {
   url: z
     .union([z.literal(''), z.url({ protocol: /^https?$/ }).max(2000)])
     .describe('A page to open for it, such as a parcel’s tracking page. Empty for none.'),
-  date: z.iso
-    .date('Use a date like 2026-12-31.')
-    .nullable()
-    .describe('When something next happens or is due, or null.'),
+  date: orNull(z.iso.date('Use a date like 2026-12-31.')).describe(
+    'When something next happens or is due, or null.',
+  ),
   request: z
     .string()
     .trim()

@@ -172,7 +172,7 @@ How stage 4 works:
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** items 1 to 3 and 7 live, and item 4 built, 22 December 2026.
+**Status:** items 1 to 4 and 7 live, 22 December 2026. Item 6 is left.
 
 How tasks work:
 
@@ -186,7 +186,7 @@ What the module review found:
 
 - The contract held. Habits needed no change to it.
 - Form parts, colours, reordering and reading several records moved from Tasks into shared code.
-- The PRD aims for under 40 tools. Merging the six for task columns and categories into two leaves 39 with the Tracker and `record_read`, so Release 3 needs either more merging or a way to switch modules off.
+- The PRD aims for under 40 tools. Merging the six for task columns and categories into two leaves 39 with the Tracker and `record_read`, so Release 3 needs either more merging or a way to switch modules off. Images added two, and merging the three theme tools into one kept the total at 39.
 
 How habits work:
 
@@ -208,6 +208,13 @@ How the command palette works:
 - `record_read` reads any one item. Lists leave out older notes and done tasks, so neither the page nor an agent could open those after finding them.
 - Enter pressed before results arrive waits for them, so it opens a match instead of adding a duplicate.
 
+What the first real use found, when an agent rebuilt the owner's dashboard:
+
+- It worked in one go: 31 tracked items in one call, two habits with their history, and 11 widgets.
+- Its client could not send a null date. An empty string or the word null now count as none.
+- It had to read the deck again between arranging the desktop and phone layouts. Arranging now returns the new versions.
+- A habit cannot have a planned day off, which breaks a streak. Consider this later.
+
 ### Replacing the owner's current dashboard
 
 POBdeck should be able to recreate the page the owner uses now, which an agent republishes as a snapshot. Compared on 22 December 2026:
@@ -219,7 +226,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 | Summary of the day, and headline numbers | Text, list and number widgets, which an agent can update |
 | Habit streaks | Habits |
 | Coming up, from work and family calendars | Release 4. An agent could show it in a list widget until then |
-| Picture of the day | Release 3, image widget |
+| Picture of the day | Image widget, brought forward from Release 3 |
 | Small game | Custom HTML widget. Tried with a small game |
 | Search | Search palette, for the whole deck |
 | Show or hide sections | Add, remove and arrange widgets |
@@ -233,6 +240,8 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 2. **Notes.** Nested pages, slash menu, page links, search, Markdown import and export. Widgets: pinned note, recent pages, quick capture.
 3. **Block editing for agents.** Stable block ids, so an agent can change one block without rewriting the page.
 4. **Images and icons.** R2 uploads with type and size limits, served only through the signed-in Worker. Built-in icons, emoji and covers. Widgets: image, photo rotation, link tiles.
+
+**Status:** images from item 4 built early, 22 December 2026, because the owner's current dashboard has a daily picture. Icons, emoji, covers, photo rotation and link tiles are left.
 
 **Done when:** a set of test notes survives agent to editor to agent with nothing lost.
 

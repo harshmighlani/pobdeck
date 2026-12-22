@@ -1,6 +1,7 @@
 import type { Authenticate } from './access.js'
 import { handleApi } from './api.js'
 import type { DeckEnv } from './env.js'
+import { handleFile } from './files.js'
 import { handleFrame } from './frames.js'
 import { errorResponse, secure } from './http.js'
 import { handleMcp } from './mcp.js'
@@ -11,7 +12,7 @@ export interface AppOptions {
   contentSecurityPolicy: string | null
 }
 
-const DATA_ROUTES = ['/mcp', '/api', '/frames']
+const DATA_ROUTES = ['/mcp', '/api', '/frames', '/files']
 const isDataRoute = (path: string) =>
   DATA_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))
 
@@ -39,6 +40,7 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
       return handleMcp(request, env, ctx, auth.identity)
     }
     if (url.pathname.startsWith('/frames/')) return handleFrame(request, env)
+    if (url.pathname.startsWith('/files/')) return handleFile(request, env)
     if (isDataRoute(url.pathname)) return handleApi(request, env, auth.identity)
     return env.ASSETS.fetch(request)
   }

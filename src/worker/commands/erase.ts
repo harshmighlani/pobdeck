@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { definePageOnly } from './define.js'
 import { CommandError } from './errors.js'
-import { findRecord } from './store.js'
+import { fileKey, findRecord } from './store.js'
 import { recordType, recordTypes } from './types.js'
 
 /**
@@ -20,7 +20,7 @@ export const trashErase = definePageOnly({
       .max(100),
   }),
   output: z.object({ erased: z.number().int() }),
-  async run({ items }, { db, now, actor }) {
+  async run({ items }, { db, files, now, actor }) {
     const records = await Promise.all(
       items.map(async ({ type: name, id }) => {
         const type = recordType(name)
@@ -77,6 +77,11 @@ export const trashErase = definePageOnly({
       }
       throw error
     }
+    const keys = groups.flatMap(({ type, ids }) =>
+      type.hasFile ? ids.map((id) => fileKey(type, id)) : [],
+    )
+    // The records are gone by now, so a failure here leaves a file that nothing points at.
+    if (files && keys.length > 0) await files.delete(keys)
     return { erased: total }
   },
 })

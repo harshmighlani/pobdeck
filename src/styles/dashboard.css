@@ -390,6 +390,55 @@
     min-height: calc(var(--pds-space-16) * 2);
     border: 0;
   }
+  .deck-image {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pds-space-2);
+    height: 100%;
+    margin: 0;
+  }
+  .deck-image img {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border-radius: var(--pds-radius-card);
+    object-fit: cover;
+  }
+  .deck-image img[data-fit='contain'] {
+    object-fit: contain;
+  }
+  .deck-image-preview {
+    width: 100%;
+    max-height: 40dvh;
+    border-radius: var(--pds-radius-card);
+    object-fit: contain;
+  }
+  .deck-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--pds-space-16) * 2), 1fr));
+    gap: var(--pds-space-4);
+  }
+  .deck-thumbnail {
+    display: grid;
+    gap: var(--pds-space-2);
+    width: 100%;
+    border-radius: var(--pds-radius-card);
+    font: var(--pds-type-body);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .deck-thumbnail:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .deck-thumbnail img {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--pds-radius-card);
+    background: var(--pds-panel);
+    object-fit: cover;
+  }
   .deck-embed {
     display: flex;
     flex-direction: column;

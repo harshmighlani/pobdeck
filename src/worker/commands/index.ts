@@ -8,14 +8,7 @@ import { CommandError } from './errors.js'
 import { recordRead, search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
-import {
-  resolveTheme,
-  themeAdd,
-  themeDelete,
-  themeSchema,
-  themesList,
-  themeUpdate,
-} from './themes.js'
+import { resolveTheme, themeEdit, themeSchema, themesList } from './themes.js'
 import { trashList, trashRestore } from './trash.js'
 import { recordTypes } from './types.js'
 import {
@@ -87,9 +80,7 @@ export const commands: readonly Command[] = [
   trashErase,
   settingsUpdate,
   themesList,
-  themeAdd,
-  themeUpdate,
-  themeDelete,
+  themeEdit,
 ]
 
 /**
@@ -99,20 +90,20 @@ export const commands: readonly Command[] = [
 export async function executeCommand(
   command: Command,
   rawInput: unknown,
-  { db, actor }: { db: D1Database; actor: Actor },
+  { db, files = null, actor }: { db: D1Database; files?: R2Bucket | null; actor: Actor },
 ): Promise<Record<string, unknown>> {
   const input = command.input.parse(rawInput)
   const now = new Date().toISOString()
-  if (command.access === 'read') return command.run(input, { db, now })
+  if (command.access === 'read') return command.run(input, { db, files, now })
   if (command.access === 'page') {
     if (actor.via !== 'ui') throw new CommandError('conflict', 'This can only be done on the page.')
-    return command.run(input, { db, now, actor })
+    return command.run(input, { db, files, now, actor })
   }
 
   const { dryRun, ...change } = input
   const draft = new Draft(actor, now)
-  const { result, summary, undoes } = await command.prepare(change, { db, now }, draft)
+  const { result, summary, undoes } = await command.prepare(change, { db, files, now }, draft)
   if (dryRun) return { ...result, dryRun: true }
-  const activityId = await draft.commit(db, { command: command.name, summary, undoes })
+  const activityId = await draft.commit(db, files, { command: command.name, summary, undoes })
   return { ...result, activityId }
 }

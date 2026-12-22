@@ -19,3 +19,8 @@ export const resultTypes: NonNullable<ModuleUi['results']> = Object.assign(
 export const quickAdds = modules
   .flatMap(({ quickAdd }) => quickAdd ?? [])
   .sort((a, b) => a.order - b.order)
+
+export const settingEditors: NonNullable<ModuleUi['editors']> = Object.assign(
+  {},
+  ...modules.map(({ editors }) => editors),
+)

@@ -37,6 +37,7 @@ const examples: Record<string, object> = {
   tasks_due: {},
   tasks_column: {},
   tasks_count: {},
+  image: { image: 'any' },
   tracker_attention: {},
   tracker_items: {},
   habits_today: {},
@@ -143,8 +144,8 @@ describe('arranging', () => {
       widgets: [{ id: b!.id, version: 1, position }],
     })
     expect(moved.widgets).toEqual([
-      { id: b!.id, position },
-      { id: a!.id, position: { x: 0, y: 2, w: 4, h: 3 } },
+      { id: b!.id, version: 2, position },
+      { id: a!.id, version: 2, position: { x: 0, y: 2, w: 4, h: 3 } },
     ])
     expect(await rows()).toEqual([
       ['B', 0, 0],
@@ -167,4 +168,20 @@ describe('arranging', () => {
     const right = { ...position, x: 4 }
     await refused('dashboard_arrange', arrange({ position: right }), 409, /version 2/)
   })
+})
+
+it('gives new versions when arranging, so the other layout can follow', async () => {
+  const [a, b] = (
+    await ok<{ widgets: Widget[] }>('widgets_add', { widgets: [text('a'), text('b')] })
+  ).widgets
+  const arrange = (layout: string, id: string, version: number, x: number) =>
+    ok<{ widgets: { id: string; version: number }[] }>('dashboard_arrange', {
+      layout,
+      widgets: [{ id, version, position: { x, y: 0, w: 2, h: 2 } }],
+    })
+  const { widgets } = await arrange('desktop', a!.id, 1, 6)
+  const version = (id: string) => widgets.find((widget) => widget.id === id)!.version
+  expect(version(a!.id)).toBe(2)
+  await arrange('phone', a!.id, version(a!.id), 2)
+  await arrange('phone', b!.id, (await read()).find(({ id }) => id === b!.id)!.version, 0)
 })

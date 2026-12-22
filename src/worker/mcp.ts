@@ -42,13 +42,14 @@ export function handleMcp(
             annotations: {
               readOnlyHint: command.access === 'read',
               destructiveHint: command.access === 'write' && command.destructive,
-              openWorldHint: false,
+              openWorldHint: command.openWorld ?? false,
             },
           },
           async (input: unknown) => {
             try {
               const result = await executeCommand(command, input, {
                 db: env.DB,
+                files: env.FILES ?? null,
                 actor: { ...identity, via: 'mcp', client: describeClient(server, request) },
               })
               return {

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addDays, nextDate, WEEKDAYS, type Repeat } from '../../shared/dates.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
+import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
 import { findRecord, findRecords, type Draft } from '../../worker/commands/store.js'
 import {
@@ -34,15 +35,15 @@ const fields = {
   title: z.string().trim().min(1).max(200),
   notes: z.string().trim().max(4000).describe('More detail, as plain text.'),
   column: id.describe('A column id from tasks_list. The done column completes the task.'),
-  category: id.nullable().describe('A category id from tasks_list, or null for none.'),
-  due: date.nullable().describe('A date such as 2026-12-31, or null for none.'),
+  category: orNull(id).describe('A category id from tasks_list, or null for none.'),
+  due: orNull(date).describe('A date such as 2026-12-31, or null for none.'),
   priority: z.enum(PRIORITIES),
   subtasks: z
     .array(z.object({ text: z.string().trim().min(1).max(200), done: z.boolean().default(false) }))
     .max(100)
     .describe('Steps within the task. Replaces the whole list.'),
-  repeat: z
-    .object({
+  repeat: orNull(
+    z.object({
       every: z.number().int().min(1).max(365).default(1),
       unit: z.enum(['day', 'week', 'month', 'year']),
       weekdays: z
@@ -50,11 +51,10 @@ const fields = {
         .max(7)
         .default([])
         .describe('With week only: which days. Empty means the weekday of the due date.'),
-    })
-    .nullable()
-    .describe(
-      'Completing the task creates the next one, due on the next date that is still to come. Counted from the due date, or from today if there is none. Null for no repeat.',
-    ),
+    }),
+  ).describe(
+    'Completing the task creates the next one, due on the next date that is still to come. Counted from the due date, or from today if there is none. Null for no repeat.',
+  ),
 }
 
 const countsSchema = z.object({
@@ -354,8 +354,7 @@ export const tasksUpdate = defineWrite({
           ...target,
           ...z.object(fields).partial().shape,
           done: z.boolean().optional(),
-          before: id
-            .nullable()
+          before: orNull(id)
             .optional()
             .describe('Place it above this task in its column, or at the bottom if null.'),
         }),

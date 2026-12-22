@@ -52,6 +52,8 @@ export interface FieldSchema {
   labels?: Record<string, string>
   /** A read command and the list in its result to choose from, by `id` and `name`. */
   optionsFrom?: { command: string; list: string }
+  /** A module's own input for this value, by its name in `editors`. */
+  editor?: string
   format?: string
   minLength?: number
   maxLength?: number

@@ -94,3 +94,8 @@ it('deletes to the trash, and is found by search', async () => {
   await ok('trash_restore', { type: 'tracked item', id: item!.id })
   expect(await titles()).toEqual(['Parcel'])
 })
+
+it('takes an empty date, or the word null, as no date', async () => {
+  const { items } = await save({ title: 'A', date: '' }, { title: 'B', date: 'null' })
+  expect(items.map(({ date }) => date)).toEqual([null, null])
+})

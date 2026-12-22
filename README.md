@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, image, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -54,6 +54,8 @@ npm run try:mcp -- "Hello from an agent"
 | `tracker_list` | Reads tracked items, by status or group, with counts |
 | `tracker_save` | Adds or updates up to 50 tracked items as one change |
 | `tracker_delete` | Moves a tracked item to the trash |
+| `images_list` | Reads the names, descriptions and ids of images |
+| `image_edit` | Adds an image from the web or as data, changes its words or deletes it |
 | `activity_list` | Lists recent changes, who made them and whether they can be undone |
 | `activity_get` | Shows what one change replaced |
 | `undo` | Undoes one change, whoever made it |
@@ -61,9 +63,7 @@ npm run try:mcp -- "Hello from an agent"
 | `trash_restore` | Puts a deleted item back |
 | `settings_update` | Sets the theme, light or dark, the time zone and when a new day starts |
 | `themes_list` | Lists the themes and their colours |
-| `theme_add` | Adds a custom theme, if its text is readable |
-| `theme_update` | Changes a custom theme |
-| `theme_delete` | Moves a custom theme to the trash |
+| `theme_edit` | Adds, changes or deletes a custom theme. Its text must be readable |
 
 The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
 
@@ -97,6 +97,16 @@ The tracker holds things an agent is following for you, such as a delivery or a 
 
 An item can hold a request for you to copy into your chat with the agent. POBdeck cannot send it for you.
 
+## Images
+
+Upload pictures on the **Images** page or while adding an image widget. The browser shrinks them to 2,000 pixels and removes hidden details such as where a photo was taken. Animated GIFs are sent unchanged, up to 2 MB.
+
+An agent can send an image as data, up to 2 MB, or give a public `https` address for the deck to copy, up to 5 MB. The deck decides the type from the content, and refuses SVG because it can hold scripts. Images are served only to someone who is signed in. Deleting one for good deletes its file.
+
+An address an agent gives is requested from the internet, so it could carry text out of the deck to that site. Embed widgets have the same risk. Connect only agents you trust.
+
+Images are kept in Cloudflare R2, which you turn on in the Cloudflare dashboard. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB. A deck holds up to 1,000 images.
+
 ## Custom HTML and embeds
 
 Agents can write their own HTML, CSS and JavaScript for a widget. It runs in a sandboxed frame that cannot reach the deck, its cookies or the network, and cannot open or move to another page. Browsers that ignore the `webrtc` security rule have WebRTC removed by a script instead, which hostile HTML could undo. It would still have no deck data to send, but do not type anything private into a widget you do not trust.
@@ -107,7 +117,7 @@ An embed shows another website inside a widget. That site knows you visited it, 
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
 
-The button copies this repo to your own GitHub or GitLab account, creates the D1 database and deploys the Worker. Your deck then shows only a setup guide until you finish the [Access](#access) steps.
+The button copies this repo to your own GitHub or GitLab account, creates the D1 database and the R2 bucket and deploys the Worker. Your deck then shows only a setup guide until you finish the [Access](#access) steps.
 
 If the deployment fails while applying migrations, give the build's API token D1 edit permission and run it again.
 
@@ -116,6 +126,7 @@ To deploy from your own computer instead:
 ```sh
 npx wrangler login
 npx wrangler d1 create pobdeck
+npx wrangler r2 bucket create pobdeck-files
 npm run deploy
 ```
 
