@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "types": ["@cloudflare/vitest-plugin/types", "node"]
+  },
+  "include": ["worker-configuration.d.ts", "src/worker", "tests", "vite.config.ts", "vitest.config.ts"]
+}

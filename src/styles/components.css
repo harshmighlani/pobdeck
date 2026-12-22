@@ -1,0 +1,88 @@
+/* The parts of the design system that Release 0 uses. Values come from tokens only. */
+@layer components {
+  .pds-button,
+  .pds-input {
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--pds-radius-control);
+    padding: 0 var(--pds-space-4);
+    min-height: var(--pds-control-md);
+    transition: background-color var(--pds-motion-fast);
+  }
+  :is(.pds-button, .pds-input):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .pds-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: var(--pds-type-label);
+    cursor: pointer;
+    background: var(--pds-primary);
+    color: var(--pds-primary-foreground);
+  }
+  .pds-button:enabled:hover {
+    background: var(--pds-primary-hover);
+  }
+  .pds-button:enabled:active {
+    background: var(--pds-primary-active);
+  }
+  .pds-button:disabled {
+    background: var(--pds-disabled);
+    color: var(--pds-disabled-foreground);
+    border-color: var(--pds-border);
+    cursor: not-allowed;
+  }
+  .pds-input {
+    width: 100%;
+    min-width: 0;
+    background: var(--pds-surface);
+    color: var(--pds-foreground);
+    border-color: var(--pds-input-border);
+    font: var(--pds-type-body);
+  }
+  .pds-textarea {
+    display: block;
+    resize: vertical;
+    padding-block: var(--pds-space-3);
+    border-radius: var(--pds-radius-card);
+  }
+  .pds-label {
+    font: var(--pds-type-label);
+  }
+  .pds-hint {
+    font: var(--pds-type-secondary);
+    color: var(--pds-muted-foreground);
+  }
+  .pds-card {
+    padding: var(--pds-space-6);
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+    box-shadow: var(--pds-shadow-subtle);
+  }
+  .pds-card-title {
+    font: var(--pds-type-section);
+  }
+  .pds-panel {
+    background: var(--pds-panel);
+    border-radius: var(--pds-radius-panel);
+    padding: var(--pds-space-4);
+  }
+  .pds-metric {
+    font: var(--pds-type-metric);
+    font-variant-numeric: tabular-nums;
+  }
+  .pds-alert {
+    padding: var(--pds-space-3) var(--pds-space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--pds-radius-card);
+    background: var(--pds-danger-subtle);
+    color: var(--pds-danger);
+  }
+  .pds-page-title {
+    font: var(--pds-type-page);
+    letter-spacing: var(--pds-tracking-page);
+  }
+}

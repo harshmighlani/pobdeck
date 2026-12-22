@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pobdeck",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Every request reaches the Worker first, so nothing is served before the Access check.
+  "assets": { "binding": "ASSETS", "run_worker_first": true },
+  // No database_id: this is a public repo, and Cloudflare fills it in on deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "pobdeck", "migrations_dir": "migrations" }]
+}

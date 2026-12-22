@@ -1,0 +1,10 @@
+{
+  // Local development only. Its entry file supplies a fake identity. Never deploy this config.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pobdeck",
+  "main": "./src/worker/dev.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "pobdeck", "migrations_dir": "migrations" }]
+}

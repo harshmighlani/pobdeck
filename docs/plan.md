@@ -1,0 +1,186 @@
+# POBdeck: build plan
+
+Draft, 22 December 2026. Covers Releases 0 to 5 from the [PRD](PRD.md).
+Release 0 is planned in detail. Later releases are outlines, to be revised when
+the release before them is finished.
+
+## Decisions that shape every release
+
+| Topic | Plan |
+| --- | --- |
+| Agent sign-in | Keep `/mcp` behind Access and turn on Managed OAuth. Exclude it from Access only if a client cannot sign in that way (see Release 0, step 4). |
+| Token checks | Verify `Cf-Access-Jwt-Assertion` with `jose`: signature, issuer and audience, on every data and MCP request. |
+| MCP server | `createMcpHandler` from `agents/mcp/server`: stateless, streamable HTTP, no Durable Object. |
+| Command layer | Each command declares a name, a Zod input schema, a read or write flag and a handler. The web API and the MCP tools are both generated from that list. |
+| Front end | React 19, Tailwind 4 and Vite, matching the design system. npm for packages. |
+| Design system | Copy what POBdeck needs into this repo. The design system package is private and unpublished, so a stranger's build could not install it. |
+| Local development | A separate dev entry file supplies a fake identity. The deployed Worker never imports it, so no setting can switch it on in production. |
+
+## Release 0: spike
+
+**Goal:** prove agent sign-in and one-click deploy before building any module.
+
+### Step 1: build and test locally
+
+- Set up the repo: Git, TypeScript, Vite with the Cloudflare plugin, Vitest, Wrangler config with no resource ids.
+- One migration creating one `records` table. It holds notes and activity entries, told apart by a `kind` column, because Release 0 allows only one table.
+- Three commands: `deck_overview`, `notes_add` and `activity_list`. A note and its activity entry are written in one D1 batch, so neither can exist alone.
+- Access token checks. With no Access settings, every route returns the setup guide or an error, never data.
+- A placeholder page in the Fun theme that shows notes and activity, and refreshes every few seconds.
+- Tests for the commands, the MCP tools, and missing, expired, wrongly signed, wrong-issuer and wrong-audience tokens.
+
+**Done when:** the tests pass, and the page shows a note added through a local MCP client.
+
+**Status: done, 22 December 2026.** Built and checked locally only. Two findings:
+
+- Stay on version 1 of `@cloudflare/vite-plugin`. Version 2 drops Wrangler config, and the deploy button then ignores the `deploy` script, so a new owner's migrations would not run.
+- `agents` needs one exact version of `@modelcontextprotocol/server` (2.4.0 for `agents` 0.37.1). Upgrade the two together.
+
+### Step 2: deploy privately
+
+- Create a private GitHub repo and connect it to Workers Builds.
+- The `deploy` script applies migrations by binding name, then runs `wrangler deploy`.
+- Store the Access team domain and audience as Worker secrets, so a later deploy does not remove them.
+- Check that a push to main deploys, and that the deck serves only the setup guide.
+
+**Owner does:** authorise Cloudflare to read the repo.
+
+### Step 3: turn on Access
+
+- Create the Access application, allow only the owner, and enable Managed OAuth with dynamic client registration.
+- Add the agents' callback addresses to the allowed list:
+  - Claude: `https://claude.ai/api/mcp/auth_callback`
+  - Copilot declarative agent: `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`
+  - Copilot Studio: the address it shows after the connection is created, if it shows one
+  - Muse: not documented, so read it from the failed sign-in attempt
+- Try the `workers.dev` address first, because that is what a new owner will have. If Managed OAuth does not work there, use a custom domain and record that a domain is required.
+- Confirm that requests without a sign-in get no data from the page, the API, `/mcp` or preview addresses.
+
+**Owner does:** the Access dashboard steps. The current Wrangler login has no Access permissions.
+
+### Step 4: connect the agents
+
+Test in this order: Claude, Copilot, Muse. For each, record sign-in, a read, a write, the write appearing on the page, and reconnecting after the access token expires (15 minutes by default).
+
+If a client fails, first rule out callback addresses and bot blocking. If Access itself is the cause:
+
+1. Move sign-in for agents into the Worker with `@cloudflare/workers-oauth-provider`, which needs a KV namespace.
+2. Make only `/mcp`, the token and registration routes, and the OAuth discovery routes public in Access.
+3. Keep the approval page behind Access, so only the owner can approve an agent.
+4. Change the rule in `CLAUDE.md`: `/mcp` would then check the Worker's own tokens, not the Access token.
+
+Never make `/mcp` public without step 1 in place. Doing so would let anyone read and write the deck.
+
+Use made-up notes for the Copilot test. A work tenant may also need its admin to allow the connection.
+
+### Step 5: test the deploy button
+
+- Check the repo and its history for ids, secrets and personal data, then make it public. **Needs the owner's approval.**
+- Deploy from the button into a clean Cloudflare account and record the time taken.
+- Write `docs/spike-results.md` with the results and the sign-in decision. Mark anything untested as untested.
+
+### Known limits of the spike
+
+- No undo or trash. The three tools can only add notes, so this is a stated exception to the "every write is reversible" rule. Release 1 removes it.
+- The activity log cannot always name the agent. Clients on the newer MCP protocol send their name with every request. Older ones send it only when connecting, which a stateless server cannot remember, so the log records their User-Agent header instead.
+
+## Release 1: core
+
+**Goal:** an agent can build a dashboard from nothing.
+
+1. **Storage and history.** Tables for settings, dashboards, widgets, themes, activity and trash. Every record gets an id, timestamps, version and last actor. A write with an old version number is refused.
+2. **Undo.** Each write stores the before and after states. Undo is itself a logged write, and is refused if the record has changed since.
+3. **Module contract.** A folder declares migrations, settings schema, commands, tools, screens and widgets. The build discovers it. Prove the contract with Deck widgets as the first module.
+4. **Migrations across modules.** Wrangler reads one migrations folder, so a build step gathers module migrations into one ordered list and fails if a released one changes.
+5. **Dashboard.** Grid with drag, resize, add and remove; separate desktop and phone layouts; several named dashboards; edit forms generated from settings schemas.
+6. **Theme tokens.** Fun, light and dark, stored in D1 and applied as CSS variables.
+7. **Deck widgets.** Text, number, list, chart, link, embed and custom HTML. Custom HTML runs in a sandboxed frame with no same-origin access and a content policy that blocks the network.
+8. **Agent tools.** Overview, search, schema description, layout, widget, theme, module, activity, undo and restore. Add dry runs for configuration changes and a separate read-only endpoint.
+9. **Live updates.** The page asks for changes since its last known activity entry every few seconds. This meets the 5-second target without WebSockets, which Access does not support when it is enabled per Worker.
+
+**Done when:** an agent starting from an empty deck builds a working dashboard, the owner edits it by hand, and either can undo the other's changes.
+
+**Main risk:** the module contract is wrong. Review it again after Tasks, before Habits is built.
+
+## Release 2: daily use
+
+**Goal:** the owner runs the day from it.
+
+1. **Tasks.** List and kanban, categories, custom columns, due dates, priority, subtasks and repeats. Widgets: due today, one column, counts.
+2. **Review the module contract** against what Tasks needed, and fix it.
+3. **Habits.** Daily and weekly schedules, check-ins, streaks, history grid. Widgets: today's habits, streak, heatmap.
+4. **Command palette.** Search across modules and add items from the keyboard.
+5. **Batch tools**, so an agent can plan a week in a few calls.
+6. **Installable web app** for phone use.
+
+**Decide first:** the owner's time zone and day-start setting, since due dates, repeats and streaks all depend on it. Repeats create the next task when the current one is completed.
+
+**Done when:** the owner has used it daily for two weeks without needing another task app.
+
+## Release 3: capture
+
+**Goal:** a note written by an agent can be edited by hand, and back.
+
+1. **Editor trial.** Compare BlockNote and Tiptap on Markdown round trips, bundle size and licence before choosing.
+2. **Notes.** Nested pages, slash menu, page links, search, Markdown import and export. Widgets: pinned note, recent pages, quick capture.
+3. **Block editing for agents.** Stable block ids, so an agent can change one block without rewriting the page.
+4. **Images and icons.** R2 uploads with type and size limits, served only through the signed-in Worker. Built-in icons, emoji and covers. Widgets: image, photo rotation, link tiles.
+
+**Done when:** a set of test notes survives agent to editor to agent with nothing lost.
+
+**Main risk:** Markdown cannot hold everything a block editor can. Limit version 1 to blocks that convert cleanly.
+
+## Release 4: time
+
+**Goal:** work and home events show together.
+
+1. **Own events.** Create and edit, with month, week and agenda views.
+2. **ICS feeds.** Read-only Google and Outlook feeds, refreshed by a scheduled job. Handle repeats, exceptions, time zones and all-day events.
+3. **Feed safety.** Fetch only public HTTPS addresses, with size and time limits. Treat feed addresses as secrets: never log them or return them to agents. Mark feed text as untrusted in tool results.
+4. **Widgets.** Today, next up, month.
+
+**Done when:** one work and one home feed match their source calendars for a month, including repeats and a clock change.
+
+**Check first:** whether the employer allows its calendar to be published to a personal deck.
+
+## Release 5: public
+
+**Goal:** someone else deploys it without help.
+
+1. **Theme editor** with contrast checks on save, and JSON import and export.
+2. **Setup guide** built into the deck, with a connection check that spots missing Access settings, wrong audience values and bot blocking.
+3. **Updater.** A GitHub Action that opens a pull request for each new release. Test it on a copy that is one release behind and has data in it.
+4. **Docs.** README, module authoring guide, seed data and licence.
+5. **Export.** A full download of the owner's data, which also serves as a backup before updates.
+6. **Release checks.** Accessibility, load time under 2 seconds, and a security review.
+
+**Done when:** someone who has not seen the project deploys it in under 10 minutes using only the README.
+
+## Open decisions
+
+| Decision | Needed by | Suggestion |
+| --- | --- | --- |
+| Can parts of the private design system be published here under MIT? | Release 0, step 5 | Yes, for the tokens and components used |
+| Which domain to use if `workers.dev` is not enough? | Release 0, step 3 | A subdomain of one already on Cloudflare |
+| One owner, or allow a partner to sign in? | Release 1, step 1 | One owner; the actor field leaves room for more |
+| What does "images and icons" mean? | Release 3 | A library plus widgets, as the PRD assumes |
+| Are read-only calendar feeds enough? | Release 4 | Yes for version 1 |
+
+## Corrections needed in the other docs
+
+- The PRD's OAuth provider link goes to a third-party site. It should be `https://github.com/cloudflare/workers-oauth-provider`.
+- The PRD and research notes say Managed OAuth is beta. Its page, updated 18 December 2026, no longer says so.
+- `START-HERE.md` says `workers.dev` is fine for the spike. Sources conflict: Cloudflare's per-Worker Access page covers `workers.dev`, but its self-hosted application page asks for an active domain. Step 3 settles it.
+- `START-HERE.md` and `research-notes.md` say the design system's location is unknown. It has now been found.
+
+## Sources checked, 22 December 2026
+
+- [Access Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/)
+- [Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
+- [Self-hosted Access applications](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/)
+- [MCP handler for Workers](https://developers.cloudflare.com/agents/model-context-protocol/apis/handler-api/)
+- [Deploy buttons](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+- [Claude connector sign-in](https://claude.com/docs/connectors/building/authentication)
+- [Microsoft 365 Copilot MCP plugins](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins)
+- [Copilot Studio MCP servers](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent)
+- [Muse walkthrough, third party](https://www.arcade.dev/blog/connect-meta-muse-mcp-gateway/)

@@ -1,0 +1,12 @@
+@import './tokens.css';
+@import 'tailwindcss';
+@import './tailwind.css';
+@import './components.css';
+
+@layer base {
+  body {
+    background: var(--pds-background);
+    color: var(--pds-foreground);
+    font: var(--pds-type-body);
+  }
+}
