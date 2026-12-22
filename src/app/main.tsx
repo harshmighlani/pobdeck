@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorMessage } from './action.js'
-import { runCommand, type Activity, type Settings, type Widget } from './api.js'
-import { AppearanceToggle, applyAppearance } from './appearance.js'
+import { runCommand, type Activity, type DashboardData, type Settings, type Theme } from './api.js'
+import { AppearanceToggle, applyLook } from './appearance.js'
+import { DashboardTabs } from './dashboard-tabs.js'
 import { Dashboard } from './dashboard.js'
 import { DeckContext } from './deck.js'
 import { HistoryDialog } from './history.js'
 import { mount } from './mount.js'
+import { ThemeDialog } from './theme-dialog.js'
+import { useHash, useIsPhone } from './window.js'
 import { AddWidgetDialog } from './widget-dialogs.js'
 
 const REFRESH_MS = 3000
 
 interface Overview {
-  widgets: Widget[]
+  dashboards: DashboardData[]
   settings: Settings
+  theme: Theme
 }
 
 function App() {
@@ -20,7 +24,7 @@ function App() {
   const [revision, setRevision] = useState(0)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState<'add' | 'history' | null>(null)
+  const [open, setOpen] = useState<'add' | 'history' | 'theme' | null>(null)
   const shownActivity = useRef<string | null | undefined>(undefined)
   const loading = useRef<Promise<void>>(Promise.resolve())
   const waiting = useRef(0)
@@ -33,7 +37,7 @@ function App() {
       if (newest !== shownActivity.current) {
         const overview = await runCommand<Overview>('deck_overview')
         shownActivity.current = newest
-        applyAppearance(overview.settings.appearance)
+        applyLook({ appearance: overview.settings.appearance, theme: overview.theme })
         setDeck(overview)
         setRevision((value) => value + 1)
       }
@@ -60,6 +64,9 @@ function App() {
 
   const context = useMemo(() => ({ revision, refresh }), [revision, refresh])
   const close = () => setOpen(null)
+  const hash = useHash()
+  const phone = useIsPhone()
+  const dashboard = deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0]
 
   return (
     <DeckContext value={context}>
@@ -84,26 +91,49 @@ function App() {
               >
                 {editing ? 'Done' : 'Edit dashboard'}
               </button>
-              <button
-                type="button"
-                className="pds-button pds-button-primary"
-                onClick={() => setOpen('add')}
-              >
-                Add widget
-              </button>
+              {editing && (
+                <button
+                  type="button"
+                  className="pds-button pds-button-outline"
+                  onClick={() => setOpen('theme')}
+                >
+                  Theme
+                </button>
+              )}
+              {dashboard && (
+                <button
+                  type="button"
+                  className="pds-button pds-button-primary"
+                  onClick={() => setOpen('add')}
+                >
+                  Add widget
+                </button>
+              )}
             </div>
           )}
         </header>
 
         <ErrorMessage error={loadError} />
-        {deck?.widgets.length === 0 && (
+        {deck && (
+          <DashboardTabs dashboards={deck.dashboards} current={dashboard} editing={editing} />
+        )}
+        {dashboard?.widgets.length === 0 && (
           <p className="pds-card">
             This dashboard is empty. Add a widget here, or ask an agent to build one over MCP.
           </p>
         )}
-        {deck && <Dashboard widgets={deck.widgets} editing={editing} />}
+        {deck && dashboard && (
+          <Dashboard
+            key={`${dashboard.id} ${phone}`}
+            widgets={dashboard.widgets}
+            dashboards={deck.dashboards}
+            layout={phone ? 'phone' : 'desktop'}
+            editing={editing}
+          />
+        )}
       </main>
-      {open === 'add' && <AddWidgetDialog onClose={close} />}
+      {open === 'add' && dashboard && <AddWidgetDialog dashboard={dashboard.id} onClose={close} />}
+      {open === 'theme' && deck && <ThemeDialog settings={deck.settings} onClose={close} />}
       {open === 'history' && <HistoryDialog onClose={close} />}
     </DeckContext>
   )

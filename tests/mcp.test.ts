@@ -43,6 +43,10 @@ describe.each<[Era, string]>([
           'widget_update',
           'widget_delete',
           'dashboard_arrange',
+          'dashboard_rename',
+          'dashboard_delete',
+          'theme_update',
+          'theme_delete',
         ].includes(tool.name),
       )
     }
@@ -106,7 +110,9 @@ describe.each<[Era, string]>([
       widgets: [{ id: widgets[1].id, version: 1, position: { x: 0, y: 0, w: 12, h: 2 } }],
     })
     const order = async () =>
-      (await call('deck_overview', {})).widgets.map((widget: { type: string }) => widget.type)
+      (await call('deck_overview', {})).dashboards[0].widgets.map(
+        (widget: { type: string }) => widget.type,
+      )
     expect(await order()).toEqual(['link', 'number'])
     await call('undo', { activityId })
     expect(await order()).toEqual(['number', 'link'])
@@ -117,6 +123,29 @@ describe.each<[Era, string]>([
     })
     expect(bad.isError).toBe(true)
     expect(JSON.stringify(bad.content)).toContain('value')
+    await client.close()
+  })
+
+  it('adds a dashboard and makes a theme', async () => {
+    const client = await connect(era)
+    const call = async (name: string, args: object) => {
+      const result = await client.callTool({ name, arguments: args as Record<string, unknown> })
+      expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+      return result.structuredContent as Record<string, any>
+    }
+    const { dashboard } = await call('dashboard_add', { name: 'Work' })
+    await call('widgets_add', {
+      dashboard: dashboard.id,
+      widgets: [{ type: 'text', settings: { text: 'x' } }],
+    })
+    const [dark, light, mid] = ['#101010', '#fafafa', '#404040']
+    const mode = { background: light, surface: light, panel: light, primaryText: light }
+    const colours = { ...mode, text: dark, secondaryText: dark, primary: dark, border: mid }
+    const { theme } = await call('theme_add', { name: 'Ink', light: colours, dark: colours })
+    await call('settings_update', { version: 1, theme: theme.id })
+    const deck = await call('deck_overview', {})
+    expect(deck.dashboards.map((item: any) => item.widgets.length)).toEqual([0, 1])
+    expect(deck.theme.name).toBe('Ink')
     await client.close()
   })
 

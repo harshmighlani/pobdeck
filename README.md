@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** It has one dashboard that you and agents can both build, with text, number, list, link and notes widgets. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link and notes widgets, separate desktop and phone layouts, and custom themes. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -25,12 +25,15 @@ npm run try:mcp -- "Hello from an agent"
 
 | Tool | What it does |
 | --- | --- |
-| `deck_overview` | Reads the dashboard, recent notes, trash count and settings |
+| `deck_overview` | Reads every dashboard, recent notes, trash count, settings and theme |
+| `dashboard_add` | Adds a dashboard |
+| `dashboard_rename` | Renames a dashboard |
+| `dashboard_delete` | Moves a dashboard and its widgets to the trash |
 | `widget_types` | Lists the kinds of widget and the settings each takes |
 | `widgets_add` | Adds one or more widgets |
-| `widget_update` | Changes a widget's title or settings |
+| `widget_update` | Changes a widget's title or settings, or moves it to another dashboard |
 | `widget_delete` | Moves a widget to the trash |
-| `dashboard_arrange` | Moves and resizes widgets |
+| `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout |
 | `notes_list` | Reads the most recent notes |
 | `notes_add` | Adds a plain-text note |
 | `notes_update` | Replaces a note's text |
@@ -40,7 +43,11 @@ npm run try:mcp -- "Hello from an agent"
 | `undo` | Undoes one change, whoever made it |
 | `trash_list` | Lists deleted items |
 | `trash_restore` | Puts a deleted item back |
-| `settings_update` | Sets the deck to light, dark or follow the device |
+| `settings_update` | Sets the theme, and light, dark or follow the device |
+| `themes_list` | Lists the themes and their colours |
+| `theme_add` | Adds a custom theme, if its text is readable |
+| `theme_update` | Changes a custom theme |
+| `theme_delete` | Moves a custom theme to the trash |
 
 The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 

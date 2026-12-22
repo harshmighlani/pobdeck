@@ -1,5 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
+import { expect } from 'vitest'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { createAccessAuthenticator, type Authenticate } from '../src/worker/access.js'
 import { createApp } from '../src/worker/app.js'
@@ -91,11 +92,21 @@ export async function ok<Result>(name: string, input: object): Promise<Result> {
   return response.json<Result>()
 }
 
-/** Counts everything saved, so a test can show that a refused request saved nothing. */
+/** Counts everything saved except the starter dashboard, so a test can show that a refused request saved nothing. */
 export async function countSaved(): Promise<number> {
   const total = await testEnv.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM activity)
+    `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM dashboards WHERE id <> 'home') + (SELECT COUNT(*) FROM themes) + (SELECT COUNT(*) FROM activity)
        + (SELECT COUNT(*) FROM changes) + (SELECT COUNT(*) FROM records) AS total`,
   ).first<number>('total')
   return total!
+}
+
+/** Runs a command that should be refused, and checks that it saved nothing. */
+export async function refused(name: string, input: object, status: number, message: RegExp) {
+  const saved = await countSaved()
+  const response = await command(name, input)
+  const body = await response.text()
+  expect(response.status, body).toBe(status)
+  expect(body).toMatch(message)
+  expect(await countSaved()).toBe(saved)
 }

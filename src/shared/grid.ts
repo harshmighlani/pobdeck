@@ -1,9 +1,10 @@
 /**
  * The dashboard's layout rules. The page and the Worker share them, so an agent reads the same
- * positions that the owner sees. Widgets sit on a 12-column grid and float upwards until they
- * meet the one above.
+ * positions that the owner sees. Widgets sit on a grid and float upwards until they meet the one
+ * above. Desktops and phones each have a layout of their own.
  */
-export const COLUMNS = 12
+export type Layout = 'desktop' | 'phone'
+export const COLUMNS = { desktop: 12, phone: 4 } as const
 export const MIN_SIZE = 2
 export const MAX_HEIGHT = 20
 
@@ -43,10 +44,16 @@ export function settle(boxes: readonly Placed[], first: ReadonlySet<string> = ne
 }
 
 /** Finds the highest free space, then the one furthest left. */
-export function findSpace(boxes: readonly Box[], size: { w: number; h: number }): Box {
+export function findSpace(
+  boxes: readonly Box[],
+  size: { w: number; h: number },
+  columns: number,
+): Box {
+  // Wider than the grid would never fit, and the search would never end.
+  const w = Math.min(size.w, columns)
   for (let y = 0; ; y++) {
-    for (let x = 0; x + size.w <= COLUMNS; x++) {
-      const box = { x, y, ...size }
+    for (let x = 0; x + w <= columns; x++) {
+      const box = { x, y, w, h: size.h }
       if (!boxes.some((other) => overlap(box, other))) return box
     }
   }
@@ -64,4 +71,22 @@ export function moveTo(boxes: readonly Placed[], id: string, target: Box): Place
     ? Math.max(...below.map((box) => box.y + box.h))
     : Math.min(target.y, ...hit.map((box) => box.y))
   return settle([...others, { ...target, id, y }], new Set([id]))
+}
+
+/**
+ * The phone layout. Widgets not yet placed on a phone go at the bottom at full width, in their
+ * desktop order.
+ */
+export function phoneLayout(
+  widgets: readonly { id: string; position: Box; phone?: Box | undefined }[],
+): Placed[] {
+  const placed = settle(widgets.flatMap(({ id, phone }) => (phone ? [{ id, ...phone }] : [])))
+  const chosen = new Set(placed.map(({ id }) => id))
+  let y = Math.max(0, ...placed.map((box) => box.y + box.h))
+  for (const { id, h } of settle(widgets.map(({ id, position }) => ({ id, ...position })))) {
+    if (chosen.has(id)) continue
+    placed.push({ id, x: 0, y, w: COLUMNS.phone, h })
+    y += h
+  }
+  return placed
 }

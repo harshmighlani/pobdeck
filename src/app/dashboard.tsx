@@ -5,9 +5,17 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { COLUMNS, MAX_HEIGHT, MIN_SIZE, moveTo, type Box, type Placed } from '../shared/grid.js'
+import {
+  COLUMNS,
+  MAX_HEIGHT,
+  MIN_SIZE,
+  moveTo,
+  type Box,
+  type Layout,
+  type Placed,
+} from '../shared/grid.js'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type Widget } from './api.js'
+import { runCommand, type DashboardInfo, type Widget } from './api.js'
 import { useDeck, type ModuleUi } from './deck.js'
 import { EditWidgetDialog } from './widget-dialogs.js'
 
@@ -17,6 +25,10 @@ const components = Object.assign(
     import.meta.glob<ModuleUi>('../modules/*/ui.tsx', { eager: true, import: 'default' }),
   ).map((ui) => ui.widgets),
 ) as NonNullable<ModuleUi['widgets']>
+
+// Pixels from the edge of the window, and pixels a frame.
+const SCROLL_EDGE = 56
+const SCROLL_STEP = 8
 
 type Mode = 'move' | 'resize'
 interface Drag {
@@ -28,30 +40,44 @@ interface Drag {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
-function shift(start: Box, mode: Mode, columns: number, rows: number): Box {
+function shift(start: Box, mode: Mode, width: number, columns: number, rows: number): Box {
   return mode === 'move'
     ? {
         ...start,
-        x: clamp(start.x + columns, 0, COLUMNS - start.w),
+        x: clamp(start.x + columns, 0, width - start.w),
         y: Math.max(start.y + rows, 0),
       }
     : {
         ...start,
-        w: clamp(start.w + columns, MIN_SIZE, COLUMNS - start.x),
+        w: clamp(start.w + columns, MIN_SIZE, width - start.x),
         h: clamp(start.h + rows, MIN_SIZE, MAX_HEIGHT),
       }
 }
 
 const samePlace = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 
-export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: boolean }) {
+export function Dashboard({
+  widgets: unordered,
+  dashboards,
+  layout: kind,
+  editing,
+}: {
+  widgets: Widget[]
+  dashboards: DashboardInfo[]
+  layout: Layout
+  editing: boolean
+}) {
+  const field = kind === 'phone' ? 'phone' : 'position'
+  const columns = COLUMNS[kind]
+  // Reading order, for the keyboard and screen readers. It stays put during a drag.
+  const widgets = unordered.toSorted((a, b) => a[field].y - b[field].y || a[field].x - b[field].x)
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const [drag, setDrag] = useState<Drag | null>(null)
   const [opened, setOpened] = useState<Widget | null>(null)
   const grid = useRef<HTMLUListElement>(null)
 
-  const current: Placed[] = widgets.map(({ id, position }) => ({ id, ...position }))
+  const current: Placed[] = widgets.map((widget) => ({ id: widget.id, ...widget[field] }))
   const layout = drag?.layout ?? current
 
   const preview = (id: string, target: Box): Drag => {
@@ -63,12 +89,12 @@ export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: bo
   function save(final: Drag | null) {
     const moved = (final?.layout ?? []).flatMap(({ id, ...position }) => {
       const widget = widgets.find((candidate) => candidate.id === id)!
-      return samePlace(widget.position, position) ? [] : [{ id, version: widget.version, position }]
+      return samePlace(widget[field], position) ? [] : [{ id, version: widget.version, position }]
     })
     if (moved.length === 0) return setDrag(null)
     void run(async () => {
       try {
-        await runCommand('dashboard_arrange', { widgets: moved })
+        await runCommand('dashboard_arrange', { layout: kind, widgets: moved })
       } finally {
         await refresh()
         setDrag(null)
@@ -83,19 +109,35 @@ export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: bo
     const { clientX, clientY, pointerId } = event
     const style = getComputedStyle(grid.current)
     const gap = parseFloat(style.columnGap)
-    const column = (grid.current.clientWidth + gap) / COLUMNS
+    const column = (grid.current.clientWidth + gap) / columns
     const row = parseFloat(style.gridAutoRows) + gap
     const startScroll = window.scrollY
     let latest: Drag | null = null
+    let pointer = { x: clientX, y: clientY }
 
+    const follow = () => {
+      const across = Math.round((pointer.x - clientX) / column)
+      const down = Math.round((pointer.y - clientY + window.scrollY - startScroll) / row)
+      latest = preview(widget.id, shift(widget[field], mode, columns, across, down))
+    }
     const controller = new AbortController()
+    // Scroll while the pointer is held near the top or bottom of the window.
+    const scroll = () => {
+      if (controller.signal.aborted) return
+      const step =
+        pointer.y < SCROLL_EDGE ? -1 : pointer.y > window.innerHeight - SCROLL_EDGE ? 1 : 0
+      const before = window.scrollY
+      if (step && latest) window.scrollBy(0, step * SCROLL_STEP)
+      if (window.scrollY !== before) follow()
+      requestAnimationFrame(scroll)
+    }
+    requestAnimationFrame(scroll)
     const listen = (type: string, handle: (event: PointerEvent) => void) =>
       window.addEventListener(type, handle as EventListener, { signal: controller.signal })
     listen('pointermove', (move) => {
       if (move.pointerId !== pointerId) return
-      const across = Math.round((move.clientX - clientX) / column)
-      const down = Math.round((move.clientY - clientY + window.scrollY - startScroll) / row)
-      latest = preview(widget.id, shift(widget.position, mode, across, down))
+      pointer = { x: move.clientX, y: move.clientY }
+      follow()
     })
     listen('pointerup', (up) => {
       if (up.pointerId !== pointerId) return
@@ -119,8 +161,8 @@ export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: bo
     ]
     if (step) {
       event.preventDefault()
-      const from = drag?.id === widget.id ? drag.target : widget.position
-      preview(widget.id, shift(from, mode, step[0]!, step[1]!))
+      const from = drag?.id === widget.id ? drag.target : widget[field]
+      preview(widget.id, shift(from, mode, columns, step[0]!, step[1]!))
     } else if (event.key === 'Enter' && drag) {
       event.preventDefault()
       save(drag)
@@ -146,9 +188,9 @@ export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: bo
         {dragged &&
           `Column ${dragged.x + 1}, row ${dragged.y + 1}, ${dragged.w} wide, ${dragged.h} high. Press Enter to save or Escape to cancel.`}
       </p>
-      <ul ref={grid} className="deck-grid">
+      <ul ref={grid} className="deck-grid" data-editing={editing || undefined}>
         {widgets.map((widget) => {
-          const box = layout.find((candidate) => candidate.id === widget.id) ?? widget.position
+          const box = layout.find((candidate) => candidate.id === widget.id) ?? widget[field]
           const name = widget.title || widget.type
           return (
             <li
@@ -186,7 +228,9 @@ export function Dashboard({ widgets, editing }: { widgets: Widget[]; editing: bo
           )
         })}
       </ul>
-      {opened && <EditWidgetDialog widget={opened} onClose={() => setOpened(null)} />}
+      {opened && (
+        <EditWidgetDialog widget={opened} dashboards={dashboards} onClose={() => setOpened(null)} />
+      )}
     </>
   )
 }

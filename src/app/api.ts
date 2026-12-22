@@ -1,4 +1,5 @@
 import type { Box } from '../shared/grid.js'
+import type { Colours, Corners } from '../shared/theme.js'
 
 export interface Actor {
   name: string
@@ -8,14 +9,34 @@ export interface Actor {
 export type Appearance = 'system' | 'light' | 'dark'
 export interface Settings {
   appearance: Appearance
+  theme: string
   version: number
+}
+export interface Theme {
+  id: string
+  name: string
+  builtIn: boolean
+  version?: number
+  corners?: Corners
+  light?: Colours
+  dark?: Colours
+}
+export interface DashboardInfo {
+  id: string
+  name: string
+  version: number
+}
+export interface DashboardData extends DashboardInfo {
+  widgets: Widget[]
 }
 export interface Widget<Values = Record<string, unknown>> {
   id: string
   type: string
   title: string
   settings: Values
+  dashboard: string
   position: Box
+  phone: Box
   version: number
 }
 /** The parts of JSON schema that widget settings use. */

@@ -1,10 +1,16 @@
 import { z } from 'zod'
 import { defineWrite } from './define.js'
+import { CommandError } from './errors.js'
 import { findRecord, recordFields, type RecordType, type StoredRecord } from './store.js'
+import { resolveTheme } from './themes.js'
 
 const SETTINGS_ID = 'deck'
 
-const settingsData = z.object({ appearance: z.enum(['system', 'light', 'dark']) })
+const settingsData = z.object({
+  appearance: z.enum(['system', 'light', 'dark']),
+  // Settings saved before themes existed have none.
+  theme: z.string().default('fun'),
+})
 type SettingsData = z.infer<typeof settingsData>
 
 export const settingsType: RecordType<SettingsData> = {
@@ -30,15 +36,25 @@ export const settingsUpdate = defineWrite({
   name: 'settings_update',
   title: 'Change deck settings',
   description:
-    'Change the deck’s settings. Read them with deck_overview first and pass their version. Appearance applies to every device the deck is open on; system follows each device’s own light or dark setting.',
+    'Change the deck’s settings. Read them with deck_overview first and pass their version. Send only what should change. Appearance applies to every device the deck is open on; system follows each device’s own light or dark setting.',
   input: z.object({
     version: z.number().int().min(1).describe('The settings version you last read.'),
-    appearance: settingsData.shape.appearance.describe('Light, dark, or follow the device.'),
+    appearance: settingsData.shape.appearance
+      .optional()
+      .describe('Light, dark, or follow the device.'),
+    theme: z.string().min(1).max(100).optional().describe('A theme id from themes_list.'),
   }),
   output: z.object({ settings: settingsSchema }),
   destructive: true,
-  async prepare({ version, ...data }, { db }, draft) {
+  async prepare({ version, appearance, theme }, { db }, draft) {
     const before = await findRecord(db, settingsType, SETTINGS_ID)
+    if (theme !== undefined && (await resolveTheme(db, theme)).id !== theme) {
+      throw new CommandError('not_found', 'There is no theme with this id. See themes_list.')
+    }
+    const data = {
+      appearance: appearance ?? before.data.appearance,
+      theme: theme ?? before.data.theme,
+    }
     return {
       summary: 'Changed the settings',
       result: { settings: toSettings(draft.update(settingsType, before, version, data)) },

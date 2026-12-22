@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { widgetTypes } from '../src/worker/registry.js'
-import { command, countSaved, ok } from './helpers.js'
+import { ok, refused } from './helpers.js'
 
 interface Widget {
   id: string
@@ -15,7 +15,8 @@ interface Added {
   widgets: Widget[]
 }
 
-const read = async () => (await ok<{ widgets: Widget[] }>('deck_overview', {})).widgets
+const read = async () =>
+  (await ok<{ dashboards: { widgets: Widget[] }[] }>('deck_overview', {})).dashboards[0]!.widgets
 const add = (...widgets: object[]) => ok<Added>('widgets_add', { widgets })
 const text = (content: string, more = {}) => ({
   type: 'text',
@@ -23,14 +24,6 @@ const text = (content: string, more = {}) => ({
   ...more,
 })
 const rows = async () => (await read()).map(({ title, position: { x, y } }) => [title, x, y])
-
-async function refused(name: string, input: object, status: number, message: RegExp) {
-  const saved = await countSaved()
-  const response = await command(name, input)
-  expect(response.status).toBe(status)
-  expect(await response.text()).toMatch(message)
-  expect(await countSaved()).toBe(saved)
-}
 
 const examples: Record<string, object> = {
   text: { text: 'Hello' },

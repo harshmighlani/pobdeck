@@ -25,6 +25,8 @@ export interface RecordType<Data extends object = object> {
   schema: z.ZodType<Data>
   /** A short label for lists of activity and trash. */
   title(data: Data): string
+  /** Refuses to bring back something that has nowhere to go. */
+  checkRestore?(db: D1Database, data: Data): Promise<void>
 }
 
 export interface StoredRecord<Data extends object = object> {

@@ -36,14 +36,14 @@
     background: var(--pds-surface);
     border-color: var(--pds-input-border);
   }
-  .pds-button-toggle[aria-pressed='true'] {
+  .pds-button-toggle:is([aria-pressed='true'], [aria-current='page']) {
     background: var(--pds-selected);
     border-color: var(--pds-input-border);
   }
-  .pds-button:enabled:hover {
+  .pds-button:is(:enabled, a):hover {
     background: var(--pds-button-hover, var(--pds-hover));
   }
-  .pds-button:enabled:active {
+  .pds-button:is(:enabled, a):active {
     background: var(--pds-button-active, var(--pds-active));
   }
   .pds-button:disabled {

@@ -203,10 +203,10 @@ export const undo = defineWrite({
           )
         }
         const before = change.before === null ? null : parseState(change.before)
-        draft.set(type, current, {
-          data: before ? type.schema.parse(before.data) : current.data,
-          deletedAt: before ? before.deletedAt : now,
-        })
+        const data = before ? type.schema.parse(before.data) : current.data
+        const deletedAt = before ? before.deletedAt : now
+        if (current.deletedAt !== null && deletedAt === null) await type.checkRestore?.(db, data)
+        draft.set(type, current, { data, deletedAt })
       }),
     )
     return { summary: describeUndo(row), undoes: activityId, result: { undone: activityId } }

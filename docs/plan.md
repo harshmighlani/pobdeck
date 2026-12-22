@@ -106,8 +106,8 @@ Built in four stages, each usable on a live deck:
 | Stage | Items below | Status |
 | --- | --- | --- |
 | 1. Safe changes | 1, 2, the note, activity, undo and trash tools from 9, and a light, dark or automatic setting | Live, 22 December 2026 |
-| 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Built, 22 December 2026 |
-| 3. Look and layout | 6, phone layouts and several dashboards from 5 | |
+| 2. First dashboard | 3, 4, the grid from 5, and text, number, list and link widgets | Live, 22 December 2026 |
+| 3. Look and layout | 6, phone layouts and several dashboards from 5 | Built, 22 December 2026 |
 | 4. Richer widgets | The rest of 7 and 9 | |
 
 How stage 1 works, for later stages to build on:
@@ -137,7 +137,15 @@ How stage 2 works:
 - Notes became a module, so the contract is tested by one with its own records and commands as well as by the deck widgets.
 - The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
 - A move that pushes other widgets aside changes them too. Undoing it is refused if any of them has changed since.
-- Phones show the widgets in one column. Moving and resizing need a wider screen until stage 3.
+- Phones show the widgets in one column. Stage 3 added moving and resizing there.
+
+How stage 3 works:
+
+- Each widget has a desktop place, 12 columns wide, and an optional phone place, 4 columns wide. Until the phone layout is first arranged, it follows the desktop order at full width.
+- Deleting a dashboard leaves its widgets as they are, so restoring it brings them back.
+- Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
+- A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see.
+- People can switch and delete themes on the page. Only agents can create them until the theme editor in Release 5.
 
 **Main risk:** the module contract is wrong. Review it again after Tasks, before Habits is built.
 

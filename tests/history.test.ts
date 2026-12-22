@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { command, countSaved, ok, testEnv } from './helpers.js'
+import { command, ok, refused, testEnv } from './helpers.js'
 
 interface Written {
   activityId: string
@@ -29,15 +29,6 @@ const overview = async () => {
   return { ...notes, trashCount: deck.trashCount }
 }
 const log = (input = {}) => ok<Log>('activity_list', input)
-
-async function refused(name: string, input: object, status: number, message: RegExp) {
-  const saved = await countSaved()
-  const response = await command(name, input)
-  expect(response.status).toBe(status)
-  const { error } = await response.json<{ error: { message: string } }>()
-  expect(error.message).toMatch(message)
-  expect(await countSaved()).toBe(saved)
-}
 
 describe('editing', () => {
   it('saves the new text as a new version', async () => {

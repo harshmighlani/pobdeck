@@ -1,0 +1,9 @@
+/* Token values that custom themes can choose, on top of Fun. */
+@layer theme {
+  [data-theme='fun'][data-corners='square'] {
+    --pds-radius-sm: 0.25rem;
+    --pds-radius-control: 0.25rem;
+    --pds-radius-card: 0.5rem;
+    --pds-radius-panel: 0.5rem;
+  }
+}

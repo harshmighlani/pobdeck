@@ -1,6 +1,16 @@
 import { z } from 'zod'
-import { COLUMNS, findSpace, MAX_HEIGHT, MIN_SIZE, settle, type Placed } from '../../shared/grid.js'
+import {
+  COLUMNS,
+  findSpace,
+  MAX_HEIGHT,
+  MIN_SIZE,
+  phoneLayout,
+  settle,
+  type Layout,
+  type Placed,
+} from '../../shared/grid.js'
 import { findWidgetType, widgetTypes } from '../registry.js'
+import { dashboardSchema, dashboardType, readDashboards } from './dashboards.js'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
 import {
@@ -13,6 +23,8 @@ import {
 } from './store.js'
 
 const MAX_WIDGETS = 100
+// Every dashboard's widgets are read together.
+const MAX_ALL_WIDGETS = 2000
 
 const position = z
   .object({
@@ -20,18 +32,26 @@ const position = z
       .number()
       .int()
       .min(0)
-      .max(COLUMNS - MIN_SIZE)
+      .max(COLUMNS.desktop - MIN_SIZE)
       .describe('Column of the left edge.'),
     y: z.number().int().min(0).max(1000).describe('Row of the top edge.'),
-    w: z.number().int().min(MIN_SIZE).max(COLUMNS).describe('Width in columns.'),
+    w: z.number().int().min(MIN_SIZE).max(COLUMNS.desktop).describe('Width in columns.'),
     h: z.number().int().min(MIN_SIZE).max(MAX_HEIGHT).describe('Height in rows, about 5rem each.'),
   })
-  .refine(({ x, w }) => x + w <= COLUMNS, `x plus w must be ${COLUMNS} or less.`)
+  .refine(({ x, w }) => x + w <= COLUMNS.desktop, `x plus w must be ${COLUMNS.desktop} or less.`)
 
 const settings = z.record(z.string(), z.unknown())
 const title = z.string().trim().max(100)
 
-const widgetData = z.object({ type: z.string(), title: z.string(), settings, position })
+const widgetData = z.object({
+  // Widgets saved before there were several dashboards have none.
+  dashboard: z.string().default('home').describe('The id of its dashboard.'),
+  type: z.string(),
+  title: z.string(),
+  settings,
+  position: position.describe('Its place on a desktop, 12 columns wide.'),
+  phone: position.optional().describe('Its place on a phone, 4 columns wide.'),
+})
 type WidgetData = z.infer<typeof widgetData>
 type StoredWidget = StoredRecord<WidgetData>
 
@@ -41,33 +61,66 @@ export const widgetType: RecordType<WidgetData> = {
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
+  async checkRestore(db, { dashboard }) {
+    if ((await findRecord(db, dashboardType, dashboard)).deletedAt !== null) {
+      throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')
+    }
+    if ((await loadDashboard(db, dashboard)).length >= MAX_WIDGETS) {
+      throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
+    }
+  },
 }
 
 export const widgetSchema = widgetData.extend(recordFields)
 
 const toWidget = ({ data, ...record }: StoredWidget) => widgetSchema.parse({ ...record, ...data })
 
-const place = ({ id, data }: StoredWidget): Placed => ({ id, ...data.position })
+const layoutOf = (widgets: StoredWidget[], layout: Layout): Placed[] =>
+  layout === 'phone'
+    ? phoneLayout(widgets.map(({ id, data }) => ({ id, ...data })))
+    : settle(widgets.map(({ id, data }) => ({ id, ...data.position })))
 
-const loadWidgets = (db: D1Database) => listRecords(db, widgetType, 'live', MAX_WIDGETS)
+const loadWidgets = (db: D1Database) => listRecords(db, widgetType, 'live', MAX_ALL_WIDGETS)
 
-/** The widgets as the page shows them, in reading order. */
-export async function readDashboard(db: D1Database) {
-  const widgets = new Map((await loadWidgets(db)).map((widget) => [widget.id, widget]))
-  return settle([...widgets.values()].map(place)).map(({ id, ...position }) => ({
-    ...toWidget(widgets.get(id)!),
-    position,
-  }))
+const loadDashboard = async (db: D1Database, dashboard: string) =>
+  (await loadWidgets(db)).filter((widget) => widget.data.dashboard === dashboard)
+
+export const dashboardWithWidgets = dashboardSchema.extend({ widgets: z.array(widgetSchema) })
+
+/** Every dashboard as the page shows it, with its widgets in reading order. */
+export async function readDeck(db: D1Database) {
+  const [dashboards, all] = await Promise.all([readDashboards(db), loadWidgets(db)])
+  return dashboards.map((dashboard) => {
+    const widgets = all.filter((widget) => widget.data.dashboard === dashboard.id)
+    const phone = new Map(layoutOf(widgets, 'phone').map(({ id, ...box }) => [id, box]))
+    return {
+      ...dashboard,
+      widgets: layoutOf(widgets, 'desktop').map(({ id, ...position }) => ({
+        ...toWidget(widgets.find((widget) => widget.id === id)!),
+        position,
+        phone: phone.get(id),
+      })),
+    }
+  })
+}
+
+async function checkDashboard(db: D1Database, id: string) {
+  if ((await findRecord(db, dashboardType, id)).deletedAt !== null) {
+    throw new CommandError('conflict', 'This dashboard is in the trash. Restore it first.')
+  }
 }
 
 /** Saves the position of each widget that has moved, skipping new ones. */
-function savePositions(draft: Draft, widgets: StoredWidget[], layout: Placed[]) {
-  for (const { id, ...position } of layout) {
+function savePositions(draft: Draft, widgets: StoredWidget[], boxes: Placed[], layout: Layout) {
+  const field = layout === 'phone' ? 'phone' : 'position'
+  for (const { id, ...position } of boxes) {
     const widget = widgets.find((candidate) => candidate.id === id)
     if (!widget) continue
-    const { x, y, w, h } = widget.data.position
-    if (x === position.x && y === position.y && w === position.w && h === position.h) continue
-    const data = { ...widget.data, position }
+    const saved = widget.data[field]
+    if (saved && (['x', 'y', 'w', 'h'] as const).every((key) => saved[key] === position[key])) {
+      continue
+    }
+    const data = { ...widget.data, [field]: position }
     draft.set(widgetType, widget, { data, deletedAt: null })
   }
 }
@@ -95,7 +148,9 @@ export const widgetTypesList = defineRead({
     'List the kinds of widget this deck has, with a JSON schema for the settings of each. Read this before adding or changing widgets.',
   input: z.object({}),
   output: z.object({
-    columns: z.number().int().describe('How many columns the dashboard has.'),
+    columns: z
+      .object({ desktop: z.number().int(), phone: z.number().int() })
+      .describe('How many columns each layout has.'),
     types: z.array(
       z.object({
         type: z.string(),
@@ -124,8 +179,14 @@ export const widgetsAdd = defineWrite({
   name: 'widgets_add',
   title: 'Add widgets',
   description:
-    'Add one or more widgets to the dashboard as a single change, so one undo removes them all. Read widget_types first for the settings each type takes. Leave out position to use the next free space. Other widgets move down to make room.',
+    'Add one or more widgets to a dashboard as a single change, so one undo removes them all. Read widget_types first for the settings each type takes. Leave out position to use the next free space. Other widgets move down to make room. On a phone, new widgets go at the bottom.',
   input: z.object({
+    dashboard: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe('The id of the dashboard. Leave out for the first one.'),
     widgets: z
       .array(
         z.object({
@@ -140,8 +201,13 @@ export const widgetsAdd = defineWrite({
   }),
   output: z.object({ widgets: z.array(widgetSchema) }),
   destructive: false,
-  async prepare({ widgets: added }, { db }, draft) {
-    const existing = await loadWidgets(db)
+  async prepare({ dashboard: chosen, widgets: added }, { db }, draft) {
+    const dashboard = chosen ?? (await readDashboards(db))[0]?.id
+    if (dashboard === undefined) {
+      throw new CommandError('conflict', 'This deck has no dashboard. Add one first.')
+    }
+    await checkDashboard(db, dashboard)
+    const existing = await loadDashboard(db, dashboard)
     if (existing.length + added.length > MAX_WIDGETS) {
       throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
     }
@@ -151,21 +217,23 @@ export const widgetsAdd = defineWrite({
       settings: checkSettings(widget.type, widget.settings),
     }))
 
-    let layout = settle(existing.map(place))
+    let layout = layoutOf(existing, 'desktop')
     const positioned = planned.flatMap(({ id, position }) =>
       position ? [{ id, ...position }] : [],
     )
     if (positioned.length) {
       layout = settle([...layout, ...positioned], new Set(positioned.map(({ id }) => id)))
-      savePositions(draft, existing, layout)
+      savePositions(draft, existing, layout, 'desktop')
     }
     for (const { id, type, position } of planned) {
-      if (!position) layout.push({ id, ...findSpace(layout, findWidgetType(type)!.size) })
+      if (position) continue
+      const { size } = findWidgetType(type)!
+      layout.push({ id, ...findSpace(layout, size, COLUMNS.desktop) })
     }
 
     const created = planned.map(({ id, type, title, settings }) => {
       const { id: _id, ...position } = layout.find((box) => box.id === id)!
-      return toWidget(draft.create(widgetType, { type, title, settings, position }, id))
+      return toWidget(draft.create(widgetType, { dashboard, type, title, settings, position }, id))
     })
     return {
       summary: created.length === 1 ? 'Added a widget' : `Added ${created.length} widgets`,
@@ -183,16 +251,31 @@ export const widgetUpdate = defineWrite({
   name: 'widget_update',
   title: 'Edit a widget',
   description:
-    'Change the title or settings of one widget. Read it with deck_overview first and pass its version. Send only the settings to change; the rest stay as they are. Use dashboard_arrange to move or resize it.',
-  input: z.object({ ...target, title: title.optional(), settings: settings.optional() }),
+    'Change the title or settings of one widget. Read it with deck_overview first and pass its version. Send only the settings to change; the rest stay as they are. Pass a dashboard id to move it to another dashboard. Use dashboard_arrange to move or resize it.',
+  input: z.object({
+    ...target,
+    title: title.optional(),
+    settings: settings.optional(),
+    dashboard: z.string().min(1).max(100).optional(),
+  }),
   output: z.object({ widget: widgetSchema }),
   destructive: true,
-  async prepare({ id, version, title, settings }, { db }, draft) {
+  async prepare({ id, version, title, settings, dashboard }, { db }, draft) {
     const before = await findRecord(db, widgetType, id)
-    const data = {
+    const data: WidgetData = {
       ...before.data,
       title: title ?? before.data.title,
       settings: checkSettings(before.data.type, { ...before.data.settings, ...settings }),
+    }
+    if (dashboard !== undefined && dashboard !== data.dashboard) {
+      await checkDashboard(db, dashboard)
+      const others = await loadDashboard(db, dashboard)
+      if (others.length >= MAX_WIDGETS) {
+        throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
+      }
+      data.dashboard = dashboard
+      data.position = findSpace(layoutOf(others, 'desktop'), data.position, COLUMNS.desktop)
+      delete data.phone
     }
     return {
       summary: 'Edited a widget',
@@ -219,8 +302,9 @@ export const dashboardArrange = defineWrite({
   name: 'dashboard_arrange',
   title: 'Move and resize widgets',
   description:
-    'Move or resize widgets on the 12-column grid as a single change. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room.',
+    'Move or resize widgets on one dashboard as a single change. The desktop layout has 12 columns and the phone layout has 4, and changing one leaves the other alone. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room.',
   input: z.object({
+    layout: z.enum(['desktop', 'phone']).default('desktop'),
     widgets: z
       .array(z.object({ ...target, position }))
       .min(1)
@@ -230,23 +314,34 @@ export const dashboardArrange = defineWrite({
     widgets: z.array(z.object({ id: z.string(), position })).describe('The whole new layout.'),
   }),
   destructive: true,
-  async prepare({ widgets: moves }, { db }, draft) {
-    const widgets = await loadWidgets(db)
-    const boxes = new Map(settle(widgets.map(place)).map((box) => [box.id, box]))
+  async prepare({ layout, widgets: moves }, { db }, draft) {
+    const columns = COLUMNS[layout]
+    if (moves.some(({ position: { x, w } }) => x + w > columns)) {
+      throw new CommandError(
+        'invalid_input',
+        `On a ${layout}, x plus w must be ${columns} or less.`,
+      )
+    }
+    const { dashboard } = (await findRecord(db, widgetType, moves[0]!.id)).data
+    const widgets = await loadDashboard(db, dashboard)
+    const boxes = new Map(layoutOf(widgets, layout).map((box) => [box.id, box]))
     for (const { id, version, position } of moves) {
       const widget =
         widgets.find((candidate) => candidate.id === id) ?? (await findRecord(db, widgetType, id))
       draft.check(widgetType, widget, version)
+      if (widget.data.dashboard !== dashboard) {
+        throw new CommandError('invalid_input', 'These widgets are on different dashboards.')
+      }
       boxes.set(id, { id, ...position })
     }
-    const layout = settle([...boxes.values()], new Set(moves.map(({ id }) => id)))
-    savePositions(draft, widgets, layout)
+    const arranged = settle([...boxes.values()], new Set(moves.map(({ id }) => id)))
+    savePositions(draft, widgets, arranged, layout)
     if (draft.isEmpty) {
       throw new CommandError('conflict', 'The widgets are already in those positions.')
     }
     return {
       summary: moves.length === 1 ? 'Moved a widget' : 'Rearranged the dashboard',
-      result: { widgets: layout.map(({ id, ...position }) => ({ id, position })) },
+      result: { widgets: arranged.map(({ id, ...position }) => ({ id, position })) },
     }
   },
 })

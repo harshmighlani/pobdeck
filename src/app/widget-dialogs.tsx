@@ -1,13 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type Widget, type WidgetType } from './api.js'
+import { runCommand, type DashboardInfo, type Widget, type WidgetType } from './api.js'
 import { useCommand, useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
 import { initialValue, SettingsFields } from './settings-form.js'
 
 const useWidgetTypes = () => useCommand<{ types: WidgetType[] }>('widget_types')
 
-export function AddWidgetDialog({ onClose }: { onClose: () => void }) {
+export function AddWidgetDialog({
+  dashboard,
+  onClose,
+}: {
+  dashboard: string
+  onClose: () => void
+}) {
   const { data, error } = useWidgetTypes()
   const [chosen, setChosen] = useState<WidgetType | null>(null)
 
@@ -21,7 +27,7 @@ export function AddWidgetDialog({ onClose }: { onClose: () => void }) {
             settings={initialValue(chosen.settings) as Record<string, unknown>}
             action="Add widget"
             save={(values) =>
-              runCommand('widgets_add', { widgets: [{ type: chosen.type, ...values }] })
+              runCommand('widgets_add', { dashboard, widgets: [{ type: chosen.type, ...values }] })
             }
             close={close}
           />
@@ -45,9 +51,18 @@ export function AddWidgetDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function EditWidgetDialog({ widget, onClose }: { widget: Widget; onClose: () => void }) {
+export function EditWidgetDialog({
+  widget,
+  dashboards,
+  onClose,
+}: {
+  widget: Widget
+  dashboards: DashboardInfo[]
+  onClose: () => void
+}) {
   // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
-  const [{ id, type: name, version, title, settings }] = useState(widget)
+  const [{ id, type: name, version, title, settings, dashboard: home }] = useState(widget)
+  const [dashboard, setDashboard] = useState(home)
   const { data, error } = useWidgetTypes()
   const type = data?.types.find((candidate) => candidate.type === name)
 
@@ -63,9 +78,29 @@ export function EditWidgetDialog({ widget, onClose }: { widget: Widget; onClose:
               title={title}
               settings={settings}
               action="Save"
-              save={(values) => runCommand('widget_update', { id, version, ...values })}
+              save={(values) => runCommand('widget_update', { id, version, dashboard, ...values })}
               close={close}
-            />
+            >
+              {dashboards.length > 1 && (
+                <div className="grid gap-2">
+                  <label htmlFor="widget-dashboard" className="pds-label">
+                    Dashboard
+                  </label>
+                  <select
+                    id="widget-dashboard"
+                    className="pds-input"
+                    value={dashboard}
+                    onChange={(event) => setDashboard(event.target.value)}
+                  >
+                    {dashboards.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </WidgetForm>
           )}
         </>
       )}
@@ -80,6 +115,8 @@ function WidgetForm(props: {
   action: string
   save: (values: { title: string; settings: Record<string, unknown> }) => Promise<unknown>
   close: () => void
+  /** Extra fields, shown last. */
+  children?: ReactNode
 }) {
   const [title, setTitle] = useState(props.title)
   const [settings, setSettings] = useState(props.settings)
@@ -114,6 +151,7 @@ function WidgetForm(props: {
         </p>
       </div>
       <SettingsFields schema={props.type.settings} values={settings} onChange={setSettings} />
+      {props.children}
       <ErrorMessage error={error} />
       <button
         type="submit"

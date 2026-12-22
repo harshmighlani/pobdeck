@@ -1,41 +1,90 @@
+import type { ColourName, Colours } from '../shared/theme.js'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type Appearance, type Settings } from './api.js'
+import { runCommand, type Appearance, type Settings, type Theme } from './api.js'
 
-const STORAGE_KEY = 'pobdeck-appearance'
+interface Look {
+  appearance: Appearance
+  theme: Pick<Theme, 'id' | 'corners' | 'light' | 'dark'>
+}
+
+const STORAGE_KEY = 'pobdeck-look'
 const CHOICES: [Appearance, string][] = [
   ['system', 'Auto'],
   ['light', 'Light'],
   ['dark', 'Dark'],
 ]
 
-const deviceIsDark = window.matchMedia('(prefers-color-scheme: dark)')
-let current: Appearance = 'system'
+/** The design tokens that each theme colour sets. */
+const TOKENS: Record<ColourName, string[]> = {
+  background: ['background'],
+  surface: ['surface', 'surface-raised'],
+  panel: ['panel', 'selected'],
+  text: ['foreground'],
+  secondaryText: ['muted-foreground', 'input-border', 'disabled-foreground'],
+  primary: ['primary', 'ring'],
+  primaryText: ['primary-foreground'],
+  border: ['border'],
+}
+/** Tokens mixed from two theme colours: the first, with some of the second. */
+const MIXED: [string, ColourName, ColourName, number][] = [
+  ['hover', 'surface', 'text', 8],
+  ['active', 'surface', 'text', 14],
+  ['disabled', 'surface', 'text', 6],
+  ['panel-emphasis', 'panel', 'text', 8],
+  ['primary-hover', 'primary', 'text', 12],
+  ['primary-active', 'primary', 'text', 22],
+]
 
-function paint() {
-  const dark = current === 'dark' || (current === 'system' && deviceIsDark.matches)
-  document.documentElement.classList.toggle('dark', dark)
+const deviceIsDark = window.matchMedia('(prefers-color-scheme: dark)')
+let look: Look = { appearance: 'system', theme: { id: 'fun' } }
+
+function tokensFor(colours: Colours): [string, string][] {
+  return [
+    ...Object.entries(TOKENS).flatMap(([name, tokens]) =>
+      tokens.map((token): [string, string] => [token, colours[name as ColourName]]),
+    ),
+    ...MIXED.map(([token, base, other, amount]): [string, string] => [
+      token,
+      `color-mix(in srgb, ${colours[base]}, ${colours[other]} ${amount}%)`,
+    ]),
+  ]
 }
 
-export function applyAppearance(appearance: Appearance) {
-  current = appearance
-  // The deck holds the real setting. This copy avoids a flash of the wrong one on the next visit.
+function paint() {
+  const root = document.documentElement
+  const { appearance, theme } = look
+  const dark = appearance === 'dark' || (appearance === 'system' && deviceIsDark.matches)
+  root.classList.toggle('dark', dark)
+  const colours = dark ? theme.dark : theme.light
+  // Custom themes build on Fun and replace its colours.
+  root.dataset.theme = colours ? 'fun' : theme.id
+  root.dataset.corners = theme.corners ?? 'round'
+  root.removeAttribute('style')
+  if (colours) {
+    for (const [token, value] of tokensFor(colours)) root.style.setProperty(`--pds-${token}`, value)
+  }
+}
+
+export function applyLook(next: Look) {
+  look = next
+  // The deck holds the real settings. This copy avoids a flash of the wrong look on the next visit.
   try {
-    localStorage.setItem(STORAGE_KEY, appearance)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // Storage can be blocked. The setting still loads from the deck.
+    // Storage can be blocked. The look still loads from the deck.
   }
   paint()
 }
 
-/** Shows the last known appearance until the deck's settings load. */
-export function startAppearance() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === 'light' || saved === 'dark') current = saved
-  } catch {
-    // As above.
-  }
+/** Shows the last known look until the deck loads. */
+export function startLook() {
   deviceIsDark.addEventListener('change', paint)
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Look | null
+    if (saved?.theme.id) look = saved
+  } catch {
+    // Missing or unreadable, so use the default.
+  }
   paint()
 }
 
@@ -50,11 +99,12 @@ export function AppearanceToggle({
 
   const choose = (appearance: Appearance) =>
     run(async () => {
-      applyAppearance(appearance)
+      const before = look
+      applyLook({ ...look, appearance })
       try {
         await runCommand('settings_update', { version: settings.version, appearance })
       } catch (failure) {
-        applyAppearance(settings.appearance)
+        applyLook(before)
         throw failure
       }
       await refresh()

@@ -18,8 +18,8 @@ describe('settle', () => {
     for (let round = 0; round < 200; round++) {
       const layout = settle(
         Array.from({ length: 12 }, (_, id) => {
-          const w = 2 + random(COLUMNS - 1)
-          return box(String(id), random(COLUMNS - w + 1), random(12), w, 2 + random(4))
+          const w = 2 + random(COLUMNS.desktop - 1)
+          return box(String(id), random(COLUMNS.desktop - w + 1), random(12), w, 2 + random(4))
         }),
       )
       const cells = layout.flatMap(({ x, y, w, h }) =>
@@ -33,8 +33,9 @@ describe('settle', () => {
 
 it('finds the first gap that is big enough', () => {
   const layout = [box('a', 0, 0, 4, 2), box('b', 6, 0, 6, 2)]
-  expect(findSpace(layout, { w: 2, h: 2 })).toEqual({ x: 4, y: 0, w: 2, h: 2 })
-  expect(findSpace(layout, { w: 3, h: 2 })).toEqual({ x: 0, y: 2, w: 3, h: 2 })
+  expect(findSpace(layout, { w: 2, h: 2 }, 12)).toEqual({ x: 4, y: 0, w: 2, h: 2 })
+  expect(findSpace(layout, { w: 3, h: 2 }, 12)).toEqual({ x: 0, y: 2, w: 3, h: 2 })
+  expect(findSpace([], { w: 6, h: 2 }, 4)).toEqual({ x: 0, y: 0, w: 4, h: 2 })
 })
 
 describe('moveTo', () => {

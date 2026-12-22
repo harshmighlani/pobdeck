@@ -3,6 +3,7 @@
 @import './tailwind.css';
 @import './components.css';
 @import './dashboard.css';
+@import './themes.css';
 
 @layer base {
   body {
