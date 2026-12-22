@@ -30,6 +30,9 @@ export const COLOUR_NAMES: Record<LabelColour, string> = {
   green: 'Green',
   amber: 'Amber',
   red: 'Red',
+  teal: 'Teal',
+  violet: 'Violet',
+  pink: 'Pink',
 }
 
 export const DAY_NAMES: Record<Weekday, string> = {

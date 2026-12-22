@@ -37,23 +37,23 @@ export function AgendaWidget({
     return <p className="pds-hint">{show === 'today' ? 'Nothing today.' : 'Nothing coming up.'}</p>
   }
   return (
-    <ul className="deck-agenda-days">
+    <ol className="pds-agenda">
       {[...Map.groupBy(shown, ({ date }) => date)].map(([date, members]) => (
-        <li key={date} className="deck-agenda-day">
+        <li key={date} className="pds-agenda-day">
           <time
             dateTime={date}
-            className="deck-date-tile"
+            className="pds-date-tile"
             data-today={date === today ? true : undefined}
           >
             <span>{date === today ? 'Today' : part(date, { weekday: 'short' })}</span>
             <strong>{part(date, { day: 'numeric' })}</strong>
             <span>{part(date, { month: 'short' })}</span>
           </time>
-          <ul className="grid min-w-0 gap-3">
+          <ul className="pds-agenda-events">
             {members.map(({ title, time, note, colour }, index) => (
-              <li key={index} className="deck-agenda-event" data-colour={colour}>
-                <p className="deck-link-title break-words">{title}</p>
-                <p className="pds-hint break-words">
+              <li key={index} className="pds-agenda-event" data-colour={colour}>
+                <p className="pds-agenda-title">{title}</p>
+                <p className="pds-agenda-note">
                   {[describeTime(time), note].filter(Boolean).join(' · ')}
                 </p>
               </li>
@@ -61,6 +61,6 @@ export function AgendaWidget({
           </ul>
         </li>
       ))}
-    </ul>
+    </ol>
   )
 }

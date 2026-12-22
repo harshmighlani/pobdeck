@@ -58,6 +58,9 @@
   .deck-widget[data-style='card']:has(.deck-stat) {
     background: var(--pds-panel);
   }
+  .deck-widget[hidden] {
+    display: none;
+  }
   .deck-widget[data-style='plain'] {
     --deck-padding: 0rem;
     background: transparent;
@@ -72,16 +75,15 @@
     flex: 1;
     min-height: 0;
   }
-  /* Quiet until someone goes to use it. */
   :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll) {
     scrollbar-width: thin;
-    scrollbar-color: var(--pds-border) transparent;
+    scrollbar-color: var(--pds-scrollbar) transparent;
   }
   :is(.deck-widget-body, .deck-dialog, .deck-options, .deck-board, .deck-heatmap-scroll):is(
     :hover,
     :focus-within
   ) {
-    scrollbar-color: var(--pds-input-border) transparent;
+    scrollbar-color: var(--pds-scrollbar-hover) transparent;
   }
   .deck-widget[data-height='fixed'] .deck-widget-content {
     height: 100%;
@@ -97,7 +99,7 @@
     .deck-widget {
       --deck-padding: var(--pds-space-6);
     }
-    .deck-widget:is(:has(.deck-stat), :has(.deck-attention)) {
+    .deck-widget:is(:has(.deck-stat), :has(.pds-banner)) {
       --deck-padding: var(--pds-space-4);
     }
     /* The scroll bar goes in the padding, clear of the content. */
@@ -238,45 +240,28 @@
   }
   [data-colour] {
     --deck-colour: var(--pds-muted-foreground);
-    --deck-subtle: var(--pds-disabled);
+    --pds-tone: var(--deck-colour);
   }
   [data-colour='blue'] {
     --deck-colour: var(--pds-info);
-    --deck-subtle: var(--pds-info-subtle);
   }
   [data-colour='green'] {
     --deck-colour: var(--pds-success);
-    --deck-subtle: var(--pds-success-subtle);
   }
   [data-colour='amber'] {
     --deck-colour: var(--pds-warning);
-    --deck-subtle: var(--pds-warning-subtle);
   }
   [data-colour='red'] {
     --deck-colour: var(--pds-danger);
-    --deck-subtle: var(--pds-danger-subtle);
   }
-
-  .deck-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--pds-space-3);
+  [data-colour='teal'] {
+    --deck-colour: var(--pds-category-teal);
   }
-  .deck-icon-tile {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--pds-control-sm);
-    height: var(--pds-control-sm);
-    background: var(--deck-subtle);
-    border-radius: calc(var(--pds-radius-card) / 2);
-    color: var(--deck-colour);
+  [data-colour='violet'] {
+    --deck-colour: var(--pds-category-violet);
   }
-  /* Blue, green, amber and red match the design system's badges. It has no grey one. */
-  .deck-pill {
-    flex: none;
-    background: var(--deck-subtle);
-    color: var(--deck-colour);
+  [data-colour='pink'] {
+    --deck-colour: var(--pds-category-pink);
   }
 
   /* Columns, so that long and short groups pack together. */
@@ -295,49 +280,6 @@
     background: var(--pds-surface);
     border: 1px solid var(--pds-border);
     border-radius: var(--pds-radius-card);
-  }
-
-  .deck-agenda-days > li + li {
-    margin-top: var(--pds-space-4);
-    padding-top: var(--pds-space-4);
-    border-top: 1px solid var(--pds-border);
-  }
-  .deck-agenda-day {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: var(--pds-space-4);
-  }
-  /* The bar is decoration: the note beside it says which calendar it is. */
-  .deck-agenda-event {
-    position: relative;
-    padding-inline-start: var(--pds-space-3);
-  }
-  .deck-agenda-event::before {
-    content: '';
-    position: absolute;
-    inset-block: calc(var(--pds-space-1) / 2);
-    inset-inline-start: 0;
-    width: calc(var(--pds-space-1) * 0.75);
-    background: var(--deck-colour);
-    border-radius: var(--pds-radius-pill);
-  }
-  .deck-date-tile {
-    display: grid;
-    justify-items: center;
-    min-width: calc(var(--pds-space-1) * 13);
-    padding: var(--pds-space-2);
-    background: var(--pds-panel);
-    border-radius: calc(var(--pds-radius-card) / 2);
-    font: var(--pds-type-caption);
-    color: var(--pds-foreground);
-  }
-  .deck-date-tile[data-today] {
-    background: var(--pds-primary);
-    color: var(--pds-primary-foreground);
-  }
-  .deck-date-tile strong {
-    font: var(--pds-type-section);
   }
 
   .deck-rows > li {
@@ -401,46 +343,23 @@
     gap: var(--pds-space-1) var(--pds-space-3);
     margin-top: var(--pds-space-1);
   }
-  .deck-attention {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--pds-space-4);
-  }
-  /* The whole card stands out, not only what is in it. */
-  .deck-widget:has(.deck-attention) {
+  /* The whole widget is the banner, with its editing buttons. */
+  .deck-widget:has(.pds-banner) {
     background: var(--pds-secondary);
     border-color: var(--pds-secondary);
     color: var(--pds-secondary-foreground);
   }
-  .deck-widget:has(.deck-attention) .deck-move,
-  .deck-widget:has(.deck-attention) .deck-move ~ .deck-handle {
+  .deck-widget .pds-banner {
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+  .deck-widget:has(.pds-banner) .deck-move,
+  .deck-widget:has(.pds-banner) .deck-move ~ .deck-handle {
     color: var(--pds-secondary-foreground);
   }
-  .deck-widget:has(.deck-attention) .deck-handle:hover {
+  .deck-widget:has(.pds-banner) .deck-handle:hover {
     background: transparent;
-  }
-  .deck-attention-icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--pds-control-md);
-    height: var(--pds-control-md);
-    background: var(--pds-secondary-foreground);
-    border-radius: var(--pds-radius-pill);
-    color: var(--pds-secondary);
-  }
-  .deck-attention .pds-button {
-    --pds-button-hover: var(--pds-secondary-foreground);
-    --pds-button-active: var(--pds-secondary-foreground);
-    background: var(--pds-secondary-foreground);
-    color: var(--pds-secondary);
-  }
-  .deck-attention .pds-button:hover {
-    text-decoration-line: underline;
-  }
-  .deck-attention .pds-button:focus-visible {
-    outline-color: var(--pds-secondary-foreground);
   }
 
   /* The last seven days of a habit. */

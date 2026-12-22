@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { Command, CommandContext } from './commands/define.js'
+import type { Style } from '../shared/look.js'
 import type { RecordType } from './commands/store.js'
 
 export interface WidgetType {
@@ -12,6 +13,8 @@ export interface WidgetType {
   size: { w: number; h: number }
   /** True if it fills whatever height it is given, such as a chart, so it cannot fit its content. */
   fills?: true
+  /** How it looks unless something else is chosen. */
+  style?: Style
   /**
    * Generates the edit form and checks what agents send. Give every field a title, and a default
    * unless it is required.

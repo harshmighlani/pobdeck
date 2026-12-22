@@ -218,9 +218,10 @@ const ADVICE = [
   'Give the page a main part and a side part, such as 8 and 4 columns, instead of many boxes of the same size.',
   'Put what needs the owner first. Put small extras last, or at the side.',
   'Keep the height as fit where canFit is true, so nothing is cut off or half empty.',
-  'Give the main widgets an icon. Use few colours, each with one meaning.',
+  'Give the main widgets an icon. Use few colours, each with one meaning: teal, violet and pink for groups, as amber, green and blue already mean a status.',
   'Split a long list into groups, with a widget for each, two across.',
   'Use the widget made for the content: agenda for anything with a date, tracker_items for things you follow, number for a figure. Use custom HTML only for what no other widget can show.',
+  'With several tracker_items widgets, put a tracker_filter above them.',
   'Do not repeat a widget’s title in its content.',
   'Three or four small number widgets of the same width look good in a row.',
 ]
@@ -325,7 +326,11 @@ export const widgetsAdd = defineWrite({
       const data: WidgetData = applyLook(
         type,
         { dashboard, type, title, settings, position },
-        { ...chosen, height: chosen.height ?? defaultHeight(type) },
+        {
+          ...chosen,
+          height: chosen.height ?? defaultHeight(type),
+          style: chosen.style ?? findWidgetType(type)!.style,
+        },
       )
       return toWidget(draft.create(widgetType, data, id))
     })

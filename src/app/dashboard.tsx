@@ -97,14 +97,11 @@ export function Dashboard({
     onShown()
   }, [target, onShown])
 
-  const heights = useNaturalHeights(
-    grid,
-    `${kind} ${editing} ${widgets.map(({ id }) => id).join()}`,
-  )
+  const heights = useNaturalHeights(grid, `${kind} ${widgets.map(({ id }) => id).join()}`, editing)
   /** Its place in rows, for arranging. One that fits its content has the rows that takes. */
   const boxOf = (widget: Widget): Box => {
     const natural = heights[widget.id]
-    if (widget.height === 'fixed' || natural === undefined) return widget[field]
+    if (widget.height === 'fixed' || !natural) return widget[field]
     const rows = Math.ceil((natural + GAP) / UNITS_PER_ROW)
     return { ...widget[field], h: clamp(rows, MIN_SIZE, MAX_HEIGHT) }
   }
@@ -116,6 +113,7 @@ export function Dashboard({
     const chosen = widget[field].h * UNITS_PER_ROW
     const natural = heights[widget.id]
     if (natural === undefined) return chosen
+    if (natural === 0) return 0
     if (widget.height === 'fit') return natural + GAP
     // Scrolling inside a page that scrolls is awkward on a phone.
     return kind === 'phone' ? Math.max(chosen, natural + GAP) : chosen
@@ -255,6 +253,7 @@ export function Dashboard({
               data-height={widget.height}
               data-style={widget.style}
               tabIndex={-1}
+              hidden={!editing && heights[widget.id] === 0}
               data-dragging={drag?.id === widget.id || undefined}
               style={
                 {

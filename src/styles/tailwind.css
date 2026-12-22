@@ -27,6 +27,12 @@
   --color-info: var(--pds-info);
   --color-info-foreground: var(--pds-info-foreground);
   --color-info-subtle: var(--pds-info-subtle);
+  --color-category-teal: var(--pds-category-teal);
+  --color-category-teal-subtle: var(--pds-category-teal-subtle);
+  --color-category-violet: var(--pds-category-violet);
+  --color-category-violet-subtle: var(--pds-category-violet-subtle);
+  --color-category-pink: var(--pds-category-pink);
+  --color-category-pink-subtle: var(--pds-category-pink-subtle);
   --color-hover: var(--pds-hover);
   --color-active: var(--pds-active);
   --color-selected: var(--pds-selected);
@@ -48,6 +54,7 @@
   --font-mono: var(--pds-font-mono);
   --spacing: var(--pds-space-1);
   --radius-control: var(--pds-radius-control);
+  --radius-tile: var(--pds-radius-tile);
   --radius-card: var(--pds-radius-card);
   --radius-panel: var(--pds-radius-panel);
   --shadow-subtle: var(--pds-shadow-subtle);

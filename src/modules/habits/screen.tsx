@@ -83,7 +83,7 @@ function HabitCard({
     })
 
   return (
-    <li className="pds-card grid gap-4 p-6">
+    <li className="pds-card pds-card-lg grid gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <HabitToday habit={habit} today={today} />

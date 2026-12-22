@@ -222,7 +222,7 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 
 | Part of the current page | In POBdeck |
 | --- | --- |
-| Items an agent tracks, with status filters and details | Tracker. The filters are on its page, and a widget shows one status or all |
+| Items an agent tracks, with status filters and details | Tracker. The filters are on its page, and a filter widget does the same for a dashboard |
 | Banner for what needs attention | Tracker widget |
 | Summary of the day, and headline numbers | Text, list and number widgets, which an agent can update |
 | Habit streaks | Habits |

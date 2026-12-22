@@ -7,12 +7,13 @@ const ROUNDING = 0.05
 
 /**
  * How tall each widget would be if it showed all of its content, in layout units. A widget that
- * has nothing in it yet is left out.
+ * has nothing in it yet is left out, and one that should not be shown has no height.
  */
 export function useNaturalHeights(
   grid: RefObject<HTMLElement | null>,
   /** Changes when the set of widgets does. */
   key: string,
+  editing: boolean,
 ): Record<string, number> {
   const [heights, setHeights] = useState<Record<string, number>>({})
 
@@ -30,6 +31,11 @@ export function useNaturalHeights(
           item.dataset.height === 'fit'
             ? content.getBoundingClientRect().height
             : content.scrollHeight
+        // A widget can ask to be left out, except while the dashboard is being arranged.
+        if (!editing && content.querySelector('[data-hides-widget]')) {
+          next[item.dataset.widget!] = 0
+          continue
+        }
         if (inner === 0) continue
         const around = item.getBoundingClientRect().height - body.getBoundingClientRect().height
         next[item.dataset.widget!] = Math.ceil((around + inner) / unit - ROUNDING)
@@ -47,6 +53,6 @@ export function useNaturalHeights(
       sizes.disconnect()
       content.disconnect()
     }
-  }, [grid, key])
+  }, [grid, key, editing])
   return heights
 }

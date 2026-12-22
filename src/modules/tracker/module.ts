@@ -19,6 +19,16 @@ export default defineModule({
       label: () => 'Needs your attention',
     },
     {
+      type: 'tracker_filter',
+      title: 'Tracked items filter',
+      description:
+        'A row of buttons that filters every tracker_items widget on the same dashboard by status, with a count on each. Widgets with nothing to show disappear until the filter changes. It only changes what the owner sees at the time. Put one above those widgets, under the tracker_attention banner if there is one, and at full width. Its title is not shown.',
+      size: { w: 12, h: 2 },
+      style: 'plain',
+      settings: z.strictObject({}),
+      label: () => 'Tracked items filter',
+    },
+    {
       type: 'tracker_items',
       title: 'Tracked items',
       description:

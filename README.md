@@ -2,6 +2,24 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
+  <img src="docs/images/dashboard-light.webp" alt="A dashboard with a banner for what needs attention, a row of filters, tracked items grouped as Home, Family, Work and Money, a calendar, two numbers, a picture, tasks due, habits and a line chart.">
+</picture>
+
+Everything in these pictures is made up. The first follows your light or dark setting.
+
+<details>
+<summary>More pictures: a filter in use, and the phone layout</summary>
+
+Choosing Waiting leaves only what is being waited for. Groups with nothing to show close up.
+
+<img src="docs/images/filter.webp" alt="The same dashboard with the Waiting filter chosen. Home, Work and Money each show one item, and Family has gone.">
+
+<img src="docs/images/phone.webp" width="390" alt="The same dashboard on a phone, in one column.">
+
+</details>
+
 **Status: early development.** You and agents can both build dashboards, with text, number, list, agenda, link, chart, embed, custom HTML, image, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
@@ -100,6 +118,8 @@ An item can hold a request for you to copy into your chat with the agent. POBdec
 ## How widgets look
 
 Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
+
+The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. While a dashboard has one, the button on the attention banner sets it. The choice is not saved, and goes back to All when you leave the dashboard.
 
 ## Images
 

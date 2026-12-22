@@ -81,7 +81,7 @@ export function TasksScreen({ path }: { path: string }) {
           edit={edit}
         />
       ) : (
-        <div className="pds-card grid gap-6 p-6">
+        <div className="pds-card pds-card-lg grid gap-6">
           <AddTask label="New task" start={{ category }} />
           {tasks.length === 0 && <p className="pds-hint">Nothing to do.</p>}
           {groupByDate(tasks, today).map(([title, group]) => (

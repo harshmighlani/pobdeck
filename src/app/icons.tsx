@@ -100,6 +100,18 @@ export function Icon({ name }: { name: IconName }) {
   return <Drawing className="deck-icon" aria-hidden="true" />
 }
 
+/** The design system's name for each colour. */
+const TONES: Record<LabelColour, string> = {
+  grey: 'neutral',
+  blue: 'info',
+  green: 'success',
+  amber: 'warning',
+  red: 'destructive',
+  teal: 'teal',
+  violet: 'violet',
+  pink: 'pink',
+}
+
 /** A short status or category, with a coloured background. */
 export function Pill({
   colour,
@@ -111,7 +123,7 @@ export function Pill({
   children: ReactNode
 }) {
   return (
-    <span className="pds-badge deck-pill" data-colour={colour}>
+    <span className={`pds-badge pds-tone-${TONES[colour]}`}>
       {icon && <Icon name={icon} />}
       {children}
     </span>
@@ -122,7 +134,7 @@ export function Pill({
 export function Heading({
   level = 2,
   icon,
-  colour = 'blue',
+  colour = 'violet',
   count,
   children,
 }: {
@@ -134,13 +146,13 @@ export function Heading({
 }) {
   const Tag = level === 2 ? 'h2' : 'h3'
   return (
-    <div className="deck-heading">
+    <div className="pds-card-heading">
       {icon && (
-        <span className="deck-icon-tile" data-colour={colour}>
+        <span className={`pds-icon-tile pds-tone-${TONES[colour]}`}>
           <Icon name={icon} />
         </span>
       )}
-      <Tag className="pds-card-title min-w-0 flex-1 break-words">{children}</Tag>
+      <Tag className="pds-card-title">{children}</Tag>
       {count !== undefined && <Pill colour={colour}>{count}</Pill>}
     </div>
   )

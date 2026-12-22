@@ -8,6 +8,7 @@ interface Widget {
   type: string
   title: string
   version: number
+  style: string
   settings: Record<string, unknown>
   position: { x: number; y: number; w: number; h: number }
 }
@@ -42,6 +43,7 @@ const examples: Record<string, object> = {
   image: { image: 'any' },
   tracker_attention: {},
   tracker_items: {},
+  tracker_filter: {},
   habits_today: {},
   habit_streak: { habit: 'any' },
   habit_heatmap: { habit: 'any' },
@@ -72,6 +74,15 @@ describe('modules', () => {
 })
 
 describe('adding widgets', () => {
+  it('gives a filter no box, unless another look is chosen', async () => {
+    await add(
+      { type: 'tracker_filter', settings: {} },
+      { type: 'tracker_filter', settings: {}, style: 'card' },
+      text('a'),
+    )
+    expect((await read()).map(({ style }) => style)).toEqual(['plain', 'card', 'card'])
+  })
+
   it('uses free space, and undoes several as one change', async () => {
     await add(text('a', { title: 'A' }))
     const more = await add(...['B', 'C', 'D'].map((title) => text('x', { title })))

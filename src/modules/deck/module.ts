@@ -123,7 +123,7 @@ export default defineModule({
       type: 'agenda',
       title: 'Agenda',
       description:
-        'Events by date and time, each day with a date tile, and today picked out. Use it for a calendar, deliveries or anything with a date. Past days are hidden, so it stays right until you next update it. To change events, send the whole list. Use one colour for each calendar or kind of event.',
+        'Events by date and time, each day with a date tile, and today picked out. Use it for a calendar, deliveries or anything with a date. Past days are hidden, so it stays right until you next update it. To change events, send the whole list. Use one colour for each calendar or kind of event, and teal, violet and pink first.',
       size: { w: 4, h: 6 },
       settings: z.strictObject({
         show: z
@@ -156,6 +156,9 @@ export default defineModule({
                     green: 'Green',
                     amber: 'Amber',
                     red: 'Red',
+                    teal: 'Teal',
+                    violet: 'Violet',
+                    pink: 'Pink',
                   },
                 }),
             }),

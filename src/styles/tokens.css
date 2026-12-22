@@ -58,6 +58,19 @@
     --pds-ref-navy-100: #dceaff;
     --pds-ref-brass-gold: #f2c14e;
     --pds-ref-brass-150: #ffe6ad;
+
+    --pds-ref-teal-50: #e0f5f8;
+    --pds-ref-teal-300: #5cd6e4;
+    --pds-ref-teal-700: #0b7285;
+    --pds-ref-teal-950: #0c3a44;
+    --pds-ref-violet-50: #f6edff;
+    --pds-ref-violet-300: #cfa8ff;
+    --pds-ref-violet-700: #7e22ce;
+    --pds-ref-violet-950: #3b1d66;
+    --pds-ref-pink-50: #fdecf5;
+    --pds-ref-pink-300: #ff94cc;
+    --pds-ref-pink-700: #be1870;
+    --pds-ref-pink-950: #541a3b;
   }
 
   :root,
@@ -91,6 +104,7 @@
     --pds-control-lg: 2.75rem;
     --pds-radius-sm: 0.25rem;
     --pds-radius-control: 0.25rem;
+    --pds-radius-tile: 0.25rem;
     --pds-radius-card: 0.5rem;
     --pds-radius-panel: 0.75rem;
     --pds-radius-pill: 9999px;
@@ -136,6 +150,14 @@
     --pds-info: var(--pds-ref-blue-700);
     --pds-info-foreground: var(--pds-ref-white);
     --pds-info-subtle: var(--pds-ref-blue-50);
+    --pds-category-teal: var(--pds-ref-teal-700);
+    --pds-category-teal-subtle: var(--pds-ref-teal-50);
+    --pds-category-violet: var(--pds-ref-violet-700);
+    --pds-category-violet-subtle: var(--pds-ref-violet-50);
+    --pds-category-pink: var(--pds-ref-pink-700);
+    --pds-category-pink-subtle: var(--pds-ref-pink-50);
+    --pds-scrollbar: var(--pds-ref-slate-300);
+    --pds-scrollbar-hover: var(--pds-ref-slate-500);
     --pds-hover: var(--pds-ref-slate-100);
     --pds-active: var(--pds-ref-slate-200);
     --pds-selected: var(--pds-ref-blue-50);
@@ -184,6 +206,14 @@
     --pds-info: var(--pds-ref-blue-300);
     --pds-info-foreground: var(--pds-ref-navy-950);
     --pds-info-subtle: var(--pds-ref-blue-950);
+    --pds-category-teal: var(--pds-ref-teal-300);
+    --pds-category-teal-subtle: var(--pds-ref-teal-950);
+    --pds-category-violet: var(--pds-ref-violet-300);
+    --pds-category-violet-subtle: var(--pds-ref-violet-950);
+    --pds-category-pink: var(--pds-ref-pink-300);
+    --pds-category-pink-subtle: var(--pds-ref-pink-950);
+    --pds-scrollbar: var(--pds-ref-slate-700);
+    --pds-scrollbar-hover: var(--pds-ref-slate-400);
     --pds-hover: var(--pds-ref-slate-800);
     --pds-active: var(--pds-ref-slate-700);
     --pds-selected: var(--pds-ref-blue-950);
@@ -211,6 +241,7 @@
     --pds-heading-spacing: normal;
     --pds-radius-sm: 999px;
     --pds-radius-control: 999px;
+    --pds-radius-tile: 0.625rem;
     --pds-radius-card: 1.25rem;
     --pds-radius-panel: 1.25rem;
     --pds-control-md: 2.75rem;

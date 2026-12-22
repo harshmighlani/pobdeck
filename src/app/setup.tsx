@@ -9,7 +9,7 @@ function SetupGuide() {
           This deck is locked until Cloudflare Access protects it. It serves no data until then.
         </p>
       </header>
-      <ol className="pds-card grid list-decimal gap-4 p-6 pl-12">
+      <ol className="pds-card pds-card-lg grid list-decimal gap-4 pl-12">
         <li>
           In the Cloudflare dashboard, open Zero Trust and create an Access application for this
           deck’s address. Allow only yourself.

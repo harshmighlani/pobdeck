@@ -80,7 +80,7 @@ export function TrackerScreen({ path }: { path: string }) {
       )}
       <div className="deck-groups">
         {groupItems(shown).map(([group, members]) => (
-          <section key={group} className="pds-card grid gap-4 p-6">
+          <section key={group} className="pds-card pds-card-lg grid gap-4">
             <Heading {...groupLook(group)} count={members.length}>
               {group}
             </Heading>
