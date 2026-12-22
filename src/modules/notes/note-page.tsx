@@ -13,10 +13,12 @@ import { useRemembered } from '../../app/remembered.js'
 import { saveFile } from '../../app/save-file.js'
 import { readMarkdown, TOO_NESTED } from '../../shared/markdown-tree.js'
 import { withoutMarks } from '../../shared/markdown.js'
+import { dayOf } from './daily.js'
+import { DayBar, NoDay, TemplateHint } from './day.js'
 import { fileName, writeFile } from './files.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { NoteHistory } from './note-history.js'
-import { addressOf, pagesAround, type Note, type Page, type Tag } from './notes.js'
+import { addressOf, pagesAround, type Note, type Page, type Tag, type Template } from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState } from './session.js'
@@ -33,6 +35,15 @@ export function NotePage({ id, pages, tags }: { id: string; pages: Page[]; tags:
   }, [session, code])
 
   if (session) return <OpenNote session={session} note={note} pages={pages} tags={tags} />
+  const day = dayOf(id)
+  if (code === 'not_found' && day) {
+    return (
+      <div className="deck-note">
+        <BackButton />
+        <NoDay day={day} pages={pages} />
+      </div>
+    )
+  }
   if (code === 'not_found') {
     return (
       <div className="deck-note">
@@ -47,6 +58,12 @@ export function NotePage({ id, pages, tags }: { id: string; pages: Page[]; tags:
     </div>
   )
 }
+
+const TEMPLATE_CHOICES: [Template, string][] = [
+  ['template', 'Use as a template'],
+  ['daily', 'Use for daily notes'],
+  ['none', 'Stop using as a template'],
+]
 
 const BackButton = () => (
   <a href="#/notes" className="pds-button pds-button-sm deck-back">
@@ -75,6 +92,7 @@ function OpenNote({
   const text = useRef<RichTextHandle>(null)
   const { error, run } = useAction()
   const { error: failed, organise } = useOrganise()
+  const day = dayOf(id)
   const around = pagesAround(pages, id)
   const inside = pages.filter(({ parent }) => parent === id)
 
@@ -135,6 +153,14 @@ function OpenNote({
                   label: note?.archived ? 'Take out of archive' : 'Archive',
                   run: () => void organise([id], { archived: !note?.archived }),
                 },
+                ...(day
+                  ? []
+                  : TEMPLATE_CHOICES.filter(([kind]) => kind !== (note?.template ?? 'none')).map(
+                      ([template, label]) => ({
+                        label,
+                        run: () => void organise([id], { template }),
+                      }),
+                    )),
                 { label: 'History', run: () => setHistory(true) },
                 { label: 'Save as a file', run: download },
                 {
@@ -159,6 +185,8 @@ function OpenNote({
           </button>
         </header>
         <ErrorMessage error={error ?? failed} />
+        {day && <DayBar day={day} />}
+        {note && note.template !== 'none' && <TemplateHint note={note} />}
         {note?.archived && (
           <p className="pds-hint">
             In the archive.{' '}

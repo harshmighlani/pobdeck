@@ -19,7 +19,7 @@ import { pictureAddress } from '../../shared/pictures.js'
 import { Menu } from '../menu.js'
 import { addPicture, linkTargets, settingEditors } from '../modules.js'
 import { blockAround } from './block-actions.js'
-import { blockItems } from './block-handle.js'
+import { blockItems, type ToTask } from './block-handle.js'
 import { LANGUAGES, languageOf } from './code-colours.js'
 import { Floating } from './floating.js'
 
@@ -92,8 +92,10 @@ export function Toolbar({
   editor,
   box,
   setBox,
+  toTask,
 }: {
   editor: Editor
+  toTask?: ToTask | undefined
   /** Which box is open beside the text. */
   box: Box | null
   setBox: (box: Box | null) => void
@@ -133,7 +135,7 @@ export function Toolbar({
         <Menu
           label="This block"
           className="pds-button pds-button-sm deck-format"
-          items={blockItems(editor, active.block)}
+          items={blockItems(editor, active.block, toTask)}
         >
           <GripVertical aria-hidden="true" />
         </Menu>

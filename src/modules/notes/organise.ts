@@ -10,6 +10,7 @@ import {
   ORDER,
   orderId,
   readPages,
+  TEMPLATES,
   withInside,
   type NoteData,
   type Page,
@@ -26,7 +27,7 @@ export const notesOrganise = defineWrite({
   name: 'notes_organise',
   title: 'Tag, move, archive or delete notes',
   description:
-    'Organise several notes at once without changing their words. change adds and removes tags, moves, reorders, archives or favourites them. delete moves them to the trash, with any pages inside them. edit_tag renames, moves or recolours a tag on every note that has it, or adds one. delete_tag deletes a tag and those inside it, and keeps the notes. One undo reverses it all.',
+    'Organise several notes at once without changing their words. change adds and removes tags, moves, reorders, archives or favourites them, or makes one a template. delete moves them to the trash, with any pages inside them. edit_tag renames, moves or recolours a tag on every note that has it, or adds one. delete_tag deletes a tag and those inside it, and keeps the notes. One undo reverses it all.',
   input: z.object({
     action: z.enum(['change', 'delete', 'edit_tag', 'delete_tag']),
     notes: z
@@ -52,6 +53,12 @@ export const notesOrganise = defineWrite({
       .boolean()
       .optional()
       .describe('Archived notes, and those inside them, are left out of lists.'),
+    template: z
+      .enum(TEMPLATES)
+      .optional()
+      .describe(
+        'template lets new notes start from it, and daily makes every daily note start from it. In its text, {{date}} and {{title}} are filled in.',
+      ),
     tag: tagPath.optional().describe('The tag, for edit_tag and delete_tag.'),
     newPath: tagPath
       .optional()
@@ -115,7 +122,20 @@ export const notesOrganise = defineWrite({
       }
     }
 
-    const { addTags = [], removeTags = [], parent, before, favourite, archived } = changes
+    const { addTags = [], removeTags = [], parent, before, favourite, archived, template } = changes
+    if (template === 'daily') {
+      if (ids.length > 1) {
+        throw new CommandError('invalid_input', 'Daily notes start from one template.')
+      }
+      const others = pages.filter((page) => page.template === 'daily' && page.id !== ids[0])
+      for (const other of await findRecords(
+        db,
+        NOTE,
+        others.map(({ id }) => id),
+      )) {
+        draft.update(NOTE, other, other.version, { ...other.data, template: 'template' })
+      }
+    }
     if (parent) {
       if (!pages.some(({ id }) => id === parent)) {
         throw new CommandError('not_found', 'The note to move them into is not on the deck.')
@@ -136,6 +156,7 @@ export const notesOrganise = defineWrite({
         ...(parent !== undefined && { parent }),
         ...(favourite !== undefined && { favourite }),
         ...(archived !== undefined && { archived }),
+        ...(template !== undefined && { template }),
       }
       if (data.tags.filter(tags.live).length > MAX_TAGS_EACH) {
         throw new CommandError('conflict', `A note can have up to ${MAX_TAGS_EACH} tags.`)
@@ -151,6 +172,8 @@ export const notesOrganise = defineWrite({
       (parent !== undefined || before !== undefined) && 'Moved',
       archived !== undefined && (archived ? 'Archived' : 'Took from the archive'),
       favourite !== undefined && (favourite ? 'Made favourites of' : 'Took from favourites'),
+      template !== undefined &&
+        (template === 'none' ? 'Stopped using as a template' : 'Made a template of'),
     ].filter((part) => part !== false)
     return {
       summary: `${parts.length === 1 ? parts[0] : 'Organised'} ${several(ids.length)}`,

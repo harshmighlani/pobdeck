@@ -58,6 +58,9 @@ export interface TaskList {
 /** What a new task starts with. */
 export type NewTask = Partial<Pick<Task, 'column' | 'category' | 'due'>>
 
+/** Opens one task over the list of them. */
+export const addressOf = (id: string) => `#/tasks/${id}`
+
 export const useTasks = (input: object) => useCommand<TaskList>('tasks_list', input)
 
 export const updateTask = ({ id, version }: Task, values: object) =>

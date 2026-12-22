@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { dayOf } from './daily.js'
+import { MAX_NOTES } from './limits.js'
 import { readTags, type Tags } from './tags.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { CommandError } from '../../worker/commands/errors.js'
@@ -10,9 +12,11 @@ import {
   type StoredRecord,
 } from '../../worker/commands/store.js'
 
-export const MAX_PAGES = 2000
+export const MAX_PAGES = MAX_NOTES
 /** Pages inside pages. Deep enough for anyone, and it bounds how far a check has to look. */
 const MAX_DEPTH = 10
+
+export const TEMPLATES = ['none', 'template', 'daily'] as const
 
 // Notes from before there were pages have only text.
 const noteData = z.object({
@@ -25,6 +29,8 @@ const noteData = z.object({
   tags: z.array(z.string()).default([]),
   favourite: z.boolean().default(false),
   archived: z.boolean().default(false),
+  /** Whether new notes can start from it, or every daily note does. */
+  template: z.enum(TEMPLATES).default('none'),
 })
 export type NoteData = z.infer<typeof noteData>
 
@@ -36,7 +42,7 @@ export const NOTE: RecordType<NoteData> = {
   table: 'notes',
   schema: noteData,
   title: ({ title, text }) => title || withoutMarks(text),
-  notSearched: ['$.parent', '$.cover', '$.icon', '$.tags'],
+  notSearched: ['$.parent', '$.cover', '$.icon', '$.tags', '$.template'],
 }
 
 /** The order that notes were put in by hand, for those inside one note, by its id, or at the top. */
@@ -71,12 +77,14 @@ export const pageSchema = z.object({
   tags: z.array(z.string()),
   favourite: z.boolean(),
   archived: z.boolean().describe('True if it, or a note it is inside, is in the archive.'),
+  template: z.enum(TEMPLATES),
+  day: z.string().nullable().describe('The date, if it is a daily note.'),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 export type Page = z.infer<typeof pageSchema>
 
-interface PageRow extends Omit<Page, 'tags' | 'favourite' | 'archived'> {
+interface PageRow extends Omit<Page, 'tags' | 'favourite' | 'archived' | 'day'> {
   text: string
   tags: string
   favourite: number
@@ -115,6 +123,7 @@ export async function readPages(db: D1Database, tags: Tags): Promise<Page[]> {
           tags: tags.pathsOf(JSON.parse(page.tags) as string[]),
           favourite: page.favourite === 1,
           archived: isArchived(row),
+          day: dayOf(page.id),
         },
       }
     })
@@ -133,7 +142,8 @@ const readRows = (db: D1Database) =>
          coalesce(data ->> 'title', '') AS title, coalesce(data ->> 'icon', '') AS icon,
          data ->> 'parent' AS parent, coalesce(data ->> 'tags', '[]') AS tags,
          coalesce(data ->> 'favourite', 0) AS favourite,
-         coalesce(data ->> 'archived', 0) AS archived
+         coalesce(data ->> 'archived', 0) AS archived,
+         coalesce(data ->> 'template', 'none') AS template
        FROM notes WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT ?1`,
     )
     .bind(MAX_PAGES)

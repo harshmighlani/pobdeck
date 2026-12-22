@@ -8,7 +8,7 @@ import { formatTime } from '../../app/format.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
 import { withoutMarks } from '../../shared/markdown.js'
-import { ImportButton } from './import.js'
+import { Files } from './import.js'
 import { addressOf, type Note, type Tag } from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import { TagDialog } from './tag-dialog.js'
@@ -18,6 +18,12 @@ const SORTS = { changed: 'Last changed', created: 'Newest', title: 'Title' }
 /** As many as one request can read. Past that, words or a tag find the rest. */
 const MOST = 100
 const FEW = 30
+const TITLES: Record<string, string> = {
+  favourites: 'Favourites',
+  daily: 'Daily notes',
+  templates: 'Templates',
+  archive: 'Archive',
+}
 
 /** Notes with their first lines: all of them, favourites, the archive, or those with a tag. */
 export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
@@ -38,6 +44,8 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
       ...(tag && { tag: tag.path }),
       ...(view === 'favourites' && { favourites: true }),
       ...(view === 'archive' && { archived: true }),
+      ...(view === 'templates' && { templates: true }),
+      ...(view === 'daily' && { daily: true }),
     },
   )
   if (view.startsWith('tag:') && !tag) {
@@ -48,13 +56,7 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
       </div>
     )
   }
-  const title = tag
-    ? tag.path
-    : view === 'favourites'
-      ? 'Favourites'
-      : view === 'archive'
-        ? 'Archive'
-        : 'All notes'
+  const title = tag ? tag.path : (TITLES[view] ?? 'All notes')
   // A note that has gone, or does not fit any more, is not selected either.
   const chosen = selected.filter((id) => data?.notes.some((note) => note.id === id))
 
@@ -85,7 +87,9 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        {/* Daily notes are always in the order of their days. */}
         <select
+          hidden={view === 'daily'}
           className="pds-input"
           aria-label="Sort by"
           value={sort}
@@ -161,7 +165,7 @@ export function NoteList({ view, tags }: { view: string; tags: Tag[] }) {
           </p>
         </div>
       )}
-      {!view && <ImportButton />}
+      {!view && <Files />}
       {editing && tag && <TagDialog tag={tag} onClose={() => setEditing(false)} />}
     </div>
   )

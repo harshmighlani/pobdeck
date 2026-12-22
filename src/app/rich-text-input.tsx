@@ -3,7 +3,14 @@ import { TOO_NESTED } from '../shared/markdown-tree.js'
 import type { RichTextProps } from './editor/rich-text.js'
 import { MarkdownInput } from './markdown-input.js'
 
-const PlainInput = ({ outside = 0, onChange, seamless, handle: _, ...props }: RichTextProps) => (
+const PlainInput = ({
+  outside = 0,
+  onChange,
+  seamless,
+  handle: _,
+  from: _from,
+  ...props
+}: RichTextProps) => (
   <MarkdownInput
     {...props}
     onChange={(value) => void onChange(value, outside)}

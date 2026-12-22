@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { Agenda } from '../../app/agenda.js'
 import { useDeck } from '../../app/deck.js'
+import { dayPages } from '../../app/modules.js'
 import { LoadRecord } from '../../app/record.js'
 import { datePart, describeTimes } from '../../app/times.js'
 import { addDays, startOfWeek } from '../../shared/dates.js'
@@ -157,6 +158,16 @@ export function CalendarScreen({ path }: { path: string }) {
           <a className="pds-button pds-button-sm" href={addressOf(view, move(view, day, 1))}>
             Later
           </a>
+          {view === 'agenda' &&
+            dayPages.map(({ label, address }) => (
+              <a
+                key={label}
+                className="pds-button pds-button-sm pds-button-outline"
+                href={address(day)}
+              >
+                {label}
+              </a>
+            ))}
         </header>
         {view === 'month' && <Month day={day} events={events} onOpen={open} />}
         {view === 'week' && <Week from={from} events={events} onOpen={open} />}
@@ -199,6 +210,16 @@ function Week({
               {datePart(date, { weekday: 'short', day: 'numeric' })}
               {date === today && <span className="sr-only"> (today)</span>}
             </h3>
+            {dayPages.map(({ label, address }) => (
+              <a
+                key={label}
+                className="deck-link deck-day-page"
+                href={address(date)}
+                aria-label={`${label}, ${datePart(date, { weekday: 'long', day: 'numeric', month: 'long' })}`}
+              >
+                {label}
+              </a>
+            ))}
             <ul className="deck-week-events">
               {items.map((event) => {
                 const { key, title, time, endTime, note, colour } = toItem(event, date, [])

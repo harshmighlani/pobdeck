@@ -4,6 +4,7 @@ import { useDeck } from '../../app/deck.js'
 import { Board } from './board.js'
 import { SetupDialog } from './setup-dialog.js'
 import { AddTask, TaskItems, useTaskEditor } from './task-items.js'
+import { TaskResult } from './task-result.js'
 import { MAX_OPEN, useTasks, type Task } from './tasks.js'
 
 const DONE_SHOWN = 20
@@ -41,7 +42,7 @@ export function TasksScreen({ path }: { path: string }) {
                 <a
                   href={view ? `#/tasks/${view}` : '#/tasks'}
                   className="pds-button pds-button-sm deck-toggle"
-                  aria-current={path === view ? 'page' : undefined}
+                  aria-current={(path === 'board' ? 'board' : '') === view ? 'page' : undefined}
                 >
                   {label}
                 </a>
@@ -108,6 +109,9 @@ export function TasksScreen({ path }: { path: string }) {
         />
       )}
       {dialog}
+      {path !== '' && path !== 'board' && (
+        <TaskResult key={path} id={path} onClose={() => (window.location.hash = '#/tasks')} />
+      )}
     </>
   )
 }

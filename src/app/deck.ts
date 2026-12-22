@@ -74,7 +74,24 @@ export interface ModuleUi {
   linkTargets?: LinkTargets
   /** Keeps a picture that is put in some text, and says where it is. */
   addPicture?: (file: File) => Promise<string>
+  /** Makes a task of some words in a text, and says where it is. */
+  makeTask?: (title: string, notes: string) => Promise<string>
+  /** Its page for a date, linked from the calendar. */
+  dayPage?: { label: string; address: (date: string) => string }
+  /** Files for the download of everything, in a form that other apps can use. */
+  exportFiles?: ExportFiles
 }
+
+export interface ExportedRecord {
+  id: string
+  deletedAt: string | null
+  data: Record<string, unknown>
+}
+/** `pictures` gives the path of each picture in the download, by its id. */
+export type ExportFiles = (
+  records: Record<string, ExportedRecord[]>,
+  pictures: Map<string, string>,
+) => { path: string; text: string }[]
 
 export interface LinkTargets {
   label: string

@@ -5,6 +5,8 @@ import { askToRefresh } from '../../app/changes.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { describe, formatTime } from '../../app/format.js'
 import { withoutMarks } from '../../shared/markdown.js'
+import { dailyId } from './daily.js'
+import { exportedNotes } from './export.js'
 import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import { NoteBody } from './note-body.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
@@ -12,6 +14,7 @@ import { addressOf, inTree, usePages, type Note } from './notes.js'
 import { NotesScreen } from './screen.js'
 import { isStarted, startNote, useSession } from './session.js'
 import { PageLink } from './sidebar.js'
+import { writeVault } from './vault.js'
 
 /** Longer notes are cut short in a list, with a link to the rest. */
 const isLong = (text: string) => text.length > 900 || text.split('\n').length > 16
@@ -163,8 +166,9 @@ function RecentWidget({ widget }: { widget: Widget<{ count: number; tag: string 
   }
   const recent = data.pages
     .filter(
-      ({ archived, tags }) =>
+      ({ archived, template, tags }) =>
         !archived &&
+        template === 'none' &&
         (!tag || tags.some((path) => path === tag.path || path.startsWith(`${tag.path}/`))),
     )
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -307,6 +311,12 @@ export default {
   },
   screen: { name: 'notes', title: 'Notes', component: NotesScreen, wide: true },
   results: { note: { label: 'Note', address: addressOf } },
+  dayPage: { label: 'Daily note', address: (date) => addressOf(dailyId(date)) },
+  exportFiles: (records, pictures) =>
+    writeVault(
+      exportedNotes(records),
+      new Map([...pictures].map(([id, path]) => [id, `../${path}`])),
+    ).map(({ path, text }) => ({ path: `notes/${path}`, text })),
   editors: { note: NotePicker, note_tag: TagPicker },
   linkTargets: {
     label: 'Or a note',

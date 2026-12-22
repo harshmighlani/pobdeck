@@ -9,11 +9,14 @@ import {
   findExisting,
   findRecord,
   findRecords,
+  listRecords,
   matching,
 } from '../../worker/commands/store.js'
+import { readToday } from '../../worker/commands/settings.js'
 import { excerpt } from '../../worker/commands/text.js'
 import { anyRecord } from '../../worker/modules.js'
 import { blocksOf, editBlocks } from './blocks.js'
+import { dailyId, fillIn, longDate } from './daily.js'
 import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import {
   checkParent,
@@ -24,6 +27,7 @@ import {
   readPages,
   toNote,
   type Note,
+  type NoteData,
   type Page,
 } from './records.js'
 import { notesOrganise } from './organise.js'
@@ -109,13 +113,24 @@ interface Wanted {
   query?: string | undefined
   favourites?: boolean
   archived?: boolean
+  templates?: boolean
+  daily?: boolean
   sort?: keyof typeof SORTS
 }
 
 /** The start of each note that fits, and how many there are. */
 export async function readNotes(
   db: D1Database,
-  { limit, tag, query, favourites = false, archived = false, sort = 'changed' }: Wanted,
+  {
+    limit,
+    tag,
+    query,
+    favourites = false,
+    archived = false,
+    templates = false,
+    daily = false,
+    sort = 'changed',
+  }: Wanted,
   tags: Tags,
 ) {
   const words = query?.toLowerCase().split(/\s+/).filter(Boolean) ?? []
@@ -128,12 +143,14 @@ export async function readNotes(
     .filter(
       (page) =>
         page.archived === archived &&
+        (archived || templates === (page.template !== 'none')) &&
         (!favourites || page.favourite) &&
+        (!daily || page.day !== null) &&
         (!within || page.tags.some((path) => within.includes(path))) &&
         (!matches || matches.has(page.id)),
     )
     // Newest first is the order they were read in, for those made in the same moment.
-    .sort(SORTS[sort])
+    .sort(daily ? (a, b) => b.day!.localeCompare(a.day!) : SORTS[sort])
   const records = await findRecords(
     db,
     NOTE,
@@ -179,8 +196,20 @@ const notesList = defineRead({
     tag: tagPath.optional().describe('Only notes with this tag, or one inside it.'),
     favourites: z.boolean().default(false),
     archived: z.boolean().default(false).describe('Reads the archive.'),
+    templates: z
+      .boolean()
+      .default(false)
+      .describe('Reads templates, which are left out otherwise.'),
+    daily: z.boolean().default(false).describe('Only daily notes, the latest day first.'),
     sort: z.enum(['changed', 'created', 'title']).default('changed'),
-    id: z.string().min(1).max(100).optional().describe('Reads only this note, with its blocks.'),
+    id: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe(
+        'Reads only this note, with its blocks. The daily note for a date is daily-2026-12-22.',
+      ),
     outline: z
       .boolean()
       .default(false)
@@ -220,47 +249,108 @@ const notesAdd = defineWrite({
   name: 'notes_add',
   title: 'Add a note',
   description:
-    'Add one note. A quick note needs only text. Give it a title to make it a page, and a parent to put it inside another. It appears on the page within a few seconds and is recorded in the activity log.',
+    'Add one note. A quick note needs only text. Give it a title to make it a page, and a parent to put it inside another. For the daily note, send daily with the date: there is one for each date, so if it is there already, read and edit it by its id. It appears on the page within a few seconds and is recorded in the activity log.',
   input: z.object({
     ...optional,
     id: z
       .uuid()
       .optional()
       .describe('Choose the id yourself, so that sending it twice cannot add it twice.'),
+    daily: z.iso
+      .date()
+      .optional()
+      .describe('Makes it the daily note for this date, such as 2026-12-22. Needs nothing else.'),
+    from: orNull(z.string().max(100))
+      .optional()
+      .describe(
+        'The id of a template to start from, with any text sent after its own. Daily notes use the one chosen for them, unless this is null.',
+      ),
     autosave,
   }),
   output,
   destructive: false,
   maxBytes: MAX_BYTES,
-  async prepare(
-    {
-      text = '',
-      title = '',
-      parent = null,
-      icon = '',
-      cover = null,
-      tags: paths = [],
-      id,
-      autosave,
-    },
-    { db },
-    draft,
-  ) {
-    needWords({ title, text })
+  async prepare({ id: given, daily, from, autosave, ...input }, { db, now }, draft) {
+    const known = await readTags(db)
+    const id = daily === undefined ? given : dailyId(daily)
+    const existing = id === undefined ? undefined : (await findExisting(db, NOTE, [id])).get(id)
+    // The one for this date may be in the trash. There is only one, so it is used again.
+    if (existing && (daily === undefined || existing.deletedAt === null)) {
+      throw new CommandError(
+        'conflict',
+        daily === undefined
+          ? 'There is already a note with this id.'
+          : `There is already a note for this date. Its id is ${id}.`,
+      )
+    }
     if ((await countRecords(db, anyRecord(NOTE), 'live')) >= MAX_PAGES) {
       throw new CommandError('conflict', `A deck holds up to ${MAX_PAGES} notes.`)
     }
-    if (id && (await findExisting(db, NOTE, [id])).size > 0) {
-      throw new CommandError('conflict', 'There is already a note with this id.')
+    const template = await findTemplate(db, from, daily !== undefined)
+    const date = longDate(daily ?? (await readToday(db, now)))
+    const title =
+      input.title ??
+      (daily === undefined
+        ? fillIn(template?.title ?? '', { date, title: '' }).trim()
+        : longDate(daily, true))
+    const start = template && fillIn(template.text, { date, title })
+    const text = [start, input.text].filter(Boolean).join('\n\n')
+    needWords({ title, text })
+    if (text.length > MAX_TEXT || title.length > MAX_TITLE) {
+      throw new CommandError('invalid_input', 'With the template, this is too long for a note.')
     }
+    const parent = input.parent ?? null
     if (parent !== null) await checkParent(db, parent)
-    const known = await readTags(db)
-    const tags = known.idsFor(draft, paths)
-    const data = { text, title, parent, icon, cover, tags, favourite: false, archived: false }
-    const note = draft.create(NOTE, data, id)
-    return { summary: 'Added a note', sitting: autosave, result: { note: toNote(note, known) } }
+    const tags = new Set([
+      ...(template?.tags.filter(known.live) ?? []),
+      ...known.idsFor(draft, input.tags ?? []),
+    ])
+    if (tags.size > MAX_TAGS_EACH) {
+      throw new CommandError('conflict', `A note can have up to ${MAX_TAGS_EACH} tags.`)
+    }
+    const data: NoteData = {
+      text,
+      title,
+      parent,
+      icon: input.icon ?? template?.icon ?? '',
+      cover: input.cover === undefined ? (template?.cover ?? null) : input.cover,
+      tags: [...tags],
+      favourite: false,
+      archived: false,
+      template: 'none',
+    }
+    const note = existing
+      ? draft.set(NOTE, existing, { data, deletedAt: null })
+      : draft.create(NOTE, data, id)
+    return {
+      summary: daily === undefined ? 'Added a note' : 'Added a daily note',
+      sitting: autosave,
+      result: { note: toNote(note, known) },
+    }
   },
 })
+
+/** What a new note starts from. */
+async function findTemplate(
+  db: D1Database,
+  from: string | null | undefined,
+  isDaily: boolean,
+): Promise<NoteData | null> {
+  if (from === null) return null
+  if (from !== undefined) {
+    const template = await findRecord(db, NOTE, from)
+    if (template.deletedAt !== null || template.data.template === 'none') {
+      throw new CommandError('not_found', 'There is no template with this id.')
+    }
+    return template.data
+  }
+  if (!isDaily) return null
+  const [chosen] = await listRecords(db, NOTE, 'live', 1, {
+    where: `data ->> 'template' = 'daily'`,
+    orderBy: 'seq',
+  })
+  return chosen?.data ?? null
+}
 
 const notesUpdate = defineWrite({
   name: 'notes_update',

@@ -5,6 +5,7 @@ import { handleFile } from './files.js'
 import { handleFrame } from './frames.js'
 import { errorResponse, json, secure } from './http.js'
 import { handleMcp } from './mcp.js'
+import { handleShare } from './share.js'
 
 export interface AppOptions {
   authenticate: Authenticate
@@ -12,7 +13,7 @@ export interface AppOptions {
   contentSecurityPolicy: string | null
 }
 
-const DATA_ROUTES = ['/mcp', '/api', '/frames', '/files']
+const DATA_ROUTES = ['/mcp', '/api', '/frames', '/files', '/share']
 const isDataRoute = (path: string) =>
   DATA_ROUTES.some((route) => path === route || path.startsWith(`${route}/`))
 
@@ -46,6 +47,7 @@ export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
     }
     if (url.pathname.startsWith('/frames/')) return handleFrame(request, env)
     if (url.pathname.startsWith('/files/')) return handleFile(request, env)
+    if (url.pathname === '/share') return handleShare(request)
     if (isDataRoute(url.pathname)) return handleApi(request, env, auth.identity)
     return env.ASSETS.fetch(request)
   }

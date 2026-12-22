@@ -70,6 +70,9 @@ export function NoteEditor({
         autoFocus={autoFocus && compact}
         seamless={!compact}
         handle={text}
+        from={() =>
+          `From [${mine.title.replace(/[\\[\]]/g, '\\$&') || 'a note'}](${addressOf(session.id)}).`
+        }
         // The words are there to read before the editor is.
         whileLoading={mine.text ? <Markdown text={mine.text} /> : null}
       />

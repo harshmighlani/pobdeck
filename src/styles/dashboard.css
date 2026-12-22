@@ -333,6 +333,9 @@
     gap: var(--pds-space-4);
     min-width: 0;
   }
+  .deck-day-page {
+    font: var(--pds-type-caption);
+  }
   .deck-notes-section {
     padding-inline: var(--pds-space-2);
     font: var(--pds-type-heading);

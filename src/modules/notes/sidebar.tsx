@@ -1,9 +1,21 @@
-import { Archive, ChevronRight, SquarePen, Star } from 'lucide-react'
+import {
+  Archive,
+  CalendarDays,
+  ChevronRight,
+  LayoutTemplate,
+  SquarePen,
+  Star,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type DragEvent, type ReactNode } from 'react'
-import { ErrorMessage } from '../../app/action.js'
+import { ErrorMessage, useAction } from '../../app/action.js'
+import { useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
+import { dailyId } from './daily.js'
+import { openDay } from './day.js'
 import {
   addressOf,
   inTree,
@@ -62,6 +74,8 @@ function Fold({ open, label, onClick }: { open: boolean; label: string; onClick:
 
 export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; current: string }) {
   const sections = useFolds('notes-sections')
+  const { today, refresh } = useDeck()
+  const { error, run } = useAction()
   const live = pages.filter(({ archived }) => !archived)
   const favourites = live.filter(({ favourite }) => favourite)
   const section = (name: string, link: ReactNode, content: ReactNode) => (
@@ -72,6 +86,16 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
       </div>
       {!sections.isFolded(name) && content}
     </section>
+  )
+  const list = (view: 'daily' | 'templates' | 'archive', label: string, Icon: LucideIcon) => (
+    <a
+      href={viewOf(view)}
+      className="deck-page-link"
+      aria-current={current === view ? 'page' : undefined}
+    >
+      <Icon aria-hidden="true" className="deck-button-icon" />
+      <span>{label}</span>
+    </a>
   )
   return (
     <nav className="deck-notes-sidebar" aria-label="Notes">
@@ -86,6 +110,20 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
         <SquarePen aria-hidden="true" className="deck-button-icon" />
         New note
       </button>
+      <a
+        href={addressOf(dailyId(today))}
+        className="deck-page-link"
+        aria-current={current === dailyId(today) ? 'page' : undefined}
+        onClick={(event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return
+          event.preventDefault()
+          void run(() => openDay(today, pages, refresh))
+        }}
+      >
+        <Sun aria-hidden="true" className="deck-button-icon" />
+        <span>Today</span>
+      </a>
+      <ErrorMessage error={error} />
       {favourites.length > 0 &&
         section(
           'Favourites',
@@ -105,19 +143,21 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
         live.length === 0 ? (
           <p className="pds-hint">No notes yet.</p>
         ) : (
-          <NoteTree pages={live} current={current} />
+          <NoteTree
+            // These have lists of their own, and there is a daily note for every day.
+            pages={live.filter(
+              ({ template, day, parent }) => template === 'none' && !(day && parent === null),
+            )}
+            current={current}
+          />
         ),
       )}
-      {live.length < pages.length && (
-        <a
-          href={viewOf('archive')}
-          className="deck-page-link"
-          aria-current={current === 'archive' ? 'page' : undefined}
-        >
-          <Archive aria-hidden="true" className="deck-button-icon" />
-          <span>Archive</span>
-        </a>
-      )}
+      <div>
+        {live.some(({ day }) => day) && list('daily', 'Daily notes', CalendarDays)}
+        {live.some(({ template }) => template !== 'none') &&
+          list('templates', 'Templates', LayoutTemplate)}
+        {live.length < pages.length && list('archive', 'Archive', Archive)}
+      </div>
     </nav>
   )
 }

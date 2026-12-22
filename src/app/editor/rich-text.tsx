@@ -5,8 +5,8 @@ import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
 import { ErrorMessage } from '../action.js'
 import { merge } from '../../shared/merge.js'
-import { addPicture, linkTargets } from '../modules.js'
-import { blockAround, moveBlock } from './block-actions.js'
+import { addPicture, linkTargets, makeTask } from '../modules.js'
+import { blockAround, linkTick, moveBlock } from './block-actions.js'
 import { BlockHandle } from './block-handle.js'
 import { withViews } from './callout-view.js'
 import { CodeColours } from './code-colours.js'
@@ -25,6 +25,8 @@ import {
 import { TypingMenu } from './typing-menu.js'
 
 export interface RichTextProps {
+  /** Says where this is, for a task made of a tick box. Without it, that is not offered. */
+  from?: () => string
   label: string
   /** Markdown to start with. Later changes to it are ignored, unless `outside` changes too. */
   value: string
@@ -103,6 +105,7 @@ export default function RichText({
   autoFocus,
   seamless = false,
   handle,
+  from,
 }: RichTextProps) {
   const [start] = useState(() => toEditor(value))
   /** The text that the editor was last given, to compare what it holds with. */
@@ -221,26 +224,51 @@ export default function RichText({
     view.dispatch(tr.scrollIntoView())
   }
 
+  /** Follows a place in the text while something else goes on. */
+  function follower(position: number) {
+    let at = position
+    const move = ({ transaction }: { transaction: Transaction }) => {
+      at = transaction.mapping.map(at)
+    }
+    editor.on('transaction', move)
+    return { at: () => at, stop: () => editor.off('transaction', move) }
+  }
+
+  const make = makeTask
+  const toTask =
+    from && make
+      ? (position: number) =>
+          void (async () => {
+            const words = editor.state.doc.nodeAt(position)?.firstChild?.textContent.trim()
+            if (!words) return
+            const place = follower(position)
+            setProblem(null)
+            try {
+              const address = await make(words.slice(0, 200), from())
+              if (!editor.isDestroyed) linkTick(editor, place.at(), address)
+            } catch (error) {
+              setProblem((error as Error).message)
+            }
+            place.stop()
+          })()
+      : undefined
+
   /** Uploads pictures, then puts them where they were dropped, which may have moved by then. */
   async function addAll(files: File[], position: number) {
     if (!addPicture) return
-    let at = position
-    const follow = ({ transaction }: { transaction: Transaction }) => {
-      at = transaction.mapping.map(at)
-    }
-    editor.on('transaction', follow)
+    const place = follower(position)
     setProblem(null)
     setAdding((count) => count + files.length)
     for (const file of files) {
       try {
         const address = await addPicture(file)
-        if (!editor.isDestroyed) insertPicture(address, at)
+        if (!editor.isDestroyed) insertPicture(address, place.at())
       } catch (error) {
         setProblem((error as Error).message)
       }
       setAdding((count) => count - 1)
     }
-    editor.off('transaction', follow)
+    place.stop()
   }
 
   /** Passes on what has been typed, if anything has since the last time. */
@@ -319,10 +347,10 @@ export default function RichText({
 
   return (
     <div className="deck-rich-text">
-      <Toolbar editor={editor} box={box} setBox={setBox} />
+      <Toolbar editor={editor} box={box} setBox={setBox} toTask={toTask} />
       <div className="deck-editor" data-seamless={seamless || undefined}>
         <EditorContent editor={editor} />
-        {seamless && <BlockHandle editor={editor} />}
+        {seamless && <BlockHandle editor={editor} toTask={toTask} />}
       </div>
       <SelectionButtons editor={editor} setBox={setBox} />
       {box && (

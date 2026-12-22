@@ -2,6 +2,7 @@ import type { Actor } from '../../app/api.js'
 import { useCommand } from '../../app/deck.js'
 import type { LabelColour } from '../../shared/colours.js'
 
+export type Template = 'none' | 'template' | 'daily'
 export interface NoteFields {
   text: string
   title: string
@@ -17,6 +18,7 @@ export interface Note extends NoteFields {
   tags: string[]
   favourite: boolean
   archived: boolean
+  template: Template
   /** The words around what was searched for. */
   match?: string
 }
@@ -31,6 +33,9 @@ export interface Page {
   favourite: boolean
   /** Also true if a note it is inside is in the archive. */
   archived: boolean
+  template: Template
+  /** Its date, if it is a daily note. */
+  day: string | null
   createdAt: string
   updatedAt: string
 }
@@ -49,9 +54,10 @@ export const usePages = () =>
 export const addressOf = (id: string) => `#/notes/${id}`
 
 /** A list of notes in place of one note: all of them, some, or those with a tag. */
-export const viewOf = (view: 'favourites' | 'archive' | `tag:${string}`) => `#/notes/${view}`
+export const viewOf = (view: 'favourites' | 'daily' | 'templates' | 'archive' | `tag:${string}`) =>
+  `#/notes/${view}`
 export const isView = (path: string) =>
-  path === '' || path === 'favourites' || path === 'archive' || path.startsWith('tag:')
+  ['', 'favourites', 'daily', 'templates', 'archive'].includes(path) || path.startsWith('tag:')
 
 export interface TreePage extends Page {
   depth: number

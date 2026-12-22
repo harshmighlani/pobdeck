@@ -43,6 +43,32 @@ export function moveBlock(editor: Editor, from: number, by: -1 | 1): boolean {
   })
 }
 
+/** An empty tick box that has words and is not a task already. */
+export function canBeTask(doc: Node, from: number): boolean {
+  const item = doc.nodeAt(from)
+  const words = item?.firstChild
+  if (item?.type.name !== 'taskItem' || item.attrs.checked || !words?.textContent.trim()) {
+    return false
+  }
+  return !words.children.some(({ marks }) =>
+    marks.some(({ attrs }) => String(attrs.href ?? '').startsWith('#/tasks/')),
+  )
+}
+
+/** Makes the words of a tick box into a link, or adds one if there is a link in them already. */
+export const linkTick = (editor: Editor, from: number, address: string) =>
+  editor.commands.command(({ tr, state }) => {
+    const words = state.doc.nodeAt(from)?.firstChild
+    if (!words) return false
+    const start = from + 2
+    const end = start + words.content.size
+    const link = state.schema.marks.link!.create({ href: address })
+    const hasLink = words.children.some(({ marks }) => marks.some(({ type }) => type === link.type))
+    if (hasLink) tr.insert(end, [state.schema.text(' '), state.schema.text('Task', [link])])
+    else tr.addMark(start, end, link)
+    return true
+  })
+
 export const duplicateBlock = (editor: Editor, from: number) =>
   editor.commands.command(({ tr, state }) => {
     const node = state.doc.nodeAt(from)

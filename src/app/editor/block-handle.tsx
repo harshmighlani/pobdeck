@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { Menu, type MenuItem } from '../menu.js'
 import {
   blockAround,
+  canBeTask,
   canMove,
   canTurn,
   deleteBlock,
@@ -15,8 +16,11 @@ import {
   type Kind,
 } from './block-actions.js'
 
+/** Makes a task of the tick box at a position. */
+export type ToTask = (from: number) => void
+
 /** What can be done with a whole block, from its handle or from the toolbar. */
-export function blockItems(editor: Editor, from: number): MenuItem[] {
+export function blockItems(editor: Editor, from: number, toTask?: ToTask): MenuItem[] {
   const { doc } = editor.state
   if (!doc.nodeAt(from)) return []
   const act = (action: () => unknown) => () => {
@@ -29,6 +33,9 @@ export function blockItems(editor: Editor, from: number): MenuItem[] {
       : []),
     ...(canMove(doc, from, 1)
       ? [{ label: 'Move down', hint: 'Alt+Shift+↓', run: act(() => moveBlock(editor, from, 1)) }]
+      : []),
+    ...(toTask && canBeTask(doc, from)
+      ? [{ label: 'Make a task of this', run: () => toTask(from) }]
       : []),
     { label: 'Duplicate', run: act(() => duplicateBlock(editor, from)) },
     { label: 'Delete', destructive: true, run: act(() => deleteBlock(editor, from)) },
@@ -46,7 +53,7 @@ export function blockItems(editor: Editor, from: number): MenuItem[] {
 const GUTTER = 48
 
 /** A handle beside the block under the mouse, to drag it by or to open its menu. */
-export function BlockHandle({ editor }: { editor: Editor }) {
+export function BlockHandle({ editor, toTask }: { editor: Editor; toTask?: ToTask | undefined }) {
   const [at, setAt] = useState<{ from: number; top: number } | null>(null)
   const open = useRef(false)
 
@@ -116,7 +123,7 @@ export function BlockHandle({ editor }: { editor: Editor }) {
       <Menu
         label="Move or change this block"
         className="deck-grip"
-        items={blockItems(editor, at.from)}
+        items={blockItems(editor, at.from, toTask)}
         onToggle={(isOpen) => {
           open.current = isOpen
         }}
