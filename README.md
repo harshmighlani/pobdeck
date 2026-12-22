@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally. Deployment and agent sign-in through Access have not been tested yet. See the [build plan](docs/plan.md).
+**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare. Agent sign-in through Access and the one-click deploy have not been tested yet. See the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -30,6 +30,16 @@ npm run try:mcp -- "Hello from an agent"
 | `activity_list` | Lists recent changes and who made them |
 
 The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the same commands, defined in `src/worker/commands`.
+
+## Deploy it
+
+```sh
+npx wrangler login
+npx wrangler d1 create pobdeck
+npm run deploy
+```
+
+`npm run deploy` builds the app, applies database migrations and deploys. To deploy on every push instead, connect the repo under the Worker's **Settings > Builds**. Leave the build command empty, set the deploy command to `npm run deploy`, and give the build's API token D1 edit permission.
 
 ## Access
 

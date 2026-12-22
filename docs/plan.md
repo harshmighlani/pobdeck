@@ -45,6 +45,12 @@ the release before them is finished.
 
 **Owner does:** authorise Cloudflare to read the repo.
 
+**Findings so far, 22 December 2026**
+
+- The first deploy worked from a local machine. The live deck serves only the setup guide, and refuses data requests with no token or a forged one.
+- Wrangler finds the D1 database by name, so no id is needed in the repo. The database must exist before migrations run: `npx wrangler d1 create pobdeck`.
+- The API token that Workers Builds creates does not include D1 edit permission, according to Cloudflare's docs. It must be added, or migrations fail. Check in step 5 whether the deploy button has the same problem.
+
 ### Step 3: turn on Access
 
 - Create the Access application, allow only the owner, and enable Managed OAuth with dynamic client registration.
