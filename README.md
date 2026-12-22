@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and a test agent can sign in through Access. Claude, Copilot, Muse and the one-click deploy have not been tested yet. See the [results so far](docs/spike-results.md). See the [build plan](docs/plan.md).
+**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The one-click deploy has not been tested yet. See the [results so far](docs/spike-results.md). See the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -43,7 +43,21 @@ npm run deploy
 
 ## Access
 
-A deployed deck serves only a setup guide until these two Worker secrets are set:
+1. In the Cloudflare dashboard, open the Worker's **Access** tab, choose **Protect this Worker behind Access** and allow only your own email address.
+2. In **Zero Trust > Access controls > Applications**, edit the new application. Under **Advanced settings**, turn on **Managed OAuth**.
+3. Under **Allowed redirect URIs**, add the addresses for the agents you use:
+
+   | Agent | Redirect URI |
+   | --- | --- |
+   | Claude | `https://claude.ai/api/mcp/auth_callback` |
+   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect` |
+   | Muse | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback` |
+
+   Meta does not document Muse's address, so it may change. An agent whose address is missing fails to register before you reach the sign-in page.
+4. Set the two secrets below with `npx wrangler secret put <name>`.
+5. Add `https://<your deck>/mcp` to your agent as an MCP server that uses OAuth.
+
+A deployed deck serves only a setup guide until both Worker secrets are set:
 
 | Secret | Value |
 | --- | --- |

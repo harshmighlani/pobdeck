@@ -60,7 +60,7 @@ the release before them is finished.
   - Claude: `https://claude.ai/api/mcp/auth_callback`
   - Copilot declarative agent: `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`
   - Copilot Studio: the address it shows after the connection is created, if it shows one
-  - Muse: not documented, so read it from the failed sign-in attempt
+  - Muse: `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`, from other projects' reports
 - Try the `workers.dev` address first, because that is what a new owner will have. If Managed OAuth does not work there, use a custom domain and record that a domain is required.
 - Confirm that requests without a sign-in get no data from the page, the API, `/mcp` or preview addresses.
 
@@ -71,6 +71,8 @@ the release before them is finished.
 ### Step 4: connect the agents
 
 Test in this order: Claude, Copilot, Muse. For each, record sign-in, a read, a write, the write appearing on the page, and reconnecting after the access token expires (15 minutes by default).
+
+**Status: all three clients connect, read and write, 22 December 2026.** The fallback below is not needed.
 
 If a client fails, first rule out callback addresses and bot blocking. If Access itself is the cause:
 
