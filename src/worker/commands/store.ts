@@ -27,6 +27,8 @@ export interface RecordType<Data extends object = object> {
   title(data: Data): string
   /** SQL that is false for live records the owner cannot see. Search leaves those out. */
   visible?: string
+  /** What it is part of, and SQL for that record's id. Deleting that for good deletes this too. */
+  belongsTo?: { type: string; id: string; of(data: Data): string }
   /** Refuses to bring back something that has nowhere to go. */
   checkRestore?(db: D1Database, data: Data): Promise<void>
 }
@@ -242,6 +244,9 @@ export class Draft {
     } catch (error) {
       // Another write reached this version first, so its history row already exists.
       if (/UNIQUE constraint failed: changes\./.test(String(error))) throw changedSinceRead()
+      if (/NOT NULL constraint failed: changes\.after/.test(String(error))) {
+        throw new CommandError('not_found', 'This was permanently deleted, so nothing was saved.')
+      }
       throw error
     }
     return activityId
@@ -281,10 +286,14 @@ function writeHistory(
   activityId: string,
   { type, before, after }: Change,
 ): D1PreparedStatement {
+  // A missing state fails, and so cancels the write, if the record was just deleted for good.
+  const state = before
+    ? `CASE WHEN EXISTS (SELECT 1 FROM ${type.table} WHERE id = ?2) THEN ?6 END`
+    : '?6'
   return db
     .prepare(
       `INSERT INTO changes (record_type, record_id, version, activity_id, before, after)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+       VALUES (?1, ?2, ?3, ?4, ?5, ${state})`,
     )
     .bind(
       type.name,

@@ -3,6 +3,8 @@ import { modules } from '../registry.js'
 import { activityGet, activityList, undo } from './activity.js'
 import { dashboardAdd, dashboardDelete, dashboardRename } from './dashboards.js'
 import { defineRead, type Actor, type Command } from './define.js'
+import { trashErase } from './erase.js'
+import { CommandError } from './errors.js'
 import { search } from './search.js'
 import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
 import { countRecords, Draft } from './store.js'
@@ -63,7 +65,7 @@ const deckOverview = defineRead({
   },
 })
 
-/** The web API and the MCP tools are both generated from this list. */
+/** The web API and the MCP tools are both generated from this list. Agents get all but page-only ones. */
 export const commands: readonly Command[] = [
   deckOverview,
   search,
@@ -81,6 +83,7 @@ export const commands: readonly Command[] = [
   undo,
   trashList,
   trashRestore,
+  trashErase,
   settingsUpdate,
   themesList,
   themeAdd,
@@ -100,6 +103,10 @@ export async function executeCommand(
   const input = command.input.parse(rawInput)
   const now = new Date().toISOString()
   if (command.access === 'read') return command.run(input, { db, now })
+  if (command.access === 'page') {
+    if (actor.via !== 'ui') throw new CommandError('conflict', 'This can only be done on the page.')
+    return command.run(input, { db, now, actor })
+  }
 
   const { dryRun, ...change } = input
   const draft = new Draft(actor, now)

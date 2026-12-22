@@ -30,7 +30,9 @@ describe.each<[Era, string]>([
   it('finds every command as a tool', async () => {
     const client = await connect(era)
     const { tools } = await client.listTools()
-    expect(tools.map((tool) => tool.name).sort()).toEqual(commands.map((c) => c.name).sort())
+    const offered = commands.filter(({ access }) => access !== 'page')
+    expect(tools.map((tool) => tool.name).sort()).toEqual(offered.map((c) => c.name).sort())
+    expect(tools.map((tool) => tool.name)).not.toContain('trash_erase')
     for (const tool of tools) {
       const { access } = commands.find((c) => c.name === tool.name)!
       expect(tool.annotations?.readOnlyHint).toBe(access === 'read')

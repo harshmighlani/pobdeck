@@ -55,14 +55,16 @@ const widgetData = z.object({
 type WidgetData = z.infer<typeof widgetData>
 type StoredWidget = StoredRecord<WidgetData>
 
+const DASHBOARD_ID = "COALESCE(data ->> 'dashboard', 'home')"
+
 export const widgetType: RecordType<WidgetData> = {
   name: 'widget',
   table: 'widgets',
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
-  visible: `COALESCE(data ->> 'dashboard', 'home') IN
-    (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
+  visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
+  belongsTo: { type: 'dashboard', id: DASHBOARD_ID, of: ({ dashboard }) => dashboard },
   async checkRestore(db, { dashboard }) {
     if ((await findRecord(db, dashboardType, dashboard)).deletedAt !== null) {
       throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')

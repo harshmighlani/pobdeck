@@ -54,7 +54,9 @@ The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools
 
 Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
-Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since. Nothing can be permanently deleted yet: deleted text stays in the trash and the history.
+Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since.
+
+Deleted items stay in the trash until you delete them for good under **History** on the page. That also removes every saved version of them, and cannot be undone. Agents are not given a tool for it. Cloudflare keeps its own [database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on the free plan or 30 on the paid one, so the text can still be recovered from those until they expire.
 
 ## Custom HTML and embeds
 

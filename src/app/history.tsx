@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import {
   runCommand,
@@ -15,21 +15,29 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
   const log = useCommand<{ activity: Activity[] }>('activity_list', { limit: 50 })
   const trash = useCommand<{ items: TrashItem[] }>('trash_list', { limit: 50 })
 
+  const trashTitle = useRef<HTMLHeadingElement>(null)
+  const items = trash.data?.items ?? []
+  // The button that was pressed goes away with its item, so move focus somewhere that stays.
+  const focusTrash = () => trashTitle.current?.focus()
+
   return (
     <Dialog title="History" side onClose={onClose}>
       {() => (
         <>
           <ErrorMessage error={log.error ?? trash.error} />
           <section className="grid gap-4" aria-labelledby="trash-title">
-            <h3 id="trash-title" className="pds-card-title">
+            <h3 id="trash-title" ref={trashTitle} tabIndex={-1} className="pds-card-title">
               Trash
             </h3>
             {trash.data?.items.length === 0 && <p className="pds-hint">The trash is empty.</p>}
             <ul className="grid gap-4">
-              {trash.data?.items.map((item) => (
-                <TrashEntry key={`${item.type} ${item.id}`} item={item} />
+              {items.map((item) => (
+                <TrashEntry key={`${item.type} ${item.id}`} item={item} onErased={focusTrash} />
               ))}
             </ul>
+            {items.length > 1 && (
+              <EraseButton items={items} label="Empty the trash" onErased={focusTrash} />
+            )}
           </section>
           <section className="grid gap-4" aria-labelledby="activity-title">
             <h3 id="activity-title" className="pds-card-title">
@@ -92,15 +100,17 @@ function ActivityEntry({ entry }: { entry: Activity }) {
             Undo
           </button>
         )}
-        <button
-          type="button"
-          className="pds-button pds-button-sm"
-          aria-expanded={details !== null}
-          aria-label={`Details: ${entry.summary}, ${title}`}
-          onClick={toggleDetails}
-        >
-          {details ? 'Hide details' : 'Details'}
-        </button>
+        {entry.changes.length > 0 && (
+          <button
+            type="button"
+            className="pds-button pds-button-sm"
+            aria-expanded={details !== null}
+            aria-label={`Details: ${entry.summary}, ${title}`}
+            onClick={toggleDetails}
+          >
+            {details ? 'Hide details' : 'Details'}
+          </button>
+        )}
       </div>
       {details?.map((change) => (
         <div key={change.id} className="pds-panel grid gap-3">
@@ -145,7 +155,81 @@ function differences(change: ChangeDetail) {
     .filter((row) => row.before !== row.after)
 }
 
-function TrashEntry({ item }: { item: TrashItem }) {
+/** Asks before deleting for good, because this is the one thing that cannot be undone. */
+function EraseButton({
+  items: current,
+  label,
+  onErased,
+}: {
+  items: TrashItem[]
+  label: string
+  onErased: () => void
+}) {
+  const { refresh } = useDeck()
+  const { busy, error, run } = useAction()
+  // Only what was listed when the question was asked, in case more arrives before the answer.
+  const [items, setItems] = useState<TrashItem[] | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+
+  const erase = () =>
+    run(async () => {
+      await runCommand('trash_erase', { items: items!.map(({ type, id }) => ({ type, id })) })
+      onErased()
+      setItems(null)
+      await refresh()
+    })
+  function keep() {
+    setItems(null)
+    trigger.current?.focus()
+  }
+
+  return (
+    <div className="grid justify-items-start gap-2">
+      <button
+        ref={trigger}
+        type="button"
+        className="pds-button pds-button-sm"
+        aria-label={current.length === 1 ? `${label}: ${current[0]!.title}` : label}
+        aria-expanded={items !== null}
+        onClick={() => setItems(items ? null : current)}
+      >
+        {label}
+      </button>
+      {items && (
+        <div className="pds-panel grid gap-3" role="group" aria-label="Delete for good?">
+          <p>
+            {items.length === 1 ? 'Delete this' : `Delete these ${items.length} items`} for good,
+            along with all saved history?
+            {items.some(({ type }) => type === 'dashboard') &&
+              ' A dashboard’s widgets are deleted too.'}{' '}
+            This cannot be undone.
+          </p>
+          <ErrorMessage error={error} />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              autoFocus
+              className="pds-button pds-button-sm pds-button-outline"
+              onClick={keep}
+            >
+              Keep
+            </button>
+            <button
+              type="button"
+              className="pds-button pds-button-sm pds-button-danger"
+              disabled={busy}
+              onClick={() => void erase()}
+            >
+              Delete for good
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TrashEntry({ item, onErased }: { item: TrashItem; onErased: () => void }) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
   const restore = () =>
@@ -170,6 +254,7 @@ function TrashEntry({ item }: { item: TrashItem }) {
       >
         Restore
       </button>
+      <EraseButton items={[item]} label="Delete for good" onErased={onErased} />
     </li>
   )
 }

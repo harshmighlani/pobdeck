@@ -96,7 +96,7 @@ export async function ok<Result>(name: string, input: object): Promise<Result> {
 export async function countSaved(): Promise<number> {
   const total = await testEnv.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM notes) + (SELECT COUNT(*) FROM widgets) + (SELECT COUNT(*) FROM dashboards WHERE id <> 'home') + (SELECT COUNT(*) FROM themes) + (SELECT COUNT(*) FROM activity)
-       + (SELECT COUNT(*) FROM changes) + (SELECT COUNT(*) FROM records) AS total`,
+       + (SELECT COUNT(*) FROM changes) AS total`,
   ).first<number>('total')
   return total!
 }

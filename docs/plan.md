@@ -115,8 +115,8 @@ How stage 1 works, for later stages to build on:
 - Each kind of record has its own table with the same columns, and is listed in `src/worker/commands/types.ts`. Undo and trash then work for it with no further code.
 - A write command puts its changes in a draft. The core saves the records, their history and the activity entry together, so a command cannot skip the log.
 - Tables for dashboards, widgets and themes are added in the stage that first uses them.
-- The Release 0 `records` table is unused but kept, because the old Worker reads it until the new one is live. Drop it in a later migration.
-- Still to do: permanent deletion, on the page only. It must also remove the item's text from the history.
+- Migration 0006 dropped the unused Release 0 `records` table, which still held copies of early notes.
+- Permanent deletion is on the page only, a stated exception to the rules that agents can use every feature and every write is reversible. It removes the item and its history, and keeps a log entry with no content. A record type that is part of another sets `belongsTo`, so it goes too.
 
 1. **Storage and history.** Tables for settings, dashboards, widgets, themes, activity and trash. Every record gets an id, timestamps, version and last actor. A write with an old version number is refused.
 2. **Undo.** Each write stores the before and after states. Undo is itself a logged write, and is refused if the record has changed since.

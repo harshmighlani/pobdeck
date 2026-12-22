@@ -26,6 +26,12 @@
     min-height: var(--pds-control-sm);
     padding-inline: var(--pds-space-3);
   }
+  .pds-button-danger {
+    background: var(--pds-danger);
+    color: var(--pds-danger-foreground);
+    --pds-button-hover: var(--pds-danger);
+    --pds-button-active: var(--pds-danger);
+  }
   .pds-button-primary {
     background: var(--pds-primary);
     color: var(--pds-primary-foreground);

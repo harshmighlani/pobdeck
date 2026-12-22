@@ -205,7 +205,10 @@ export const undo = defineWrite({
         const before = change.before === null ? null : parseState(change.before)
         const data = before ? type.schema.parse(before.data) : current.data
         const deletedAt = before ? before.deletedAt : now
-        if (current.deletedAt !== null && deletedAt === null) await type.checkRestore?.(db, data)
+        const parent = type.belongsTo
+        const comesBack =
+          current.deletedAt !== null || (parent && parent.of(data) !== parent.of(current.data))
+        if (deletedAt === null && comesBack) await type.checkRestore?.(db, data)
         draft.set(type, current, { data, deletedAt })
       }),
     )

@@ -55,7 +55,25 @@ export interface WriteCommand<
   ): Promise<PreparedWrite<z.output<O>>>
 }
 
-export type Command = ReadCommand | WriteCommand
+/**
+ * Runs from the page and is never offered to agents. It saves its own changes, so it is the one
+ * way round the history. Only permanent deletion needs that.
+ */
+export interface PageOnlyCommand<
+  I extends z.ZodObject = z.ZodObject,
+  O extends z.ZodObject = z.ZodObject,
+> extends CommandBase<I, O> {
+  access: 'page'
+  run(input: z.output<I>, context: CommandContext & { actor: Actor }): Promise<z.output<O>>
+}
+
+export type Command = ReadCommand | WriteCommand | PageOnlyCommand
+
+export function definePageOnly<I extends z.ZodObject, O extends z.ZodObject>(
+  command: Omit<PageOnlyCommand<I, O>, 'access'>,
+): Command {
+  return { ...command, access: 'page' } as unknown as PageOnlyCommand
+}
 
 export function defineRead<I extends z.ZodObject, O extends z.ZodObject>(
   command: Omit<ReadCommand<I, O>, 'access'>,

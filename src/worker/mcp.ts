@@ -15,7 +15,7 @@ function describeClient(server: McpServer, request: Request): string | null {
   return name?.trim().slice(0, 200) || null
 }
 
-/** `/mcp` offers every command. `/mcp/read` offers only those that change nothing. */
+/** `/mcp` offers every command but page-only ones. `/mcp/read` offers only those that change nothing. */
 export function handleMcp(
   request: Request,
   env: DeckEnv,
@@ -24,7 +24,9 @@ export function handleMcp(
 ): Promise<Response> {
   const { hostname, pathname } = new URL(request.url)
   const readOnly = pathname === '/mcp/read'
-  const offered = commands.filter(({ access }) => !readOnly || access === 'read')
+  const offered = commands.filter(
+    ({ access }) => access === 'read' || (access === 'write' && !readOnly),
+  )
 
   const handler = createMcpHandler(
     () => {

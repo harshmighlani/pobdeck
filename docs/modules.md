@@ -16,7 +16,7 @@ Each command becomes both a web API route and an MCP tool. A write puts its chan
 
 ## Records
 
-Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Add `checkRestore` if a record can have nowhere to go back to.
+Give each record type a table with the same columns as `notes` in `migrations/0002_history.sql`, and list the type in `recordTypes`. Set `belongsTo` if a record is part of another, so permanently deleting that one deletes it too. Add `checkRestore` if a record can have nowhere to go back to.
 
 ## Widgets
 
