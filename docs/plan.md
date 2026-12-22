@@ -248,7 +248,18 @@ POBdeck should be able to recreate the page the owner uses now, which an agent r
 3. **Block editing for agents.** Stable block ids, so an agent can change one block without rewriting the page.
 4. **Images and icons.** R2 uploads with type and size limits, served only through the signed-in Worker. Built-in icons, emoji and covers. Widgets: image, photo rotation, link tiles.
 
-**Status:** images from item 4 built early, 22 December 2026, because the owner's current dashboard has a daily picture. Text is shown with Markdown formatting from the same day, with buttons for writing it. It stays stored as Markdown, so the editor chosen in item 1 has to read and write that without losing anything. Icons, emoji, covers, photo rotation and link tiles are left.
+**Status:** images from item 4 built early, 22 December 2026, because the owner's current dashboard has a daily picture. Text is shown with Markdown formatting from the same day, with buttons for writing it. It stays stored as Markdown, so the editor chosen in item 1 has to read and write that without losing anything. The rest of the release was built the same day.
+
+How notes work:
+
+- A page is a note with a title. Notes from before there were pages are unchanged, and quick notes still need only text.
+- Block ids are made from each block's words, because Markdown has nowhere to keep them. With the note's version, that is enough to refuse an edit to a block that has changed.
+- Nothing was added to the list of tools. Reading blocks and page titles is part of `notes_list`, and block edits are part of `notes_update`, so there are still 39.
+- A note that has been typed but not saved is kept until the page is closed.
+- Deleting a note deletes up to 14 inside it, because D1's free plan limits the queries in one request.
+- The editor is a separate download of 161 KB, compressed, fetched when someone starts to write.
+
+The test for this release is `tests/editor.test.ts`. It passes a set of notes, and 400 made at random, from Markdown to the editor and back.
 
 **Done when:** a set of test notes survives agent to editor to agent with nothing lost.
 

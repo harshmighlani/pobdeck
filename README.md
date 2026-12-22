@@ -20,7 +20,7 @@ Choosing Waiting leaves only what is being waited for. Groups with nothing to sh
 
 </details>
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, agenda, link, chart, embed, custom HTML, image, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes have a formatted editor, pages inside pages and links between them. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -54,10 +54,10 @@ npm run try:mcp -- "Hello from an agent"
 | `widget_update` | Changes a widget's title, settings or look, or moves it to another dashboard |
 | `widget_delete` | Moves a widget to the trash |
 | `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout |
-| `notes_list` | Reads the most recent notes |
-| `notes_add` | Adds a note |
-| `notes_update` | Replaces a note's text |
-| `notes_delete` | Moves a note to the trash |
+| `notes_list` | Reads the most recent notes, one note with its blocks, or the titles of all of them |
+| `notes_add` | Adds a note, with an optional title, icon, cover and the note it is inside |
+| `notes_update` | Changes a note, all at once or single blocks of it, or moves it |
+| `notes_delete` | Moves a note and those inside it to the trash |
 | `tasks_list` | Reads tasks, with the board's columns, the categories, counts and today's date |
 | `tasks_add` | Adds one or more tasks |
 | `tasks_update` | Edits, moves, completes or reopens one or more tasks |
@@ -126,6 +126,14 @@ HTML is shown as text, and never runs. A picture becomes a link, as loading it w
 Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
 
 The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. While a dashboard has one, the button on the attention banner sets it. The choice is not saved, and goes back to All when you leave the dashboard.
+
+## Notes
+
+The **Notes** page lists every note. A note can have a title, an icon or emoji, a cover picture, and other notes inside it, up to 10 deep. Type `/` in the editor to add a heading, list, table and so on, or a link to another note. A note shows which others link to it. If you leave a note part way through, what you typed is there when you come back, until you close or reload the page.
+
+Notes are stored as Markdown, so an agent and the editor work on the same text. The editor does not touch a note you have only opened. A few things it cannot edit, such as footnotes, are kept as they are. An agent can change one paragraph or list by its block id. Ids are made from the words of each block, so one changes when its block does.
+
+You can import Markdown files, and save a note as one. A note holds up to 20,000 characters, and a deck up to 2,000 notes.
 
 ## Images
 

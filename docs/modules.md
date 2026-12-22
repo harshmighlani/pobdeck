@@ -5,7 +5,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | File | Purpose |
 | --- | --- |
 | `module.ts` | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`. |
-| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `editors` and `ownTitle`. |
+| `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `editors`, `linkTargets` and `ownTitle`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
 `src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
@@ -32,7 +32,7 @@ A widget type's settings are a Zod schema. It checks what agents send, tells the
 - give every field a title with `.meta({ title: '…' })`
 - give every field a default unless it is required
 
-A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result. For anything else, name one of the module's own inputs with `editor`, and export it in `editors`.
+A choice can name its options with `labels` in `.meta()`. A text field can offer things from the deck with `optionsFrom: { command, list }`, which names a read command and the list in its result. For anything else, name one of the module's own inputs with `editor`, and export it in `editors`. The deck module has one called `icon`, which takes a built-in icon or an emoji.
 
 A widget is as tall as its content unless someone chooses a height. Set `fills: true` on a type that takes up whatever height it is given, such as a chart. Set `style` if the type looks best without a box, or in a coloured one. A component can ask to be left out of the page, for example when a filter leaves it empty, by rendering an element with `data-hides-widget`. It still shows while the dashboard is being edited. The dashboard shows the title and icon. To draw them in the component instead, for example to add a count, list the type in `ownTitle` and use `Heading` from `src/app/icons.tsx`. For a figure, use `Stat` from `src/app/stat.tsx`. Icons come from Lucide, and `src/shared/icons.ts` lists those that a widget can have.
 
@@ -42,7 +42,7 @@ A widget component reads its module's data with `useCommand`, which runs again w
 
 ## Shared form parts
 
-For text with formatting, show it with `Markdown` from `src/app/markdown.tsx` and edit it with `MarkdownInput` from `src/app/markdown-input.tsx`. In a widget's settings, use `editor: 'markdown'`. Add `MARKDOWN` from `src/shared/markdown.ts` to the description that agents read. Never turn it into HTML: `Markdown` makes elements, so nothing an agent wrote can run.
+For text with formatting, show it with `Markdown` from `src/app/markdown.tsx` and edit it with `MarkdownInput` from `src/app/markdown-input.tsx`, or for longer text with `RichTextInput` from `src/app/rich-text-input.tsx`. In a widget's settings, use `editor: 'markdown'`. Add `MARKDOWN` from `src/shared/markdown.ts` to the description that agents read. Never turn it into HTML: `Markdown` makes elements, so nothing an agent wrote can run.
 
 `src/app/fields.tsx` has a labelled field, a weekday picker and colour names. Give an element `data-colour` with a name from `src/shared/colours.ts`, and use `--deck-colour` in its styles. Teal, violet and pink are for telling groups apart. Blue, green, amber and red also mean a status.
 
@@ -52,7 +52,7 @@ A `screen` has a name, a title and a component. It is linked beside the dashboar
 
 ## Search palette
 
-`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette.
+`results` says how to open each of the module's record types from search: a label, and a dialog that gets an `id`. Load the record with `LoadRecord` from `src/app/record.tsx`. Search leaves out types that are not listed. `quickAdd` adds something from the text typed in the palette. `linkTargets` lists what the text editor can link to, by title and address, such as `#/notes/<id>`.
 
 ## Migrations
 
