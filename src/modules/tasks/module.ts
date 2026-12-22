@@ -1,13 +1,6 @@
 import { z } from 'zod'
 import { anyRecord, defineModule } from '../../worker/modules.js'
-import {
-  categoryAdd,
-  categoryDelete,
-  categoryUpdate,
-  columnAdd,
-  columnDelete,
-  columnUpdate,
-} from './board-commands.js'
+import { categoryEdit, columnEdit } from './board-commands.js'
 import { tasksAdd, tasksDelete, tasksList, tasksOverview, tasksUpdate } from './commands.js'
 import { categoryType, columnType, taskType } from './records.js'
 
@@ -29,18 +22,7 @@ export default defineModule({
   name: 'tasks',
   title: 'Tasks',
   recordTypes: [anyRecord(taskType), anyRecord(columnType), anyRecord(categoryType)],
-  commands: [
-    tasksList,
-    tasksAdd,
-    tasksUpdate,
-    tasksDelete,
-    columnAdd,
-    columnUpdate,
-    columnDelete,
-    categoryAdd,
-    categoryUpdate,
-    categoryDelete,
-  ],
+  commands: [tasksList, tasksAdd, tasksUpdate, tasksDelete, columnEdit, categoryEdit],
   widgets: [
     {
       type: 'tasks_due',

@@ -40,11 +40,13 @@ export function SetupDialog({
                   name={name}
                   kind="column"
                   busy={busy}
-                  rename={(value) => void save('task_column_update', { id, version, name: value })}
+                  rename={(value) =>
+                    void save('task_column_edit', { action: 'update', id, version, name: value })
+                  }
                   remove={
                     done || open.length === 1
                       ? undefined
-                      : () => void save('task_column_delete', { id, version })
+                      : () => void save('task_column_edit', { action: 'delete', id, version })
                   }
                 >
                   <button
@@ -53,7 +55,12 @@ export function SetupDialog({
                     aria-label={`Move ${name} earlier`}
                     disabled={busy || index === 0}
                     onClick={() =>
-                      void save('task_column_update', { id, version, position: index - 1 })
+                      void save('task_column_edit', {
+                        action: 'update',
+                        id,
+                        version,
+                        position: index - 1,
+                      })
                     }
                   >
                     ↑
@@ -64,7 +71,12 @@ export function SetupDialog({
                     aria-label={`Move ${name} later`}
                     disabled={busy || index === columns.length - 1}
                     onClick={() =>
-                      void save('task_column_update', { id, version, position: index + 1 })
+                      void save('task_column_edit', {
+                        action: 'update',
+                        id,
+                        version,
+                        position: index + 1,
+                      })
                     }
                   >
                     ↓
@@ -75,7 +87,7 @@ export function SetupDialog({
             <AddNamed
               label="New column"
               busy={busy}
-              add={(name) => save('task_column_add', { name })}
+              add={(name) => save('task_column_edit', { action: 'add', name })}
             />
             <p className="pds-hint">
               Tasks in “{columns.find(({ done }) => done)?.name}” count as done. If you delete a
@@ -92,9 +104,9 @@ export function SetupDialog({
                   kind="category"
                   busy={busy}
                   rename={(value) =>
-                    void save('task_category_update', { id, version, name: value })
+                    void save('task_category_edit', { action: 'update', id, version, name: value })
                   }
-                  remove={() => void save('task_category_delete', { id, version })}
+                  remove={() => void save('task_category_edit', { action: 'delete', id, version })}
                 >
                   <select
                     className="pds-input deck-colour-choice"
@@ -102,7 +114,8 @@ export function SetupDialog({
                     value={colour}
                     disabled={busy}
                     onChange={(event) =>
-                      void save('task_category_update', {
+                      void save('task_category_edit', {
+                        action: 'update',
                         id,
                         version,
                         colour: event.target.value as LabelColour,
@@ -121,7 +134,7 @@ export function SetupDialog({
             <AddNamed
               label="New category"
               busy={busy}
-              add={(name) => save('task_category_add', { name })}
+              add={(name) => save('task_category_edit', { action: 'add', name })}
             />
           </section>
         </>

@@ -15,6 +15,15 @@ export function Field({ label, children }: { label: string; children: (id: strin
   )
 }
 
+/** A name with a coloured dot. */
+export function ColourLabel({ colour, children }: { colour: LabelColour; children: ReactNode }) {
+  return (
+    <span className="deck-label" data-colour={colour}>
+      {children}
+    </span>
+  )
+}
+
 export const COLOUR_NAMES: Record<LabelColour, string> = {
   grey: 'Grey',
   blue: 'Blue',

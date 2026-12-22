@@ -152,7 +152,7 @@ function App() {
         )}
         {deck && dashboard && (
           <Dashboard
-            key={`${dashboard.id} ${phone}`}
+            key={dashboard.id}
             widgets={dashboard.widgets}
             dashboards={deck.dashboards}
             layout={phone ? 'phone' : 'desktop'}

@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes, task and habit widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
+**Status: early development.** You and agents can both build dashboards, with text, number, list, link, chart, embed, custom HTML, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -25,7 +25,7 @@ npm run try:mcp -- "Hello from an agent"
 
 | Tool | What it does |
 | --- | --- |
-| `deck_overview` | Reads every dashboard, recent notes, tasks due soon, today's habits, trash count, settings and theme |
+| `deck_overview` | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
 | `dashboard_add` | Adds a dashboard |
 | `dashboard_rename` | Renames a dashboard |
 | `dashboard_delete` | Moves a dashboard and its widgets to the trash |
@@ -43,13 +43,16 @@ npm run try:mcp -- "Hello from an agent"
 | `tasks_add` | Adds one or more tasks |
 | `tasks_update` | Edits, moves, completes or reopens one or more tasks |
 | `tasks_delete` | Moves one or more tasks to the trash |
-| `task_column_add`, `task_column_update`, `task_column_delete` | Add, rename, move or delete a column of the board |
-| `task_category_add`, `task_category_update`, `task_category_delete` | Add, edit or delete a category |
+| `task_column_edit` | Adds, renames, moves or deletes a column of the board |
+| `task_category_edit` | Adds, changes or deletes a category |
 | `habits_list` | Reads habits, with progress, streaks and recent check-ins |
 | `habits_add` | Adds a habit |
 | `habits_update` | Edits or moves a habit |
 | `habits_delete` | Moves a habit to the trash |
 | `habits_check_in` | Records doing one or more habits, today or on earlier days |
+| `tracker_list` | Reads tracked items, by status or group, with counts |
+| `tracker_save` | Adds or updates up to 50 tracked items as one change |
+| `tracker_delete` | Moves a tracked item to the trash |
 | `activity_list` | Lists recent changes, who made them and whether they can be undone |
 | `activity_get` | Shows what one change replaced |
 | `undo` | Undoes one change, whoever made it |
@@ -82,6 +85,12 @@ On a touch screen, open a task to move it to another column. Dragging needs a mo
 A habit has a target for each day, or for each week starting on Monday. A daily one can be limited to some weekdays. Today or this week does not break a streak until it is over, and days that are not scheduled are passed over. Streaks are worked out from the current schedule, so changing it can change past ones.
 
 A check-in sets the total for a day instead of adding to it, so an agent that sends one twice does not count it twice.
+
+## Tracker
+
+The tracker holds things an agent is following for you, such as a delivery or a renewal. Each has a group and a status: needs you, watching, waiting or done. Adding one with the same title as an open item is refused, and the agent is told which item to update instead.
+
+An item can hold a request for you to copy into your chat with the agent. POBdeck cannot send it for you.
 
 ## Custom HTML and embeds
 

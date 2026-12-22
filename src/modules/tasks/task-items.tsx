@@ -2,9 +2,10 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
+import { ColourLabel } from '../../app/fields.js'
+import { describeDate } from '../../app/format.js'
 import { TaskDialog } from './task-dialog.js'
 import {
-  describeDue,
   describeRepeat,
   PRIORITIES,
   updateTask,
@@ -27,14 +28,6 @@ export function useTaskEditor(data: Pick<TaskList, 'columns' | 'categories'> | n
     />
   )
   return { edit: setTask, dialog }
-}
-
-export function CategoryLabel({ category }: { category: Category }) {
-  return (
-    <span className="deck-category" data-colour={category.colour}>
-      {category.name}
-    </span>
-  )
 }
 
 /** A task's tick box, title and details. `children` go at the end of the row. */
@@ -83,7 +76,7 @@ export function TaskItem({
             {task.due && (
               <span className={!task.done && task.due < today ? 'deck-overdue' : undefined}>
                 {!task.done && task.due < today && 'Overdue: '}
-                {describeDue(task.due, today)}
+                {describeDate(task.due, today)}
               </span>
             )}
             {task.priority !== 'none' && <span>{PRIORITIES[task.priority]} priority</span>}
@@ -93,7 +86,7 @@ export function TaskItem({
                 {ticked} of {task.subtasks.length} steps
               </span>
             )}
-            {category && <CategoryLabel category={category} />}
+            {category && <ColourLabel colour={category.colour}>{category.name}</ColourLabel>}
           </p>
         </div>
         {children}

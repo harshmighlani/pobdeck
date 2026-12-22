@@ -37,6 +37,8 @@ const examples: Record<string, object> = {
   tasks_due: {},
   tasks_column: {},
   tasks_count: {},
+  tracker_attention: {},
+  tracker_items: {},
   habits_today: {},
   habit_streak: { habit: 'any' },
   habit_heatmap: { habit: 'any' },

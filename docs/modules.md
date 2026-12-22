@@ -8,7 +8,7 @@ A module is a folder in `src/modules`. Adding one needs no changes elsewhere: th
 | `ui.tsx` | Runs in the browser. Exports a component for each widget type, and optionally a `screen`. |
 | `migrations/*.sql` | Creates the module's tables. Optional. |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks` and `src/modules/habits` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits` and `src/modules/tracker` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 

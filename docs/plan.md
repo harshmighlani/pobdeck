@@ -172,7 +172,7 @@ How stage 4 works:
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** item 1 live, and items 2 and 3 built, 22 December 2026.
+**Status:** items 1 to 3 live, and item 7 built, 22 December 2026.
 
 How tasks work:
 
@@ -186,7 +186,7 @@ What the module review found:
 
 - The contract held. Habits needed no change to it.
 - Form parts, colours, reordering and reading several records moved from Tasks into shared code.
-- Agents now have 39 tools, and the PRD aims for under 40. Before the next module, decide how to stay near that: merge tools such as the six for task columns and categories, or let the owner switch modules off.
+- The PRD aims for under 40 tools. Merging the six for task columns and categories into two leaves 38 with the Tracker, so Release 3 needs either more merging or a way to switch modules off.
 
 How habits work:
 
@@ -196,20 +196,26 @@ How habits work:
 
 **Done when:** the owner has used it daily for two weeks without needing another task app.
 
+How the tracker works:
+
+- One tool adds and updates, up to 50 items at a time, so an agent can refresh everything in one change.
+- A new item with the title of an open one is refused, with the id and version to update.
+- Done items are kept, and can be reopened. There can be up to 200 open items.
+
 ### Replacing the owner's current dashboard
 
 POBdeck should be able to recreate the page the owner uses now, which an agent republishes as a snapshot. Compared on 22 December 2026:
 
 | Part of the current page | In POBdeck |
 | --- | --- |
-| Items an agent tracks, with status filters and details | Missing. The Tracker, item 7 above |
-| Banner for what needs attention | Missing. A Tracker widget |
+| Items an agent tracks, with status filters and details | Tracker. The filters are on its page, and a widget shows one status or all |
+| Banner for what needs attention | Tracker widget |
 | Summary of the day, and headline numbers | Text, list and number widgets, which an agent can update |
 | Habit streaks | Habits |
 | Coming up, from work and family calendars | Release 4. An agent could show it in a list widget until then |
 | Picture of the day | Release 3, image widget |
-| Small game | Custom HTML widget. Not yet tried with a game |
-| Search | Agents only until the command palette, item 4 above |
+| Small game | Custom HTML widget. Tried with a small game |
+| Search | Tracked items can be searched on their page. Everything else waits for the command palette, item 4 above |
 | Show or hide sections | Add, remove and arrange widgets |
 | Compact layout | Missing. A density setting would fit with the themes |
 

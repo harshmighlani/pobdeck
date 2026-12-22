@@ -27,6 +27,7 @@ const SCROLL_STEP = 8
 type Mode = 'move' | 'resize'
 interface Drag {
   id: string
+  kind: Layout
   /** Where the widget would be without the others in the way. */
   target: Box
   layout: Placed[]
@@ -67,7 +68,9 @@ export function Dashboard({
   const widgets = unordered.toSorted((a, b) => a[field].y - b[field].y || a[field].x - b[field].x)
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
-  const [drag, setDrag] = useState<Drag | null>(null)
+  const [started, setDrag] = useState<Drag | null>(null)
+  // The layout can switch part way through, for example when a phone is turned.
+  const drag = started?.kind === kind ? started : null
   const [opened, setOpened] = useState<Widget | null>(null)
   const grid = useRef<HTMLUListElement>(null)
 
@@ -75,7 +78,7 @@ export function Dashboard({
   const layout = drag?.layout ?? current
 
   const preview = (id: string, target: Box): Drag => {
-    const next = { id, target, layout: moveTo(current, id, target) }
+    const next = { id, kind, target, layout: moveTo(current, id, target) }
     setDrag(next)
     return next
   }
