@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
-import { runCommand, type Activity, type DashboardData, type Settings, type Theme } from './api.js'
+import {
+  runCommand,
+  SignedOutError,
+  type Activity,
+  type DashboardData,
+  type Settings,
+  type Theme,
+} from './api.js'
 import { AppearanceToggle, applyLook, CHOICES, saveAppearance } from './appearance.js'
 import { DashboardTabs } from './dashboard-tabs.js'
 import { Dashboard } from './dashboard.js'
@@ -28,6 +35,7 @@ function App() {
   const [revision, setRevision] = useState(0)
   const [today, setToday] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [signedOut, setSignedOut] = useState(false)
   const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState<'add' | 'history' | 'settings' | 'theme' | 'palette' | null>(
     null,
@@ -55,7 +63,9 @@ function App() {
       // A new day changes what is due, though nobody has changed anything.
       if (settings.current) setToday(todayIn(settings.current, new Date()))
       setLoadError(null)
+      setSignedOut(false)
     } catch (error) {
+      setSignedOut(error instanceof SignedOutError)
       setLoadError((error as Error).message)
     }
   }, [])
@@ -69,10 +79,16 @@ function App() {
 
   useEffect(() => {
     void refresh()
-    const timer = setInterval(() => {
+    const refreshIfShown = () => {
       if (!document.hidden && waiting.current === 0) void refresh()
-    }, REFRESH_MS)
-    return () => clearInterval(timer)
+    }
+    const timer = setInterval(refreshIfShown, REFRESH_MS)
+    // An installed app is often opened from the background, so do not wait for the timer.
+    document.addEventListener('visibilitychange', refreshIfShown)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfShown)
+    }
   }, [refresh])
 
   const context = useMemo(() => ({ revision, today, refresh }), [revision, today, refresh])
@@ -205,6 +221,16 @@ function App() {
         </header>
 
         <ErrorMessage error={loadError} />
+        {signedOut && (
+          // An installed app has no reload button, and loading the page is what leads to sign-in.
+          <button
+            type="button"
+            className="pds-button pds-button-primary justify-self-start"
+            onClick={() => window.location.reload()}
+          >
+            Sign in
+          </button>
+        )}
         {deck && (
           <DashboardTabs
             dashboards={deck.dashboards}

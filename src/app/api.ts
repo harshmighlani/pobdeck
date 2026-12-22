@@ -104,15 +104,26 @@ export interface TrashItem {
   deletedBy: Actor
 }
 
+export class SignedOutError extends Error {
+  constructor() {
+    super('Your sign-in has run out. Sign in again to carry on.')
+  }
+}
+
 export async function runCommand<Result>(name: string, input: object = {}): Promise<Result> {
   const response = await fetch(`/api/commands/${name}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
+    // Access can answer with a redirect to its sign-in page, which a script cannot follow.
+    redirect: 'manual',
+  }).catch(() => {
+    throw new Error('The deck could not be reached. Check your connection.')
   })
+  if (response.status === 401 || response.type === 'opaqueredirect') throw new SignedOutError()
   const body = await response.json().catch(() => null)
   if (!response.ok || body === null) {
-    throw new Error(body?.error?.message ?? 'The deck did not respond. Reload to sign in again.')
+    throw new Error(body?.error?.message ?? 'The deck did not respond. Try again.')
   }
   return body as Result
 }

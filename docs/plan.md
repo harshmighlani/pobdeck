@@ -172,7 +172,13 @@ How stage 4 works:
 
 The time zone and day start are deck settings, because due dates, repeats and streaks all depend on them. They start as Europe/London and midnight.
 
-**Status:** items 1 to 4 and 7 live, 22 December 2026. Item 6 is left.
+**Status:** items 1 to 4 and 7 live, 22 December 2026. Item 6 is built, and needs a test on a phone.
+
+How the installable app works:
+
+- The manifest and icons are plain files in `public/`. Access protects them like everything else, so the page asks for the manifest with the sign-in cookie.
+- There is no service worker. Browsers no longer need one to install an app, and an offline copy would keep the owner's data on the phone.
+- When the sign-in has run out, Access answers the app's requests with a 401 or a redirect. Both show a **Sign in** button that reloads the page.
 
 How tasks work:
 

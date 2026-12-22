@@ -189,6 +189,17 @@ After that, every request must carry an Access token with a valid signature, iss
 
 The local sign-in lives in `src/worker/dev.ts`, which only the local server loads. `npm run check:bundle` fails if it reaches a build, and `npm run deploy` runs that check first.
 
+## Install it on a phone
+
+Open your deck in the phone's browser and sign in first. Then:
+
+- **iPhone or iPad:** choose **Share > Add to Home Screen**.
+- **Android:** open Chrome's menu and choose **Add to Home screen** or **Install app**.
+
+It opens in its own window, without the browser's bars, and may ask you to sign in once more. When your sign-in runs out, the deck shows a **Sign in** button. How long a sign-in lasts is the session duration of your Access application.
+
+It needs a connection: nothing is kept on the phone to read offline. Installing has been checked in Chromium on a computer, but not yet on a phone.
+
 ## Checks
 
 ```sh

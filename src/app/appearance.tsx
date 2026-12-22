@@ -63,6 +63,10 @@ function paint() {
   if (colours) {
     for (const [token, value] of tokensFor(colours)) root.style.setProperty(`--pds-${token}`, value)
   }
+  // Colours the bars that the phone or browser draws around the page.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', getComputedStyle(document.body).backgroundColor)
 }
 
 export function applyLook(next: Look) {
