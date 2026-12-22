@@ -19,6 +19,7 @@ import { openDay } from './day.js'
 import {
   addressOf,
   inTree,
+  isView,
   pagesAround,
   viewOf,
   type Page,
@@ -58,6 +59,12 @@ function useFolds(name: string) {
   }
 }
 
+/**
+ * Beside a page that lists notes already, the tree of notes starts folded, so that they are not all
+ * there twice. This is remembered when it has been unfolded there.
+ */
+const UNFOLDED = 'All notes, beside a list'
+
 function Fold({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
   return (
     <button
@@ -72,19 +79,40 @@ function Fold({ open, label, onClick }: { open: boolean; label: string; onClick:
   )
 }
 
+/** In reach wherever the page is scrolled to, and with the list hidden. */
+export function NewNote({ tags, current }: { tags: Tag[]; current: string }) {
+  return (
+    <button
+      type="button"
+      className="pds-button pds-button-primary deck-new-note"
+      aria-label="New note"
+      title="New note"
+      onClick={() => {
+        const tag = tags.find(({ id }) => current === `tag:${id}`)
+        openNew(tag && { tags: [tag.path] })
+      }}
+    >
+      <SquarePen aria-hidden="true" className="deck-button-icon" />
+      <span>New note</span>
+    </button>
+  )
+}
+
 export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; current: string }) {
   const sections = useFolds('notes-sections')
   const { today, refresh } = useDeck()
   const { error, run } = useAction()
   const live = pages.filter(({ archived }) => !archived)
   const favourites = live.filter(({ favourite }) => favourite)
-  const section = (name: string, link: ReactNode, content: ReactNode) => (
+  const isOpen = (name: string) =>
+    name === UNFOLDED ? sections.isFolded(name) : !sections.isFolded(name)
+  const section = (name: string, link: ReactNode, content: ReactNode, id = name) => (
     <section>
       <div className="deck-notes-section-bar">
-        <Fold open={!sections.isFolded(name)} label={name} onClick={() => sections.toggle(name)} />
+        <Fold open={isOpen(id)} label={name} onClick={() => sections.toggle(id)} />
         <h2 className="deck-notes-section">{link}</h2>
       </div>
-      {!sections.isFolded(name) && content}
+      {isOpen(id) && content}
     </section>
   )
   const list = (view: 'daily' | 'templates' | 'archive', label: string, Icon: LucideIcon) => (
@@ -99,17 +127,6 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
   )
   return (
     <nav className="deck-notes-sidebar" aria-label="Notes">
-      <button
-        type="button"
-        className="pds-button pds-button-primary justify-self-start"
-        onClick={() => {
-          const tag = tags.find(({ id }) => current === `tag:${id}`)
-          openNew(tag && { tags: [tag.path] })
-        }}
-      >
-        <SquarePen aria-hidden="true" className="deck-button-icon" />
-        New note
-      </button>
       <a
         href={addressOf(dailyId(today))}
         className="deck-page-link"
@@ -139,7 +156,9 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
       {tags.length > 0 && section('Tags', 'Tags', <TagTree tags={tags} current={current} />)}
       {section(
         'All notes',
-        <a href="#/notes">All notes</a>,
+        <a href="#/notes" aria-current={current === '' ? 'page' : undefined}>
+          All notes
+        </a>,
         live.length === 0 ? (
           <p className="pds-hint">No notes yet.</p>
         ) : (
@@ -151,6 +170,7 @@ export function Sidebar({ pages, tags, current }: { pages: Page[]; tags: Tag[]; 
             current={current}
           />
         ),
+        isView(current) ? UNFOLDED : undefined,
       )}
       <div>
         {live.some(({ day }) => day) && list('daily', 'Daily notes', CalendarDays)}

@@ -6,7 +6,7 @@ import { NoteList } from './note-list.js'
 import { NotePage } from './note-page.js'
 import { isView, usePages } from './notes.js'
 import { SharedNote } from './shared-note.js'
-import { Sidebar } from './sidebar.js'
+import { NewNote, Sidebar } from './sidebar.js'
 
 export function NotesScreen({ path }: { path: string }) {
   const { data, error } = usePages()
@@ -21,17 +21,22 @@ export function NotesScreen({ path }: { path: string }) {
         data-open={path ? true : undefined}
         data-hidden={hidden || undefined}
       >
-        <button
-          type="button"
-          className="pds-button pds-button-sm deck-format deck-toggle deck-sidebar-toggle"
-          aria-label="List of notes"
-          title="List of notes"
-          aria-pressed={!hidden}
-          onClick={() => setHidden(!hidden)}
-        >
-          <PanelLeft aria-hidden="true" />
-        </button>
-        <Sidebar pages={pages} tags={tags} current={path} />
+        <div className="deck-notes-side">
+          <div className="deck-notes-tools">
+            <button
+              type="button"
+              className="pds-button pds-button-sm deck-format deck-toggle deck-sidebar-toggle"
+              aria-label="List of notes"
+              title="List of notes"
+              aria-pressed={!hidden}
+              onClick={() => setHidden(!hidden)}
+            >
+              <PanelLeft aria-hidden="true" />
+            </button>
+            <NewNote tags={tags} current={path} />
+          </div>
+          <Sidebar pages={pages} tags={tags} current={path} />
+        </div>
         {path.startsWith(SHARE_PATH) ? (
           <SharedNote key={path} path={path} />
         ) : isView(path) ? (

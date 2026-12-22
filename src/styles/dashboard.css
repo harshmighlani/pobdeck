@@ -459,6 +459,12 @@
   .deck-sidebar-toggle {
     display: none;
   }
+  .deck-notes-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-4);
+    min-width: 0;
+  }
   @media (min-width: 48rem) {
     .deck-notes {
       grid-template-columns: 16rem minmax(0, 1fr);
@@ -468,38 +474,50 @@
     .deck-notes:has(.deck-note-details) {
       grid-template-columns: 16rem minmax(0, 1fr) 16rem;
     }
-    :is(.deck-notes-sidebar, .deck-note-details) {
+    :is(.deck-notes-side, .deck-note-details) {
       position: sticky;
       top: var(--pds-space-4);
       max-height: calc(100dvh - var(--pds-space-8));
+    }
+    .deck-notes-side {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    :is(.deck-notes-sidebar, .deck-note-details) {
       overflow-y: auto;
       /* Room for focus outlines, which scrolling would cut off. */
       padding: var(--pds-space-1);
       scrollbar-width: thin;
       scrollbar-color: var(--pds-scrollbar) transparent;
     }
-    .deck-notes {
-      position: relative;
-    }
-    /* Room for the button that hides the list. */
-    .deck-notes-sidebar > :first-child {
-      margin-inline-start: calc(var(--pds-control-sm) + var(--pds-space-2));
+    .deck-notes-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--pds-space-2);
+      padding: var(--pds-space-1);
     }
     .deck-sidebar-toggle {
-      position: absolute;
-      top: var(--pds-space-4);
-      left: 0;
-      z-index: 2;
       display: inline-flex;
     }
     .deck-notes[data-hidden] {
-      grid-template-columns: minmax(0, 1fr);
-      padding-inline-start: var(--pds-space-12);
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .deck-notes[data-hidden] .deck-notes-tools {
+      display: grid;
+      justify-items: center;
+    }
+    .deck-notes[data-hidden] .deck-new-note {
+      width: var(--pds-control-sm);
+      min-height: var(--pds-control-sm);
+      padding: 0;
+    }
+    .deck-notes[data-hidden] .deck-new-note > span {
+      display: none;
     }
     .deck-notes[data-hidden]:has(.deck-note-details) {
-      grid-template-columns: minmax(0, 1fr) 16rem;
+      grid-template-columns: auto minmax(0, 1fr) 16rem;
     }
-    .deck-notes[data-hidden] > .deck-notes-sidebar {
+    .deck-notes[data-hidden] .deck-notes-sidebar {
       display: none;
     }
     .deck-back {
@@ -516,16 +534,27 @@
       grid-column: 2;
       max-height: none;
     }
-    .deck-notes:not([data-hidden]) > .deck-notes-sidebar {
+    .deck-notes:not([data-hidden]) > .deck-notes-side {
       grid-row: 1 / span 2;
     }
   }
   /* One thing at a time on a phone: the list, or a note with nothing above it. */
   @media (max-width: 47.99rem) {
-    .deck-notes[data-open] > .deck-notes-sidebar,
+    .deck-notes[data-open] > .deck-notes-side,
     .deck-app:has(.deck-notes[data-open]) > :is(.deck-app-header, .deck-app-tabs) {
       /* Stronger than the layout classes that they also have. */
       display: none !important;
+    }
+    .deck-new-note {
+      position: fixed;
+      right: var(--pds-space-4);
+      bottom: calc(var(--pds-space-4) + env(safe-area-inset-bottom));
+      z-index: 5;
+      box-shadow: var(--pds-shadow-floating);
+    }
+    /* Room to scroll the end of the list clear of it. */
+    .deck-notes:not([data-open]) {
+      padding-bottom: calc(var(--pds-control-md) + var(--pds-space-8));
     }
   }
   .deck-note {
