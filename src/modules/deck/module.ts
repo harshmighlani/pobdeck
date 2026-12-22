@@ -1,9 +1,27 @@
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { LABEL_COLOURS } from '../../shared/colours.js'
+import { isPageIcon, MAX_PAGE_ICON, PAGE_ICON } from '../../shared/page-icons.js'
 import { defineModule } from '../../worker/modules.js'
 
 const text = (title: string, max: number) => z.string().trim().max(max).meta({ title })
+
+const labelColour = z
+  .enum(LABEL_COLOURS)
+  .default('blue')
+  .meta({
+    title: 'Colour',
+    labels: {
+      grey: 'Grey',
+      blue: 'Blue',
+      green: 'Green',
+      amber: 'Amber',
+      red: 'Red',
+      teal: 'Teal',
+      violet: 'Violet',
+      pink: 'Pink',
+    },
+  })
 
 export default defineModule({
   name: 'deck',
@@ -95,6 +113,41 @@ export default defineModule({
       label: ({ kind, points }) => `${kind} chart of ${(points as unknown[]).length}`,
     },
     {
+      type: 'link_tiles',
+      title: 'Link tiles',
+      description:
+        'Several links as tiles, each with an icon and a short name. Use it for the sites and pages the owner opens most.',
+      size: { w: 4, h: 4 },
+      settings: z.strictObject({
+        links: z
+          .array(
+            z.strictObject({
+              label: text('Name', 60).min(1),
+              url: z
+                .string()
+                .max(2000)
+                .regex(
+                  /^(https?:\/\/\S+|#[\w/-]+)$/,
+                  'Enter a full web address, or a page of the deck such as #/notes.',
+                )
+                .meta({ title: 'Address' }),
+              icon: z
+                .string()
+                .max(MAX_PAGE_ICON)
+                .refine(isPageIcon, 'Use one emoji or the name of a built-in icon.')
+                .default('link')
+                .describe(PAGE_ICON)
+                .meta({ title: 'Icon', editor: 'icon' }),
+              colour: labelColour,
+            }),
+          )
+          .max(40)
+          .default([])
+          .meta({ title: 'Links' }),
+      }),
+      label: ({ links }) => `${(links as unknown[]).length} links`,
+    },
+    {
       type: 'embed',
       title: 'Embed',
       description:
@@ -148,22 +201,7 @@ export default defineModule({
                 .describe('24-hour, such as 14:30. Empty for all day.')
                 .meta({ title: 'Time', format: 'time' }),
               note: text('Note', 200).default('').describe('Such as the calendar or place.'),
-              colour: z
-                .enum(LABEL_COLOURS)
-                .default('blue')
-                .meta({
-                  title: 'Colour',
-                  labels: {
-                    grey: 'Grey',
-                    blue: 'Blue',
-                    green: 'Green',
-                    amber: 'Amber',
-                    red: 'Red',
-                    teal: 'Teal',
-                    violet: 'Violet',
-                    pink: 'Pink',
-                  },
-                }),
+              colour: labelColour,
             }),
           )
           .max(100)

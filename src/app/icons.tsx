@@ -101,7 +101,7 @@ export function Icon({ name }: { name: IconName }) {
 }
 
 /** The design system's name for each colour. */
-const TONES: Record<LabelColour, string> = {
+export const TONES: Record<LabelColour, string> = {
   grey: 'neutral',
   blue: 'info',
   green: 'success',

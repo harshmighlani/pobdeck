@@ -1,23 +1,18 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
-import { runCommand, type Actor, type Widget } from '../../app/api.js'
+import { runCommand, type Widget } from '../../app/api.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { describe, formatTime } from '../../app/format.js'
-import { MarkdownInput } from '../../app/markdown-input.js'
-import { Markdown } from '../../app/markdown.js'
 import { LoadRecord } from '../../app/record.js'
 import { withoutMarks } from '../../shared/markdown.js'
+import { MAX_TEXT } from './limits.js'
+import { hasDraft, NoteForm } from './note-form.js'
+import { addressOf, inTree, usePages, type Note, type NoteFields } from './notes.js'
+import { AddNote, NoteBody, NotesScreen, PageLink } from './screen.js'
 
-const MAX_LENGTH = 4000
-
-interface Note {
-  id: string
-  text: string
-  version: number
-  updatedAt: string
-  updatedBy: Actor
-}
+/** Longer notes are cut short in a list, with a link to the rest. */
+const isLong = (text: string) => text.length > 900 || text.split('\n').length > 16
 
 function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
   const { data, error } = useCommand<{ noteCount: number; notes: Note[] }>('notes_list', {
@@ -25,7 +20,7 @@ function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
   })
   return (
     <div className="grid gap-4">
-      <AddNote />
+      <AddNote draftKey={`widget:${widget.id}`} />
       <ErrorMessage error={error} />
       {data?.noteCount === 0 && <p className="pds-hint">No notes yet.</p>}
       <ul className="grid gap-3">
@@ -34,100 +29,65 @@ function NotesWidget({ widget }: { widget: Widget<{ count: number }> }) {
         ))}
       </ul>
       {data && data.noteCount > data.notes.length && (
-        <p className="pds-hint">
-          Showing {data.notes.length} of {data.noteCount} notes.
-        </p>
+        <a className="deck-link" href="#/notes">
+          All {data.noteCount} notes
+        </a>
       )}
     </div>
   )
 }
 
-function AddNote() {
-  const id = useId()
-  const { refresh } = useDeck()
-  const [text, setText] = useState('')
-  const { busy, error, run } = useAction()
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    void run(async () => {
-      await runCommand('notes_add', { text })
-      setText('')
-      await refresh()
-    })
-  }
-
-  return (
-    <form onSubmit={submit} className="grid gap-3">
-      <label htmlFor={id} className="pds-label">
-        New note
-      </label>
-      <MarkdownInput id={id} rows={3} maxLength={MAX_LENGTH} value={text} onChange={setText} />
-      <ErrorMessage error={error} />
-      <button
-        className="pds-button pds-button-primary justify-self-start"
-        type="submit"
-        disabled={busy || !text.trim()}
-      >
-        {busy ? 'Adding…' : 'Add note'}
-      </button>
-    </form>
-  )
-}
-
 function NoteCard({ note }: { note: Note }) {
   const { refresh } = useDeck()
-  // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
-  const [editing, setEditing] = useState<Note | null>(null)
-  const editButton = useRef<HTMLButtonElement>(null)
+  const [editing, setEditing] = useState(() => hasDraft(note.id))
   const { busy, error, run } = useAction()
-
-  // Return keyboard focus to the Edit button once it is back on the page.
-  const wasEditing = useRef(false)
-  useEffect(() => {
-    if (wasEditing.current && !editing) editButton.current?.focus()
-    wasEditing.current = editing !== null
-  }, [editing])
+  const name = (note.title || withoutMarks(note.text)).slice(0, 40)
 
   if (editing) {
     return (
       <li className="deck-panel">
-        <EditNote note={editing} onDone={() => setEditing(null)} />
+        <NoteForm draftKey={note.id} note={note} autoFocus onDone={() => setEditing(false)} />
       </li>
     )
   }
-
   const remove = () =>
     run(async () => {
       await runCommand('notes_delete', { id: note.id, version: note.version })
       await refresh()
     })
-  const edited = note.version > 1
 
   return (
     <li className="deck-panel grid gap-2">
-      <Markdown text={note.text} />
+      <div className="grid gap-2" data-clip={isLong(note.text) || undefined}>
+        <NoteBody note={{ ...note, cover: null }} />
+      </div>
       <p className="pds-hint break-words">
-        {edited && 'Changed by '}
+        {note.version > 1 && 'Changed by '}
         {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
       </p>
       <ErrorMessage error={error} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
-          ref={editButton}
           type="button"
           className="pds-button pds-button-sm pds-button-outline"
-          aria-label={`Edit note: ${withoutMarks(note.text).slice(0, 40)}`}
-          onClick={() => setEditing(note)}
+          aria-label={`Edit note: ${name}`}
+          onClick={() => setEditing(true)}
         >
           Edit
         </button>
+        <a
+          className="pds-button pds-button-sm"
+          href={addressOf(note.id)}
+          aria-label={`Open note: ${name}`}
+        >
+          Open
+        </a>
         <button
           type="button"
           className="pds-button pds-button-sm"
-          aria-label={`Delete note: ${withoutMarks(note.text).slice(0, 40)}`}
+          aria-label={`Delete note: ${name}`}
           disabled={busy}
-          onClick={remove}
+          onClick={() => void remove()}
         >
           Delete
         </button>
@@ -136,57 +96,85 @@ function NoteCard({ note }: { note: Note }) {
   )
 }
 
-function EditNote({
-  note,
-  rows = 3,
-  startWithPreview = false,
-  onDone,
-}: {
-  note: Note
-  rows?: number
-  startWithPreview?: boolean
-  onDone: () => void
-}) {
+function PinnedWidget({ widget }: { widget: Widget<{ note: string }> }) {
+  const id = widget.settings.note
+  const { data, error } = useCommand<{ notes: Note[] }>('notes_list', { id })
+  if (error !== null) return <p className="pds-hint">This note is no longer on the deck.</p>
+  const note = data?.notes[0]
+  if (note?.id !== id) return null
+  return (
+    <div className="grid gap-3">
+      <NoteBody note={note} />
+      <a className="deck-link" href={addressOf(id)}>
+        Open note
+      </a>
+    </div>
+  )
+}
+
+function RecentWidget({ widget }: { widget: Widget<{ count: number }> }) {
+  const { data, error } = usePages()
+  if (!data) return <ErrorMessage error={error} />
+  const recent = data.pages
+    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, widget.settings.count)
+  if (recent.length === 0) return <p className="pds-hint">No notes yet.</p>
+  return (
+    <ul className="grid gap-1">
+      {recent.map((page) => (
+        <li key={page.id}>
+          <PageLink page={page} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Plain, so that it is ready at once. */
+function CaptureWidget() {
+  const id = useId()
   const { refresh } = useDeck()
-  const [text, setText] = useState(note.text)
+  const [text, setText] = useState('')
+  const [done, setDone] = useState(false)
   const { busy, error, run } = useAction()
 
   function submit(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      await runCommand('notes_update', { id: note.id, version: note.version, text })
+      await runCommand('notes_add', { text })
+      setText('')
+      setDone(true)
       await refresh()
-      onDone()
     })
   }
-
   return (
-    <form
-      onSubmit={submit}
-      onKeyDown={(event) => event.key === 'Escape' && onDone()}
-      className="grid gap-3"
-    >
-      <MarkdownInput
-        label="Edit note"
-        rows={rows}
-        maxLength={MAX_LENGTH}
+    <form onSubmit={submit} className="grid gap-3">
+      <label htmlFor={id} className="pds-label">
+        New note
+      </label>
+      <textarea
+        id={id}
+        className="pds-input pds-textarea"
+        rows={3}
+        maxLength={MAX_TEXT}
         value={text}
-        onChange={setText}
-        autoFocus
-        startWithPreview={startWithPreview}
+        onChange={(event) => {
+          setText(event.target.value)
+          setDone(false)
+        }}
       />
       <ErrorMessage error={error} />
-      <div className="flex gap-2">
+      <div className="flex items-center gap-3">
         <button
           type="submit"
-          className="pds-button pds-button-sm pds-button-primary"
-          disabled={busy || !text.trim() || text.trim() === note.text}
+          className="pds-button pds-button-primary"
+          disabled={busy || !text.trim()}
         >
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? 'Adding…' : 'Add note'}
         </button>
-        <button type="button" className="pds-button pds-button-sm" onClick={onDone}>
-          Cancel
-        </button>
+        <span className="pds-hint" role="status">
+          {done && 'Added.'}
+        </span>
       </div>
     </form>
   )
@@ -194,37 +182,105 @@ function EditNote({
 
 function NoteDialog({ id, onClose }: { id: string; onClose: () => void }) {
   return (
-    <LoadRecord<Pick<Note, 'text'>> type="note" id={id} onClose={onClose}>
+    <LoadRecord<NoteFields> type="note" id={id} onClose={onClose}>
       {(note) => <OpenNote note={note} onClose={onClose} />}
     </LoadRecord>
   )
 }
 
-function OpenNote({ note: opened, onClose }: { note: Note; onClose: () => void }) {
-  // The version being edited stays fixed, so a change made meanwhile is noticed when saving.
-  const [note] = useState(opened)
+function OpenNote({ note, onClose }: { note: Note; onClose: () => void }) {
+  const [editing, setEditing] = useState(() => hasDraft(note.id))
   return (
     <Dialog title="Note" onClose={onClose}>
-      {(close) => (
-        <div className="grid gap-3">
-          <EditNote note={note} rows={10} startWithPreview onDone={close} />
-          <p className="pds-hint break-words">
-            {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
-          </p>
-        </div>
-      )}
+      {(close) =>
+        editing ? (
+          <NoteForm draftKey={note.id} note={note} autoFocus onDone={() => setEditing(false)} />
+        ) : (
+          <div className="grid gap-4">
+            <NoteBody note={note} />
+            <p className="pds-hint break-words">
+              {describe(note.updatedBy)} · {formatTime(note.updatedAt)}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="pds-button pds-button-outline"
+                onClick={() => setEditing(true)}
+              >
+                Edit
+              </button>
+              <a className="pds-button" href={addressOf(note.id)} onClick={close}>
+                Open in Notes
+              </a>
+            </div>
+          </div>
+        )
+      }
     </Dialog>
   )
 }
 
+/** Chooses a note for a widget. */
+function NotePicker({
+  id,
+  value,
+  onChange,
+  required,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  required: boolean
+}) {
+  const { data } = usePages()
+  const pages = inTree(data?.pages ?? [])
+  return (
+    <select
+      id={id}
+      className="pds-input"
+      required={required}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {value === '' && <option value="">Choose…</option>}
+      {value !== '' && !pages.some((page) => page.id === value) && (
+        <option value={value}>{data ? 'Deleted' : 'Loading…'}</option>
+      )}
+      {pages.map(({ id, title, depth }) => (
+        <option key={id} value={id}>
+          {'\u2003'.repeat(depth) + title}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 export default {
-  widgets: { notes: NotesWidget },
+  widgets: {
+    notes: NotesWidget,
+    note_pinned: PinnedWidget,
+    notes_recent: RecentWidget,
+    note_capture: CaptureWidget,
+  },
+  screen: { name: 'notes', title: 'Notes', component: NotesScreen },
   results: { note: { label: 'Note', dialog: NoteDialog } },
+  editors: { note: NotePicker },
+  linkTargets: {
+    label: 'Or a note',
+    load: async () => {
+      const input = { outline: true }
+      const { pages } = await runCommand<{ pages: { id: string; title: string }[] }>(
+        'notes_list',
+        input,
+      )
+      return pages.map(({ id, title }) => ({ title, address: addressOf(id) }))
+    },
+  },
   quickAdd: [
     {
       label: 'Add note',
       order: 2,
-      maxLength: MAX_LENGTH,
+      maxLength: MAX_TEXT,
       add: (text) => runCommand('notes_add', { text }),
     },
   ],

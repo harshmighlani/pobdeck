@@ -1,7 +1,10 @@
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { TONES } from '../../app/icons.js'
+import type { LabelColour } from '../../shared/colours.js'
 import { Markdown, MarkdownLine } from '../../app/markdown.js'
+import { PageIcon, PageIconInput } from '../../app/page-icon.js'
 import { Stat } from '../../app/stat.js'
 import { AgendaWidget } from './agenda.js'
 import { ChartWidget } from './chart.js'
@@ -91,12 +94,39 @@ function LinkWidget({
   )
 }
 
+function LinkTilesWidget({
+  widget,
+}: {
+  widget: Widget<{ links: { label: string; url: string; icon: string; colour: LabelColour }[] }>
+}) {
+  const { links } = widget.settings
+  if (links.length === 0) return <p className="pds-hint">There are no links yet.</p>
+  return (
+    <ul className="deck-tiles">
+      {links.map(({ label, url, icon, colour }, index) => (
+        <li key={index}>
+          <a
+            className={`deck-tile pds-tone-${TONES[colour]}`}
+            href={url}
+            {...(!url.startsWith('#') && { target: '_blank', rel: 'noopener noreferrer' })}
+          >
+            <PageIcon icon={icon} />
+            <span>{label}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default {
+  editors: { icon: PageIconInput },
   widgets: {
     text: TextWidget,
     number: NumberWidget,
     list: ListWidget,
     link: LinkWidget,
+    link_tiles: LinkTilesWidget,
     agenda: AgendaWidget,
     chart: ChartWidget,
     embed: EmbedWidget,

@@ -37,6 +37,11 @@ const examples: Record<string, object> = {
   list: { items: [{ text: 'Milk' }] },
   link: { label: 'Example', url: 'https://example.com' },
   notes: {},
+  note_pinned: { note: 'any' },
+  notes_recent: {},
+  note_capture: {},
+  image_rotation: {},
+  link_tiles: { links: [{ label: 'News', url: 'https://example.com', icon: '📰' }] },
   tasks_due: {},
   tasks_column: {},
   tasks_count: {},
@@ -67,7 +72,9 @@ describe('modules', () => {
 
   it('accept an example of each widget and fill in its defaults', async () => {
     expect(Object.keys(examples).sort()).toEqual(widgetTypes.map(({ type }) => type).sort())
-    await add(...Object.entries(examples).map(([type, settings]) => ({ type, settings })))
+    const all = Object.entries(examples).map(([type, settings]) => ({ type, settings }))
+    // One call adds up to 20.
+    for (let from = 0; from < all.length; from += 20) await add(...all.slice(from, from + 20))
     const list = (await read()).find(({ type }) => type === 'list')!
     expect(list.settings).toEqual({ checklist: false, items: [{ text: 'Milk', done: false }] })
   })

@@ -20,6 +20,7 @@ import {
 } from '../shared/grid.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget } from './api.js'
+import { Boundary } from './boundary.js'
 import { useDeck } from './deck.js'
 import { Heading } from './icons.js'
 import { useNaturalHeights } from './measure.js'
@@ -303,7 +304,9 @@ function WidgetBody({ widget }: { widget: Widget }) {
     <div className="deck-widget-body">
       <div className="deck-widget-content">
         {Component ? (
-          <Component widget={widget} />
+          <Boundary>
+            <Component widget={widget} />
+          </Boundary>
         ) : (
           <p className="pds-hint">This widget’s module is no longer part of the deck.</p>
         )}

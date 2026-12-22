@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
-import { useCommand, type ModuleUi } from '../../app/deck.js'
+import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { LoadRecord } from '../../app/record.js'
 import { ImageDialog } from './image-dialog.js'
 import {
@@ -32,6 +32,42 @@ function ImageWidget({ widget }: { widget: Widget<ImageSettings> }) {
     <figure className="deck-image">
       <img src={addressOf(id)} alt={data.data.alt} data-fit={fit} loading="lazy" />
       {caption && <figcaption className="pds-hint break-words">{caption}</figcaption>}
+    </figure>
+  )
+}
+
+const LENGTHS = { day: 86_400_000, hour: 3_600_000, minute: 60_000 }
+
+function RotationWidget({
+  widget,
+}: {
+  widget: Widget<{ every: keyof typeof LENGTHS; images: { image: string }[] }>
+}) {
+  const { every, images: chosen } = widget.settings
+  const { data, error } = useImages()
+  const { today } = useDeck()
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (every === 'day') return
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      LENGTHS[every] - (Date.now() % LENGTHS[every]),
+    )
+    return () => clearTimeout(timer)
+  }, [every, now])
+
+  if (!data) return <ErrorMessage error={error} />
+  const images =
+    chosen.length === 0
+      ? data.images
+      : chosen.flatMap(({ image }) => data.images.find(({ id }) => id === image) ?? [])
+  if (images.length === 0) return <p className="pds-hint">There are no pictures to show.</p>
+  // The deck's own day, so that it does not change at midnight for someone still up.
+  const turn = Math.floor((every === 'day' ? Date.parse(today) : now) / LENGTHS[every])
+  const image = images[turn % images.length]!
+  return (
+    <figure className="deck-image">
+      <img key={image.id} src={image.address} alt={image.alt} data-fit="cover" />
     </figure>
   )
 }
@@ -80,7 +116,7 @@ function ImageResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export default {
-  widgets: { image: ImageWidget },
+  widgets: { image: ImageWidget, image_rotation: RotationWidget },
   screen: { name: 'images', title: 'Images', component: ImagesScreen },
   results: { image: { label: 'Picture', dialog: ImageResult } },
   editors: { image: ImagePicker },

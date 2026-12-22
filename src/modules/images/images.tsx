@@ -109,7 +109,11 @@ export function ImagePicker({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        {value === '' && <option value="">Choose…</option>}
+        {required ? (
+          value === '' && <option value="">Choose…</option>
+        ) : (
+          <option value="">None</option>
+        )}
         {value !== '' && !chosen && (
           <option value={value}>{data ? 'Not listed' : 'Loading…'}</option>
         )}

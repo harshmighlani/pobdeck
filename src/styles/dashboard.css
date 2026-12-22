@@ -265,7 +265,222 @@
     width: 1rem;
     height: 1rem;
   }
-  .deck-checkbox {
+  .deck-address {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+
+  .deck-emoji {
+    flex: none;
+    width: 1.25em;
+    line-height: 1;
+    text-align: center;
+  }
+  .deck-emoji-input {
+    width: calc(var(--pds-space-16) * 1.5);
+  }
+  .deck-notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--pds-space-4);
+  }
+  @media (min-width: 48rem) {
+    .deck-notes {
+      grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+    }
+  }
+  /* On a phone, an open note comes before the list. */
+  @media (max-width: 47.99rem) {
+    .deck-notes[data-open] > nav {
+      order: 1;
+    }
+  }
+  .deck-tree {
+    display: grid;
+    gap: var(--pds-space-1);
+  }
+  .deck-tree [data-depth='1'] {
+    margin-inline-start: var(--pds-space-4);
+  }
+  .deck-tree [data-depth='2'] {
+    margin-inline-start: calc(var(--pds-space-4) * 2);
+  }
+  .deck-tree [data-depth='3'] {
+    margin-inline-start: calc(var(--pds-space-4) * 3);
+  }
+  .deck-tree [data-depth='4'] {
+    margin-inline-start: calc(var(--pds-space-4) * 4);
+  }
+  .deck-page-link {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-2);
+    min-height: var(--pds-control-md);
+    padding-inline: var(--pds-space-2);
+    border-radius: var(--pds-radius-tile);
+    overflow-wrap: anywhere;
+  }
+  .deck-page-link > :first-child {
+    flex: none;
+    color: var(--pds-muted-foreground);
+  }
+  .deck-page-link:hover,
+  .deck-page-link[aria-current] {
+    background: var(--pds-selected);
+  }
+  :is(.deck-page-link, .deck-tile):focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .deck-trail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pds-space-2);
+  }
+  .deck-trail > li + li::before {
+    content: '/' / '';
+    margin-inline-end: var(--pds-space-2);
+    color: var(--pds-muted-foreground);
+  }
+  .deck-note-title {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-2);
+    overflow-wrap: anywhere;
+  }
+  .deck-cover {
+    width: 100%;
+    max-height: 14rem;
+    border-radius: var(--pds-radius-card);
+    object-fit: cover;
+  }
+  [data-clip] {
+    max-height: 18rem;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 80%, transparent);
+  }
+  .deck-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    gap: var(--pds-space-3);
+  }
+  .deck-tile {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--pds-space-2);
+    height: 100%;
+    min-height: calc(var(--pds-space-8) * 2.5);
+    padding: var(--pds-space-2);
+    border-radius: var(--pds-radius-tile);
+    font: var(--pds-type-label);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .deck-tile:hover {
+    text-decoration: underline;
+  }
+  /* The editor. Its text looks as it will when saved, so most of its style is .deck-prose. */
+  .deck-editor {
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-input-border);
+    border-radius: var(--pds-radius-card);
+  }
+  .deck-editor:focus-within {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
+  .deck-editor .ProseMirror {
+    position: relative;
+    min-height: calc(var(--pds-space-8) * 3);
+    padding: var(--pds-space-3);
+    align-content: start;
+    outline: none;
+    white-space: break-spaces;
+    font-variant-ligatures: none;
+  }
+  .deck-editor .ProseMirror pre {
+    white-space: pre;
+  }
+  .deck-editor :is(ul, ol, blockquote, .deck-prose-table, hr, pre).ProseMirror-selectednode,
+  .deck-editor [data-source].ProseMirror-selectednode {
+    outline: 2px solid var(--pds-ring);
+  }
+  .deck-editor .selectedCell {
+    background: var(--pds-selected);
+  }
+  .deck-editor :is(th, td) {
+    min-width: calc(var(--pds-space-8) * 2);
+    padding: var(--pds-space-1) var(--pds-space-2);
+    border: 1px solid var(--pds-border);
+  }
+  .deck-editor ul[data-type='taskList'] {
+    padding: 0;
+    list-style: none;
+  }
+  .deck-editor li[data-checked] {
+    display: flex;
+    gap: var(--pds-space-2);
+  }
+  .deck-editor li[data-checked] + li[data-checked] {
+    margin-top: var(--pds-space-1);
+  }
+  .deck-editor li[data-checked] > label > span {
+    display: none;
+  }
+  .deck-editor li[data-checked] > div {
+    flex: 1;
+    min-width: 0;
+  }
+  /* A place to type beside or below something that text cannot go inside. */
+  .deck-editor .ProseMirror-gapcursor {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+  }
+  .deck-editor .ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+  }
+  .deck-editor .ProseMirror-gapcursor::after {
+    content: '';
+    position: absolute;
+    width: var(--pds-space-6);
+    border-top: 1px solid var(--pds-foreground);
+  }
+  .deck-slash {
+    position: fixed;
+    inset: auto;
+    width: 14rem;
+    max-width: calc(100vw - var(--pds-space-4));
+    max-height: min(20rem, 50vh);
+    margin: 0;
+    padding: var(--pds-space-1);
+    overflow-y: auto;
+    background: var(--pds-surface-raised);
+    color: var(--pds-foreground);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-tile);
+    box-shadow: var(--pds-shadow-floating);
+  }
+  .deck-slash-item {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-3);
+    min-height: var(--pds-control-md);
+    padding-inline: var(--pds-space-3);
+    border-radius: var(--pds-radius-sm);
+    font: var(--pds-type-label);
+    cursor: pointer;
+  }
+  .deck-slash-item:is(:hover, [aria-selected='true']) {
+    background: var(--pds-selected);
+  }
+  .deck-slash-item > svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  :is(.deck-checkbox, .deck-editor input[type='checkbox']) {
     display: grid;
     flex: none;
     place-items: center;
@@ -279,14 +494,14 @@
     border-radius: var(--pds-space-1);
     cursor: pointer;
   }
-  .deck-checkbox:hover {
+  :is(.deck-checkbox, .deck-editor input[type='checkbox']):hover {
     border-color: var(--pds-primary);
   }
-  .deck-checkbox:checked {
+  :is(.deck-checkbox, .deck-editor input[type='checkbox']):checked {
     background: var(--pds-primary);
     border-color: var(--pds-primary);
   }
-  .deck-checkbox:checked::before {
+  :is(.deck-checkbox, .deck-editor input[type='checkbox']):checked::before {
     content: '';
     width: var(--pds-space-3);
     height: var(--pds-space-3);
@@ -298,7 +513,7 @@
   }
   /* High contrast modes replace backgrounds, which would hide the tick. */
   @media (forced-colors: active) {
-    .deck-checkbox {
+    :is(.deck-checkbox, .deck-editor input[type='checkbox']) {
       appearance: auto;
     }
   }

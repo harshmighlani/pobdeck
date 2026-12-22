@@ -30,5 +30,31 @@ export default defineModule({
       }),
       label: () => 'Image',
     },
+    {
+      type: 'image_rotation',
+      title: 'Photo rotation',
+      description:
+        'One picture at a time from several, changing each day, hour or minute. Leave images empty to use every picture on the deck, up to the newest 200.',
+      size: { w: 4, h: 5 },
+      settings: z.strictObject({
+        every: z
+          .enum(['day', 'hour', 'minute'])
+          .default('day')
+          .meta({
+            title: 'Change',
+            labels: { day: 'Every day', hour: 'Every hour', minute: 'Every minute' },
+          }),
+        images: z
+          .array(
+            z.strictObject({
+              image: z.string().min(1).max(100).meta({ title: 'Image', editor: 'image' }),
+            }),
+          )
+          .max(50)
+          .default([])
+          .meta({ title: 'Pictures. Leave empty for all of them' }),
+      }),
+      label: () => 'Photo rotation',
+    },
   ],
 })

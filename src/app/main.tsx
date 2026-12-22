@@ -1,3 +1,4 @@
+import { Boundary } from './boundary.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
@@ -239,7 +240,11 @@ function App() {
             editing={editing && !screen}
           />
         )}
-        {deck && Screen && <Screen path={path} />}
+        {deck && Screen && (
+          <Boundary key={screen?.name}>
+            <Screen path={path} />
+          </Boundary>
+        )}
         {dashboard?.widgets.length === 0 && (
           <p className="pds-card">
             This dashboard is empty. Add a widget here, or ask an agent to build one over MCP.
