@@ -1,8 +1,12 @@
-import type { ColourName } from '../shared/theme.js'
+import { useState } from 'react'
+import type { ColourName, CustomTheme } from '../shared/theme.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Settings, type Theme } from './api.js'
 import { useCommand, useDeck } from './deck.js'
+import { coloursOf } from './appearance.js'
 import { Dialog } from './dialog.js'
+import { fileName, saveFile } from './save-file.js'
+import { readThemeFile, ThemeEditor, themeFile } from './theme-editor.js'
 
 const SWATCHES: ColourName[] = ['background', 'surface', 'panel', 'text', 'primary']
 
@@ -10,12 +14,38 @@ export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose
   const { refresh } = useDeck()
   const { data, error: loadError } = useCommand<{ themes: Theme[] }>('themes_list')
   const { busy, error, run } = useAction()
+  const [editing, setEditing] = useState<{ start: CustomTheme; target?: Theme } | null>(null)
 
   const act = (command: string, input: object) =>
     run(async () => {
       await runCommand(command, input)
       await refresh()
     })
+
+  const custom = (theme: Theme): CustomTheme => ({
+    name: theme.name,
+    corners: theme.corners ?? 'round',
+    light: coloursOf(theme, 'light'),
+    dark: coloursOf(theme, 'dark'),
+  })
+  const inUse = data?.themes.find(({ id }) => id === settings.theme)
+  const open = (file: File | undefined) =>
+    file && run(async () => setEditing({ start: readThemeFile(await file.text()) }))
+
+  if (editing) {
+    return (
+      <ThemeEditor
+        {...editing}
+        onClose={() => setEditing(null)}
+        onSaved={async (id) => {
+          // A new theme is made to be used.
+          if (!editing.target)
+            await runCommand('settings_update', { version: settings.version, theme: id })
+          await refresh()
+        }}
+      />
+    )
+  }
 
   return (
     <Dialog title="Theme" onClose={onClose}>
@@ -56,6 +86,31 @@ export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose
                       </span>
                     )}
                   </button>
+                  {!theme.builtIn && (
+                    <>
+                      <button
+                        type="button"
+                        className="pds-button pds-button-sm"
+                        aria-label={`Edit ${theme.name}`}
+                        onClick={() => setEditing({ start: custom(theme), target: theme })}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="pds-button pds-button-sm"
+                        aria-label={`Export ${theme.name}`}
+                        onClick={() =>
+                          saveFile(
+                            `${fileName(theme.name) || 'theme'}.json`,
+                            themeFile(custom(theme)),
+                          )
+                        }
+                      >
+                        Export
+                      </button>
+                    </>
+                  )}
                   {!theme.builtIn && !inUse && (
                     <button
                       type="button"
@@ -77,8 +132,31 @@ export function ThemeDialog({ settings, onClose }: { settings: Settings; onClose
               )
             })}
           </ul>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="pds-button pds-button-primary"
+              disabled={!inUse}
+              onClick={() => inUse && setEditing({ start: { ...custom(inUse), name: '' } })}
+            >
+              New theme
+            </button>
+            <label className="pds-button pds-button-outline deck-file-button">
+              Import a theme
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={({ target }) => {
+                  void open(target.files?.[0])
+                  target.value = ''
+                }}
+              />
+            </label>
+          </div>
           <p className="pds-hint">
-            To make a new theme, ask an agent. For example: “Make my deck a forest green theme.”
+            A new theme starts from the one in use. You can also ask an agent for one, such as “Make
+            my deck a forest green theme.”
           </p>
         </>
       )}

@@ -49,14 +49,21 @@ export function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
-/** Describes each pair of colours that would be hard to read. */
-export function contrastProblems(colours: Colours): string[] {
+export interface ContrastProblem {
+  front: ColourName
+  back: ColourName
+  ratio: number
+  needed: number
+}
+
+/** Each pair of colours that would be hard to read. */
+export function contrastProblems(colours: Colours): ContrastProblem[] {
   return CONTRAST.flatMap(([front, backs, needed]) =>
     backs.flatMap((back) => {
       const ratio = contrast(colours[front], colours[back])
       // Round down, so a near miss does not look like a pass.
       const shown = Math.floor(ratio * 100) / 100
-      return ratio < needed ? [`${front} on ${back} is ${shown}, and needs ${needed}.`] : []
+      return ratio < needed ? [{ front, back, ratio: shown, needed }] : []
     }),
   )
 }

@@ -442,6 +442,7 @@
   .deck-month-events :is(button, a) {
     display: block;
     width: 100%;
+    min-height: var(--pds-space-6);
     padding-inline-start: var(--pds-space-2);
     overflow: hidden;
     text-align: start;
@@ -1151,6 +1152,28 @@
   }
   .deck-choice[aria-pressed='true'] {
     outline: 2px solid var(--pds-ring);
+  }
+  .deck-theme-sample {
+    padding: var(--pds-space-4);
+    color: var(--pds-foreground);
+    background: var(--pds-background);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+  }
+  .deck-colour-input {
+    flex: none;
+    width: var(--pds-control-md);
+    height: var(--pds-control-md);
+    padding: var(--pds-space-1);
+    background: var(--pds-surface);
+    border: 1px solid var(--pds-input-border);
+    border-radius: var(--pds-radius-tile);
+    cursor: pointer;
+  }
+  .deck-colour-input:focus-visible,
+  .deck-file-button:focus-within {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
   }
   .deck-swatch {
     width: var(--pds-space-6);

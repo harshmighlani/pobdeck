@@ -38,16 +38,39 @@ const MIXED: [string, ColourName, ColourName, number][] = [
 const deviceIsDark = window.matchMedia('(prefers-color-scheme: dark)')
 let look: Look = { appearance: 'system', theme: { id: 'fun' } }
 
-function tokensFor(colours: Colours): [string, string][] {
+/** The design tokens for a custom theme's colours. */
+export function tokensFor(colours: Colours): [name: string, value: string][] {
   return [
     ...Object.entries(TOKENS).flatMap(([name, tokens]) =>
-      tokens.map((token): [string, string] => [token, colours[name as ColourName]]),
+      tokens.map((token): [string, string] => [`--pds-${token}`, colours[name as ColourName]]),
     ),
     ...MIXED.map(([token, base, other, amount]): [string, string] => [
-      token,
+      `--pds-${token}`,
       `color-mix(in srgb, ${colours[base]}, ${colours[other]} ${amount}%)`,
     ]),
   ]
+}
+
+/** The colours of a theme as it looks now, for a new theme to start from. */
+export function coloursOf(theme: Pick<Theme, 'id' | 'light' | 'dark'>, mode: 'light' | 'dark') {
+  const own = theme[mode]
+  if (own) return own
+  const sample = document.createElement('div')
+  sample.dataset.theme = theme.id
+  sample.classList.toggle('dark', mode === 'dark')
+  sample.hidden = true
+  document.body.append(sample)
+  const style = getComputedStyle(sample)
+  // A canvas turns any CSS colour into #rrggbb.
+  const canvas = document.createElement('canvas').getContext('2d')!
+  const colours = Object.fromEntries(
+    Object.entries(TOKENS).map(([name, [token]]) => {
+      canvas.fillStyle = style.getPropertyValue(`--pds-${token}`)
+      return [name, canvas.fillStyle]
+    }),
+  ) as Colours
+  sample.remove()
+  return colours
 }
 
 function paint() {
@@ -61,7 +84,7 @@ function paint() {
   root.dataset.corners = theme.corners ?? 'round'
   root.removeAttribute('style')
   if (colours) {
-    for (const [token, value] of tokensFor(colours)) root.style.setProperty(`--pds-${token}`, value)
+    for (const [token, value] of tokensFor(colours)) root.style.setProperty(token, value)
   }
   // Colours the bars that the phone or browser draws around the page.
   document
