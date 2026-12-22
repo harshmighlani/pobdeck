@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type DashboardInfo } from './api.js'
+import { runCommand, type DashboardData, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
 import { screens } from './modules.js'
@@ -11,27 +11,16 @@ export function DashboardTabs({
   screen,
   editing,
 }: {
-  dashboards: DashboardInfo[]
-  current: DashboardInfo | undefined
+  dashboards: DashboardData[]
+  current: DashboardData | undefined
   /** The name of the module page being shown, in place of a dashboard. */
   screen: string | undefined
   editing: boolean
 }) {
-  const { refresh } = useDeck()
-  const { busy, error, run } = useAction()
   const [naming, setNaming] = useState<'add' | 'rename' | null>(null)
+  const [deleting, setDeleting] = useState<DashboardData | null>(null)
 
   if (dashboards.length + screens.length === 1 && !editing) return null
-
-  const remove = (dashboard: DashboardInfo) =>
-    run(async () => {
-      await runCommand('dashboard_edit', {
-        action: 'delete',
-        id: dashboard.id,
-        version: dashboard.version,
-      })
-      await refresh()
-    })
 
   return (
     <>
@@ -80,13 +69,12 @@ export function DashboardTabs({
                 Rename
               </button>
             )}
-            {current && dashboards.length > 1 && (
+            {current && (
               <button
                 type="button"
                 className="pds-button pds-button-sm"
                 aria-label={`Delete the ${current.name} dashboard`}
-                disabled={busy}
-                onClick={() => void remove(current)}
+                onClick={() => setDeleting(current)}
               >
                 Delete
               </button>
@@ -94,7 +82,13 @@ export function DashboardTabs({
           </div>
         )}
       </div>
-      <ErrorMessage error={error} />
+      {deleting && (
+        <DeleteDialog
+          dashboard={deleting}
+          isOnly={dashboards.length === 1}
+          onClose={() => setDeleting(null)}
+        />
+      )}
       {naming && (
         <NameDialog
           dashboard={naming === 'rename' ? current : undefined}
@@ -102,6 +96,66 @@ export function DashboardTabs({
         />
       )}
     </>
+  )
+}
+
+function DeleteDialog({
+  dashboard: { id, version, name, widgets },
+  isOnly,
+  onClose,
+}: {
+  dashboard: DashboardData
+  isOnly: boolean
+  onClose: () => void
+}) {
+  // Deleting it can leave only one, which must not change what this says as it closes.
+  const [refused] = useState(isOnly)
+  const { refresh } = useDeck()
+  const { busy, error, run } = useAction()
+  const count = widgets.length === 1 ? 'its widget' : `its ${widgets.length} widgets`
+
+  const remove = (close: () => void) =>
+    run(async () => {
+      await runCommand('dashboard_edit', { action: 'delete', id, version })
+      close()
+      await refresh()
+    })
+
+  return (
+    <Dialog title={`Delete ${name}?`} onClose={onClose}>
+      {(close) =>
+        refused ? (
+          <p>
+            This is your only dashboard, and a deck needs at least one. Add another first, then you
+            can delete this.
+          </p>
+        ) : (
+          <div className="grid gap-4">
+            <p>
+              The dashboard{widgets.length > 0 && ` and ${count}`} will move to the trash. You can
+              put it back from History.
+            </p>
+            <p className="pds-hint">
+              Your notes, tasks, habits, events, pictures and tracked items are kept.
+            </p>
+            <ErrorMessage error={error} />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="pds-button pds-button-destructive"
+                disabled={busy}
+                onClick={() => void remove(close)}
+              >
+                {busy ? 'Deleting…' : 'Delete dashboard'}
+              </button>
+              <button type="button" className="pds-button pds-button-outline" onClick={close}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )
+      }
+    </Dialog>
   )
 }
 
