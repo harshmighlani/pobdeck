@@ -12,10 +12,14 @@ In progress. Last updated 22 December 2026.
 | --- | --- | --- | --- | --- | --- |
 | Test script (MCP SDK 2.4.0) | Passed | Passed | Passed | Passed | Client name and version |
 | Claude (custom connector, used from the desktop app's Code tab) | Passed | Passed | Passed | Untested | `claude-code` and version |
-| Microsoft 365 Copilot | Untested | Untested | Untested | Untested | |
+| Microsoft 365 Copilot | Passed | To confirm | Passed, but saved twice | Untested | `Sydney 1.0.0` |
 | Muse | Untested | Untested | Untested | Untested | |
 
 Claude's name in the log depends on which Claude app is used. Chat on the web and mobile has not been checked.
+
+**Copilot saved its note twice.** It made two separate `notes_add` calls 2.3 seconds apart, with the same text. The log does not show whether it retried or chose to call the tool twice. Agents will repeat writes, so the command layer needs to handle it.
+
+Reads are not logged, so a client's read is confirmed from its reply and not from the deck.
 
 Repeat the script test with `npm run try:mcp:live -- https://your-deck.example.com`.
 

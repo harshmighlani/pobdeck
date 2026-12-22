@@ -105,8 +105,9 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 5. **Dashboard.** Grid with drag, resize, add and remove; separate desktop and phone layouts; several named dashboards; edit forms generated from settings schemas.
 6. **Theme tokens.** Fun, light and dark, stored in D1 and applied as CSS variables.
 7. **Deck widgets.** Text, number, list, chart, link, embed and custom HTML. Custom HTML runs in a sandboxed frame with no same-origin access and a content policy that blocks the network.
-8. **Agent tools.** Overview, search, schema description, layout, widget, theme, module, activity, undo and restore. Add dry runs for configuration changes and a separate read-only endpoint.
-9. **Live updates.** The page asks for changes since its last known activity entry every few seconds. This meets the 5-second target without WebSockets, which Access does not support when it is enabled per Worker.
+8. **Repeated writes.** Agents can send the same write twice, as Copilot did in the spike. Creating the same thing twice in quick succession must not make a duplicate.
+9. **Agent tools.** Overview, search, schema description, layout, widget, theme, module, activity, undo and restore. Add dry runs for configuration changes and a separate read-only endpoint.
+10. **Live updates.** The page asks for changes since its last known activity entry every few seconds. This meets the 5-second target without WebSockets, which Access does not support when it is enabled per Worker.
 
 **Done when:** an agent starting from an empty deck builds a working dashboard, the owner edits it by hand, and either can undo the other's changes.
 
