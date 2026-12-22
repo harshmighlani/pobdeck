@@ -1,6 +1,8 @@
 import type { Definition, Nodes, Root, RootContent } from 'mdast'
 import { Fragment, memo, useMemo, type ReactNode } from 'react'
+import { calloutLook, readCallout, type Callout } from '../shared/callouts.js'
 import { readMarkdown, TOO_NESTED } from '../shared/markdown-tree.js'
+import { pictureId } from '../shared/pictures.js'
 
 /** Deeper than anyone writes. Beyond it only the words are shown. */
 const MAX_DEPTH = 16
@@ -49,6 +51,31 @@ function draw(root: Root): ReactNode {
     )
   }
 
+  const drawCallout = ({ kind, fold, title, body }: Callout, depth: number) => {
+    const { label, colour } = calloutLook(kind)
+    const heading = title.length > 0 ? all(title, depth) : label
+    // The colour says what kind it is, so say it in words too, unless it is a plain section.
+    const named = (
+      <>
+        {title.length > 0 && kind.toLowerCase() !== 'fold' && (
+          <span className="sr-only">{label}: </span>
+        )}
+        {heading}
+      </>
+    )
+    return fold ? (
+      <details className="deck-callout" data-colour={colour} open={fold === '+'}>
+        <summary>{named}</summary>
+        {all(body, depth)}
+      </details>
+    ) : (
+      <div className="deck-callout" data-colour={colour}>
+        <p className="deck-callout-title">{named}</p>
+        {all(body, depth)}
+      </div>
+    )
+  }
+
   const one = (node: RootContent, depth: number): ReactNode => {
     if (depth > MAX_DEPTH) return wordsOf(node)
     const inside = () => ('children' in node ? all(node.children, depth) : null)
@@ -78,8 +105,12 @@ function draw(root: Root): ReactNode {
         return <br />
       case 'thematicBreak':
         return <hr />
-      case 'blockquote':
-        return <blockquote>{inside()}</blockquote>
+      case 'highlight':
+        return <mark>{inside()}</mark>
+      case 'blockquote': {
+        const callout = readCallout(node)
+        return callout ? drawCallout(callout, depth) : <blockquote>{inside()}</blockquote>
+      }
       case 'list':
         return node.ordered ? <ol start={node.start ?? 1}>{inside()}</ol> : <ul>{inside()}</ul>
       case 'listItem': {
@@ -109,9 +140,12 @@ function draw(root: Root): ReactNode {
         return link(node.url, inside())
       case 'linkReference':
         return link(definitions.get(node.identifier)?.url, inside())
-      // Loading a picture would tell its site that the deck was opened, so it is a link instead.
       case 'image':
-        return link(node.url, node.alt || node.url)
+        return pictureId(node.url) ? (
+          <img src={node.url} alt={node.alt ?? ''} loading="lazy" />
+        ) : (
+          link(node.url, node.alt || node.url)
+        )
       case 'imageReference':
         return link(definitions.get(node.identifier)?.url, node.alt || node.identifier)
       case 'table': {

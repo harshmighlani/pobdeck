@@ -72,11 +72,15 @@ export interface ModuleUi {
   editors?: Record<string, SettingEditor>
   /** Its things that text can link to, for the editor. */
   linkTargets?: LinkTargets
+  /** Keeps a picture that is put in some text, and says where it is. */
+  addPicture?: (file: File) => Promise<string>
 }
 
 export interface LinkTargets {
   label: string
   load: () => Promise<{ title: string; address: string }[]>
+  /** Adds one. The address is known at once, and `done` says when it is there. */
+  create?: (title: string) => { address: string; done: Promise<unknown> }
 }
 
 /** An input for one widget setting. The label and hint are drawn around it. */

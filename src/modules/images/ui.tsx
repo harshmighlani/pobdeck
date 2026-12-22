@@ -5,6 +5,7 @@ import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { LoadRecord } from '../../app/record.js'
 import { ImageDialog } from './image-dialog.js'
 import {
+  addImage,
   addressOf,
   ImagePicker,
   UploadButton,
@@ -120,4 +121,5 @@ export default {
   screen: { name: 'images', title: 'Images', component: ImagesScreen },
   results: { image: { label: 'Picture', dialog: ImageResult } },
   editors: { image: ImagePicker },
+  addPicture: async (file) => addressOf(await addImage(file)),
 } satisfies ModuleUi

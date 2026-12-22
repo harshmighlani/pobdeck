@@ -2,6 +2,7 @@ import type { Root } from 'mdast'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
+import { highlight, highlightFromMarkdown } from './highlight.js'
 
 /**
  * Left out of the language. HTML stays as the text it is. The others are easy to set off by accident
@@ -25,9 +26,10 @@ export const readMarkdown = (text: string, inline = false): Root =>
   fromMarkdown(text, {
     extensions: [
       gfm({ singleTilde: false }),
+      highlight,
       { disable: { null: inline ? [...NEVER, ...BLOCKS] : NEVER } },
     ],
-    mdastExtensions: [gfmFromMarkdown()],
+    mdastExtensions: [gfmFromMarkdown(), highlightFromMarkdown],
   })
 
 /** The text of each paragraph, heading, list and so on. */

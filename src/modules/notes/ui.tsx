@@ -5,7 +5,7 @@ import { askToRefresh } from '../../app/changes.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { describe, formatTime } from '../../app/format.js'
 import { withoutMarks } from '../../shared/markdown.js'
-import { MAX_TEXT } from './limits.js'
+import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import { NoteBody } from './note-body.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { addressOf, inTree, usePages, type Note } from './notes.js'
@@ -310,6 +310,11 @@ export default {
   editors: { note: NotePicker, note_tag: TagPicker },
   linkTargets: {
     label: 'Or a note',
+    create: (title) => {
+      const id = crypto.randomUUID()
+      const done = runCommand('notes_add', { id, title: title.slice(0, MAX_TITLE) })
+      return { address: addressOf(id), done: done.then(askToRefresh) }
+    },
     load: async () => {
       const input = { outline: true }
       const { pages } = await runCommand<{ pages: { id: string; title: string }[] }>(

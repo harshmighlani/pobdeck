@@ -67,6 +67,19 @@ const NOTES: Record<string, string> = {
   pictures: '![A cat](https://example.com/cat.png) here',
   footnotes: 'Text[^1].\n\n[^1]: Note',
   'links by name': 'See [docs][d].\n\n[d]: https://example.com',
+  highlight: 'Some ==marked **bold** words== and a == b == c.',
+  'highlight inside marks': '**a ==b== c**, ==~~d~~== and ==*e*==',
+  'a picture of the deck': 'Before\n\n![A cat](/files/images/abc-123)\n\nAfter',
+  'a picture in a line':
+    'See ![](/files/images/abc) and [![x](/files/images/d)](https://example.com)',
+  'a callout': '> [!note] Remember **this**\n> The text.\n>\n> - One\n> - Two',
+  'a callout without a title': '> [!warning]\n> Hot.',
+  'a callout with only a title': '> [!tip] Drink water',
+  'a callout with nothing in it': '> [!tip]',
+  'a callout that starts with a list': '> [!tip] Steps\n>\n> 1. One\n> 2. Two',
+  'a folding section': '> [!fold]- More\n> Hidden.\n>\n> > [!caution]+ Inside\n> > Deeper.',
+  'a callout in a list': '- Item\n\n  > [!note] Hello\n  > there',
+  'a bar in a callout title': '> [!note] a | b\n>\n> x',
   'other alphabets': 'Café, naïve, “quotes” – dash… 👍🏽 日本語',
 }
 
@@ -83,6 +96,9 @@ describe('opening a note in the editor and saving it', () => {
     '- [ ] 2 * 3\n- [ ] ring Sam (~5pm)',
     'See https://example.com/a, then stop.',
     '| A | B |\n| - | -: |\n| 1 | 2 |',
+    'a == b, x==1 and ====',
+    '> [!note] Title\n> Text',
+    '![A cat](/files/images/abc)',
   ])('leaves %j exactly as it was', (markdown) => expect(save(markdown)).toBe(markdown))
 
   it('splits a list that mixes ticks and bullets, and loses neither', () => {
@@ -116,6 +132,9 @@ describe('saving what was typed', () => {
     '[a]: /b',
     '| a | b |',
     'C:\\new\\*file',
+    '==not marked==',
+    '> [!note] not a callout',
+    '![x](/files/images/abc)',
   ])('keeps %j as words', (value) => {
     expect(meaning(typed(text(value)))).toEqual({
       type: 'root',
@@ -152,7 +171,7 @@ it('keeps hundreds of random notes', () => {
   const many = <T>(limit: number, make: (index: number) => T) =>
     Array.from({ length: 1 + below(limit) }, (_, index) => make(index))
   const WORDS =
-    'tea|**bold tea**|*soft*|`npm i`|[site](https://example.com/a)|~~gone~~|**a *b***|£5 & up|2 * 3|x_y_z|https://example.com|\\# no|[**b**](https://example.com)|café|<i>|~5|[^1]|\\[no]'.split(
+    'tea|**bold tea**|*soft*|`npm i`|[site](https://example.com/a)|~~gone~~|**a *b***|£5 & up|2 * 3|x_y_z|https://example.com|\\# no|[**b**](https://example.com)|café|<i>|~5|[^1]|\\[no]|==marked==|a==b|![](/files/images/x1)'.split(
       '|',
     )
   const line = () => many(5, () => pick(WORDS)).join(' ')
@@ -172,6 +191,8 @@ it('keeps hundreds of random notes', () => {
     () => list(2),
     () => `> ${line()}\n>\n> ${line()}`,
     () => '```js\nconst a = 1\n\n# x\n```',
+    () =>
+      `> [!note]${pick(['', '-', '+'])} ${line()}\n> ${line()}\n>\n> ${list(1).replaceAll('\n', '\n> ')}`,
     () => `| A | B |\n| --- | :-: |\n| ${line()} | ${line()} |`,
     () => '---',
   ]

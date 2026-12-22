@@ -9,7 +9,10 @@ import type {
 } from 'mdast'
 import { gfmToMarkdown } from 'mdast-util-gfm'
 import { defaultHandlers, toMarkdown, type Handle } from 'mdast-util-to-markdown'
+import { readCallout } from '../../shared/callouts.js'
+import { highlightToMarkdown } from '../../shared/highlight.js'
 import { readMarkdown, splitBlocks } from '../../shared/markdown-tree.js'
+import { pictureId } from '../../shared/pictures.js'
 
 /** A document as the editor holds it: ProseMirror's JSON. */
 export interface EditorNode {
@@ -25,9 +28,20 @@ export interface EditorMark {
 }
 type Block = BlockContent | DefinitionContent
 
-const MARK_NAMES = { strong: 'bold', emphasis: 'italic', delete: 'strike' } as const
+const MARK_NAMES = {
+  strong: 'bold',
+  emphasis: 'italic',
+  delete: 'strike',
+  highlight: 'highlight',
+} as const
+const NODE_NAMES: Record<string, 'strong' | 'emphasis' | 'delete' | 'highlight'> = {
+  bold: 'strong',
+  italic: 'emphasis',
+  strike: 'delete',
+  highlight: 'highlight',
+}
 /** Which mark goes outside when two cover the same words. */
-const MARK_ORDER = ['link', 'bold', 'italic', 'strike']
+const MARK_ORDER = ['link', 'highlight', 'bold', 'italic', 'strike']
 
 /** Opens Markdown in the editor. What the editor has no block for is kept as its own text. */
 export function toEditor(markdown: string): EditorNode {
@@ -52,11 +66,18 @@ export function toEditor(markdown: string): EditorNode {
         case 'strong':
         case 'emphasis':
         case 'delete':
+        case 'highlight':
           return inline(node.children, [...marks, { type: MARK_NAMES[node.type] }])
         case 'link': {
           const attrs = { href: node.url, title: node.title ?? null }
           return inline(node.children, [...marks, { type: 'link', attrs }])
         }
+        case 'image':
+          if (pictureId(node.url)) {
+            const attrs = { src: node.url, alt: node.alt ?? '', title: node.title ?? null }
+            return [{ type: 'picture', attrs, marks }]
+          }
+          return [{ type: 'sourceText', attrs: { source: source(node) }, marks }]
         default:
           return [{ type: 'sourceText', attrs: { source: source(node) }, marks }]
       }
@@ -93,6 +114,21 @@ export function toEditor(markdown: string): EditorNode {
       case 'heading':
         return [{ type: 'heading', attrs: { level: node.depth }, content: inline(node.children) }]
       case 'blockquote': {
+        const callout = readCallout(node)
+        if (callout) {
+          const { kind, fold, title } = callout
+          const body = all(callout.body)
+          return [
+            {
+              type: 'callout',
+              attrs: { kind, fold },
+              content: [
+                { type: 'calloutTitle', content: inline(title) },
+                ...(body.length ? body : [{ type: 'paragraph' }]),
+              ],
+            },
+          ]
+        }
         const content = all(node.children)
         return [{ type: 'blockquote', content: content.length ? content : [{ type: 'paragraph' }] }]
       }
@@ -156,7 +192,15 @@ function nest(nodes: EditorNode[], newLine: string): PhrasingContent[] {
       if (node.type === 'hardBreak') add({ type: 'text', value: newLine })
       else if (node.type === 'sourceText')
         add({ type: 'html', value: String(node.attrs?.source ?? '') })
-      else if (node.marks?.some(({ type }) => type === 'code'))
+      else if (node.type === 'picture') {
+        const { src, alt, title } = node.attrs ?? {}
+        add({
+          type: 'image',
+          url: String(src),
+          alt: String(alt ?? ''),
+          title: (title as string | null) ?? null,
+        })
+      } else if (node.marks?.some(({ type }) => type === 'code'))
         add({ type: 'inlineCode', value: node.text ?? '' })
       else add({ type: 'text', value: node.text ?? '' })
       continue
@@ -200,9 +244,7 @@ function nest(nodes: EditorNode[], newLine: string): PhrasingContent[] {
         const title = (outer.attrs?.title as string | null | undefined) ?? null
         add({ type: 'link', url, title, children: words as never })
       } else {
-        const type =
-          outer.type === 'bold' ? 'strong' : outer.type === 'italic' ? 'emphasis' : 'delete'
-        add({ type, children: words })
+        add({ type: NODE_NAMES[outer.type]!, children: words })
       }
     }
     if (after) add({ type: 'text', value: after })
@@ -273,6 +315,27 @@ function blocks(nodes: EditorNode[] = []): Block[] {
         const children = blocks(content)
         return children.length > 0 ? [{ type: 'blockquote', children }] : []
       }
+      case 'callout': {
+        const [heading, ...body] = content
+        const title = oneLine(heading?.content)
+        const kept = blocks(body)
+        const mark = `[!${node.attrs?.kind}]${node.attrs?.fold ?? ''}`
+        const line: PhrasingContent[] = [
+          { type: 'html', value: title.length > 0 ? `${mark} ` : mark },
+          ...title,
+        ]
+        // The text goes on the next line, as GitHub needs. A bar in the title could make a table.
+        const [first] = kept
+        const joins = first?.type === 'paragraph' && !JSON.stringify(title).includes('|')
+        if (joins) {
+          kept.shift()
+          const [start, ...others] = first.children
+          // A new line just before this kind of node would be written as a space.
+          if (start?.type === 'html') line.push({ ...start, value: `\n${start.value}` }, ...others)
+          else line.push({ type: 'text', value: '\n' }, ...first.children)
+        }
+        return [{ type: 'blockquote', children: [{ type: 'paragraph', children: line }, ...kept] }]
+      }
       case 'horizontalRule':
         return [{ type: 'thematicBreak' }]
       case 'codeBlock': {
@@ -341,7 +404,7 @@ export function toMarkdownText(document: EditorNode): string {
     bullet: '-',
     rule: '-',
     listItemIndent: 'one',
-    extensions: [gfmToMarkdown({ tablePipeAlign: false })],
+    extensions: [gfmToMarkdown({ tablePipeAlign: false }), highlightToMarkdown],
     handlers: { link },
   }).trimEnd()
 }

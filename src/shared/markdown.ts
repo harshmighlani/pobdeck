@@ -1,13 +1,16 @@
 /** What agents are told about any text that is shown with formatting. */
 export const MARKDOWN =
-  'In Markdown: headings, bold, italic, lists, tick lists, links, quotes, code and tables work. HTML and pictures do not.'
+  'In Markdown: headings, bold, italic, ==highlight==, lists, tick lists, links, quotes, code and tables work. HTML does not. Show one of the deck’s pictures with ![description](/files/images/its-id), using an id from images_list. A quote that starts with [!note], [!tip], [!important], [!warning] or [!caution] and a title is a coloured callout, and one that starts with [!fold]- and a title is a section that opens and closes.'
 
 /** The words without most of their Markdown, for a title or a label. */
 export const withoutMarks = (text: string) =>
   text
-    .replace(/^ {0,3}(?:#{1,6}|>|[-*+](?: \[[ xX]\])?|\d{1,9}[.)])[ \t]+/gm, '')
-    .replace(/!?\[([^\]\n]+)\]\([^)\s]*\)/g, '$1')
-    .replace(/(\*\*|__|~~|`)(?=\S)([^\n]*?\S)\1/g, '$2')
+    .replace(
+      /^ {0,3}(?:#{1,6}|>|[-*+](?: \[[ xX]\])?|\d{1,9}[.)])[ \t]+(?:\[![\w-]+\][+-]?[ \t]*)?/gm,
+      '',
+    )
+    .replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g, '$1')
+    .replace(/(\*\*|__|~~|==|`)(?=\S)([^\n]*?\S)\1/g, '$2')
 
 export const FORMATS = ['bold', 'italic', 'heading', 'list', 'ticks', 'link'] as const
 export type Format = (typeof FORMATS)[number]

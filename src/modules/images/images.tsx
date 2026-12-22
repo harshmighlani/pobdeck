@@ -26,6 +26,19 @@ export const addressOf = (id: string) => `/files/images/${id}`
 
 const MAX_NAME = 100
 
+/** Adds a picture from this device, and gives its id. */
+export async function addImage(file: File): Promise<string> {
+  const name =
+    file.name
+      .replace(/\.[^.]*$/, '')
+      .slice(0, MAX_NAME)
+      .trim() || 'Picture'
+  const data = await prepareImage(file)
+  const input = { action: 'add', name, data }
+  const { image } = await runCommand<{ image: Image }>('image_edit', input)
+  return image.id
+}
+
 /** Adds a picture from this device, then passes its id on. */
 export function UploadButton({
   label,
@@ -46,20 +59,10 @@ export function UploadButton({
     if (!file) return
     setDone(false)
     void run(async () => {
-      const name =
-        file.name
-          .replace(/\.[^.]*$/, '')
-          .slice(0, MAX_NAME)
-          .trim() || 'Picture'
-      const data = await prepareImage(file)
-      const { image } = await runCommand<{ image: Image }>('image_edit', {
-        action: 'add',
-        name,
-        data,
-      })
+      const id = await addImage(file)
       await refresh()
       setDone(true)
-      onAdded?.(image.id)
+      onAdded?.(id)
     })
   }
 
