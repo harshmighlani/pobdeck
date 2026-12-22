@@ -12,8 +12,8 @@ In progress. Last updated 22 December 2026.
 | --- | --- | --- | --- | --- | --- |
 | Test script (MCP SDK 2.4.0) | Passed | Passed | Passed | Passed | Client name and version |
 | Claude (custom connector, used from the desktop app's Code tab) | Passed | Passed | Passed | Passed | `claude-code` and version |
-| Microsoft 365 Copilot (Copilot Chat, work account, added by hand) | Passed | Passed | Passed, but saved twice once | Untested | `Sydney 1.0.0` |
-| Muse (custom connector) | Passed | Passed | Passed | Untested | `Muse-POBdeck-Connector/1.0` |
+| Microsoft 365 Copilot (Copilot Chat, work account, added by hand) | Passed | Passed | Passed, but saved twice once | Passed | `Sydney 1.0.0` |
+| Muse (custom connector) | Passed | Passed | Passed | Passed | `Muse-POBdeck-Connector/1.0` |
 
 Claude's name in the log depends on which Claude app is used. Chat on the web and mobile has not been checked.
 
@@ -21,7 +21,7 @@ Claude's name in the log depends on which Claude app is used. Chat on the web an
 
 **Muse first failed** with "The provider rejected the automatic app registration". Adding its two callback addresses to Access fixed it. Both are on domains whose certificates belong to Meta. It is not known which of the two Muse uses.
 
-Reads are not logged. Copilot's read is confirmed from its reply, which described the existing notes. Muse's is the owner's report that it worked.
+Reads are not logged. Copilot's read is confirmed from its reply, which described the existing notes. Muse's is the owner's report that it worked. The owner also reported that both still had access well after their first 15-minute tokens would have expired.
 
 Repeat the script test with `npm run try:mcp:live -- https://your-deck.example.com`.
 

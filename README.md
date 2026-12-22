@@ -2,7 +2,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The one-click deploy has not been tested yet. See the [results so far](docs/spike-results.md). See the [build plan](docs/plan.md).
+**Status: Release 0, an early spike.** It has a page of notes, an activity log and three MCP tools. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. The deploy button has not been tested on a clean account yet. See the [results so far](docs/spike-results.md) and the [build plan](docs/plan.md).
 
 ## Run it locally
 
@@ -33,6 +33,14 @@ The endpoint is `/mcp`, using streamable HTTP. The page and the tools call the s
 
 ## Deploy it
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
+
+The button copies this repo to your own GitHub or GitLab account, creates the D1 database and deploys the Worker. Your deck then shows only a setup guide until you finish the [Access](#access) steps.
+
+If the deployment fails while applying migrations, give the build's API token D1 edit permission and run it again.
+
+To deploy from your own computer instead:
+
 ```sh
 npx wrangler login
 npx wrangler d1 create pobdeck
@@ -54,7 +62,7 @@ npm run deploy
    | Muse | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback` |
 
    Meta does not document Muse's address, so it may change. An agent whose address is missing fails to register before you reach the sign-in page.
-4. Set the two secrets below with `npx wrangler secret put <name>`.
+4. Set the two secrets below under the Worker's **Settings > Variables and Secrets**, or with `npx wrangler secret put <name>`.
 5. Add `https://<your deck>/mcp` to your agent as an MCP server that uses OAuth.
 
 A deployed deck serves only a setup guide until both Worker secrets are set:
@@ -75,3 +83,7 @@ npm run check
 ```
 
 This checks types, runs the tests, builds the app and scans the build.
+
+## Licence
+
+[MIT](LICENSE)

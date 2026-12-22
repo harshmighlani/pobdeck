@@ -87,7 +87,7 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 
 ### Step 5: test the deploy button
 
-- Check the repo and its history for ids, secrets and personal data, then make it public. **Needs the owner's approval.**
+- Check the repo and its history for ids, secrets and personal data, then make it public under the MIT licence. Approved by the owner on 22 December 2026.
 - Deploy from the button into a clean Cloudflare account and record the time taken.
 - Write `docs/spike-results.md` with the results and the sign-in decision. Mark anything untested as untested.
 
@@ -173,7 +173,6 @@ Use made-up notes for the Copilot test. A work tenant may also need its admin to
 
 | Decision | Needed by | Suggestion |
 | --- | --- | --- |
-| Can parts of the private design system be published here under MIT? | Release 0, step 5 | Yes, for the tokens and components used |
 | One owner, or allow a partner to sign in? | Release 1, step 1 | One owner; the actor field leaves room for more |
 | What does "images and icons" mean? | Release 3 | A library plus widgets, as the PRD assumes |
 | Are read-only calendar feeds enough? | Release 4 | Yes for version 1 |
