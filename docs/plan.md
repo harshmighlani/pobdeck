@@ -265,6 +265,8 @@ The test for this release is `tests/editor.test.ts`. It passes a set of notes, a
 
 **Main risk:** Markdown cannot hold everything a block editor can. Limit version 1 to blocks that convert cleanly.
 
+**Next:** the [Notes plan](notes-plan.md) makes Notes much richer.
+
 ## Release 4: time
 
 **Goal:** work and home events show together.
