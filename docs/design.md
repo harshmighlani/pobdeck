@@ -147,7 +147,7 @@ Run `npm run try:mcp:live -- https://your-deck.example.com` to test a deck.
 
 ### The deploy button
 
-In December 2026 the button deployed the deck on a new Cloudflare account, and the setup guide appeared after signing in through Access. It was not timed.
+In December 2026 the button deployed the deck on a new Cloudflare account, and the setup guide appeared after signing in through Access. It was not timed. The copy had no `.github` folder, so the owner has to add the Update workflow by hand. GitHub lets an app add workflows only with a permission of its own, which is probably why.
 
 ### Speed, accessibility and security
 

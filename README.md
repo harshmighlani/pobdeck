@@ -224,7 +224,7 @@ Everything an agent does is under **History** on the deck, where you can undo it
 
 - [Put it on your phone](#install-it-on-a-phone).
 - [Email requests to your agent](#email-your-agent), if it has an address of its own.
-- [Get new releases](#updates) as pull requests.
+- [Get new releases](#updates) as pull requests. This needs a file that the deploy button leaves out.
 
 ## Tasks
 
@@ -345,10 +345,11 @@ To go back in time, use D1's [Time Travel](https://developers.cloudflare.com/d1/
 
 ## Updates
 
-Your copy of this repo has a workflow that looks for a new release each Monday and opens a pull request for it. Nothing changes until you merge it, and merging deploys it if your repo is connected to Cloudflare. To turn it on:
+A workflow in your copy of this repo can look for a new release each Monday and open a pull request for it. Nothing changes until you merge it, and merging deploys it if your repo is connected to Cloudflare. To turn it on:
 
-1. In your repo on GitHub, open **Settings > Actions > General**. Under **Workflow permissions**, choose **Allow GitHub Actions to create and approve pull requests**.
-2. On the **Actions** tab, turn workflows on if GitHub asks, and run **Update** once to try it.
+1. The deploy button leaves the workflow out of your copy, so add it. In your repo on GitHub, choose **Add file > Create new file** and name it `.github/workflows/update.yml`. Paste in all of [the original](https://raw.githubusercontent.com/paulobrien/pobdeck/main/.github/workflows/update.yml) and commit it to `main`. If your repo already has that file, skip this.
+2. Open **Settings > Actions > General**. Under **Workflow permissions**, choose **Allow GitHub Actions to create and approve pull requests**.
+3. On the **Actions** tab, turn workflows on if GitHub asks, and run **Update** once to try it.
 
 It keeps your own changes to the code and to `wrangler.jsonc`. If one clashes with the release, it changes nothing and says which file. It cannot update the workflow itself, so the pull request tells you when to copy that by hand. `npm run update` does the same on your computer, on a new branch, and is the way to do it on GitLab.
 
