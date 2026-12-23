@@ -45,7 +45,7 @@ Everything in these pictures is made up.
 - **Search:** finds anything on the deck, and adds things, from the keyboard.
 - **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. An OpenAI dot has connected, but has not been seen making a change yet. Every change is logged and can be undone.
 
-**Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
+**Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has been tried on a new Cloudflare account. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
 ## Feedback
 
@@ -72,7 +72,9 @@ Turn on two things in the Cloudflare dashboard. Both have a free plan or allowan
 
 To keep these steps open, hold Ctrl (⌘ on a Mac) as you select the button, which opens it in a new tab.
 
-After you connect GitHub or GitLab, Cloudflare should show a form with a name for your copy, the Worker, the database and the file storage. It then makes the copy as a new repo in your account, creates the rest and deploys the deck. The copy is not a fork, and does not exist until you deploy, so you will not find it in a list of your repos before then.
+**If you have not connected GitHub or GitLab to Cloudflare before, you need the button twice.** The first time, connect your account. If you then see a list of your own repos, do not choose one. Come back here and select the button again.
+
+Cloudflare then shows a form with a name for your copy, the Worker, the database and the file storage. It makes the copy as a new repo in your account, creates the rest and deploys the deck. The copy is not a fork, and does not exist until you deploy, so you will not find it in a list of your repos before then.
 
 On that form:
 
@@ -106,8 +108,7 @@ npm run deploy
 ### 3. Lock it to you
 
 1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. If you turned Access on when you deployed, check that it covers **All traffic** and that its policy is **Cloudflare account**. If not, choose **Protect this Worker behind Access** and set the same. If other people are members of your Cloudflare account, edit the application's policy in Zero Trust to allow only your own email address.
-2. Open **Zero Trust > Access controls > Applications** and edit the new application. Copy its Audience (AUD) tag.
-3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
+2. Open **Zero Trust > Access controls > Applications** and edit the new application. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
 
    | Agent                 | Redirect URI                                                                                        |
    | --------------------- | --------------------------------------------------------------------------------------------------- |
@@ -119,14 +120,14 @@ npm run deploy
 
    Meta does not document Muse's address, so it may change.
 
-4. Back on the Worker, open **Settings > Variables and Secrets** and add two secrets:
+3. Get the two values below, then open the Worker again. Under **Settings > Variables and Secrets**, add them as secrets and deploy the change:
 
    | Secret               | Value                                                                                                                                                                |
    | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `ACCESS_TEAM_DOMAIN` | Your team domain, such as `your-team.cloudflareaccess.com`. It is shown on the main **Workers & Pages** page. Your team name is also under **Zero Trust > Settings** |
-   | `ACCESS_AUD`         | The Audience tag you copied in part 2                                                                                                                                |
+   | `ACCESS_AUD`         | The Audience (AUD) tag of the same Access application, on its **Additional settings** tab. It is 64 letters and numbers                                              |
 
-5. Open the deck again and sign in. If you still see the setup guide, it says what is wrong.
+4. Open the deck again and sign in. If you still see the setup guide, it says what is wrong.
 
 Then open **Settings** on the deck to set its name, theme and time zone.
 

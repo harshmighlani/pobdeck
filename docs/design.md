@@ -145,6 +145,10 @@ With our conversion, the differences were in form only and no words were lost. `
 
 Run `npm run try:mcp:live -- https://your-deck.example.com` to test a deck.
 
+### The deploy button
+
+In December 2026 the button deployed the deck on a new Cloudflare account, and the setup guide appeared after signing in through Access. It was not timed.
+
 ### Speed, accessibility and security
 
 - **2,000 notes of 10,000 characters:** on a local copy, a search took about a quarter of a second, and opening a note under a tenth. Typing took 10 to 44 ms a key with 2,000 notes in the sidebar. D1 has a full-text index, but it makes a database harder to export, so it is not used.
@@ -157,7 +161,6 @@ All browser tests were in Chromium.
 
 ## Still open
 
-- Deploy from the button on a clean Cloudflare account, and time it. The build's API token may need D1 edit permission added.
 - Have a dot make a change. Record its name in the log, which callback address it used, and that it stays connected after its token is renewed.
 - Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
