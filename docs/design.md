@@ -129,12 +129,12 @@ With our conversion, the differences were in form only and no words were lost. `
 
 ### Agents
 
-| Client                                   | Read and write                  | Renews its token | Name in the log              |
-| ---------------------------------------- | ------------------------------- | ---------------- | ---------------------------- |
-| Claude, custom connector                 | Passed                          | Passed           | `claude-code` and version    |
-| Microsoft 365 Copilot Chat, work account | Passed                          | Passed           | `Sydney 1.0.0`               |
-| Muse, custom connector                   | Passed                          | Passed           | `Muse-POBdeck-Connector/1.0` |
-| OpenAI dot, plugin added on the web      | Works, as reported by the owner | Not checked      | Not recorded                 |
+| Client                                   | Read and write               | Renews its token | Name in the log              |
+| ---------------------------------------- | ---------------------------- | ---------------- | ---------------------------- |
+| Claude, custom connector                 | Passed                       | Passed           | `claude-code` and version    |
+| Microsoft 365 Copilot Chat, work account | Passed                       | Passed           | `Sydney 1.0.0`               |
+| Muse, custom connector                   | Passed                       | Passed           | `Muse-POBdeck-Connector/1.0` |
+| OpenAI dot, plugin added on the web      | Connects. No change seen yet | Not checked      | Not recorded                 |
 
 - Copilot once saved a note twice, 2.3 seconds apart. It has not been seen again. If it is, stop an agent creating the same thing twice in quick succession.
 - An agent whose callback address is not on Access's list fails to register, as Muse first did. The README has the addresses.
@@ -158,7 +158,7 @@ All browser tests were in Chromium.
 ## Still open
 
 - Deploy from the button on a clean Cloudflare account, and time it. The build's API token may need D1 edit permission added.
-- For a dot, record its name in the log, which callback address it used, and that it stays connected after its token is renewed.
+- Have a dot make a change. Record its name in the log, which callback address it used, and that it stays connected after its token is renewed.
 - Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
 - Check one work and one home calendar against their sources for a month, including repeats and a clock change.

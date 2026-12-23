@@ -43,7 +43,7 @@ Everything in these pictures is made up.
 - **Habits:** check-ins, streaks and a year of history.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, and adds things, from the keyboard.
-- **Agents:** Claude, Microsoft 365 Copilot, Muse and OpenAI dots have all been tested. Every change is logged and can be undone.
+- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. An OpenAI dot has connected, but has not been seen making a change yet. Every change is logged and can be undone.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
