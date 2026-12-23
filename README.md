@@ -58,6 +58,8 @@ Turn on two things in the Cloudflare dashboard. Both have a free plan or allowan
 - **R2**, which stores your pictures. Open **Storage & databases > R2 > Overview** and complete the checkout. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB.
 - **Zero Trust**, which signs you in. Open **Zero Trust**, choose a team name and the free plan. Your team domain is that name followed by `.cloudflareaccess.com`.
 
+<a id="deploy-it"></a>
+
 ### 2. Deploy
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
@@ -82,6 +84,8 @@ npm run deploy
 `npm run deploy` builds the app, applies database migrations and deploys. To deploy on every push, connect the repo under the Worker's **Settings > Builds**. Leave the build command empty, set the deploy command to `npm run deploy`, and give the build's API token D1 edit permission.
 
 </details>
+
+<a id="access"></a>
 
 ### 3. Lock it to you
 
