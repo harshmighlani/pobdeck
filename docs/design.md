@@ -137,6 +137,7 @@ With our conversion, the differences were in form only and no words were lost. `
 
 - Copilot once saved a note twice, 2.3 seconds apart. It has not been seen again. If it is, stop an agent creating the same thing twice in quick succession.
 - An agent whose callback address is not on Access's list fails to register, as Muse first did. The README has the addresses.
+- ChatGPT, and so OpenAI dots, has not been tried yet. [OpenAI](https://developers.openai.com/plugins/build/auth) uses a callback address for each connection unless the sign-in server says it supports issuer identification (RFC 9207). In December 2026 Access did not say so, which is why the README gives `https://chatgpt.com/connector/oauth/*`. Access allows a path to end in `/*`. The fixed address is there too, in case Access adds support.
 - Clients on older versions of MCP send their name only when they connect, so the log has their User-Agent instead.
 - Per-Worker Access and Managed OAuth work together on a `workers.dev` address, including previews. No domain is needed.
 - Access tokens last 15 minutes, and are renewed with a refresh token.
@@ -156,6 +157,7 @@ All browser tests were in Chromium.
 ## Still open
 
 - Deploy from the button on a clean Cloudflare account, and time it. The build's API token may need D1 edit permission added.
+- Connect ChatGPT and a dot, read and write, and record which callback address was used.
 - Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
 - Check one work and one home calendar against their sources for a month, including repeats and a clock change.

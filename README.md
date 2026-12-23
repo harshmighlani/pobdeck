@@ -43,86 +43,125 @@ Everything in these pictures is made up.
 - **Habits:** check-ins, streaks and a year of history.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, and adds things, from the keyboard.
-- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. Every change is logged and can be undone.
+- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. ChatGPT and OpenAI dots have [instructions](#chatgpt-and-openai-dots), but are not tested yet. Every change is logged and can be undone.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
-## Run it locally
+## Get started
 
-You need Node 22 or later.
+You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account and a GitHub or GitLab account. No domain is needed. To look around first, [run it on your computer](#work-on-the-code).
+
+### 1. Prepare Cloudflare
+
+Turn on two things in the Cloudflare dashboard. Both have a free plan or allowance, but Cloudflare asks for payment details:
+
+- **R2**, which stores your pictures. Open **Storage & databases > R2 > Overview** and complete the checkout. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB.
+- **Zero Trust**, which signs you in. Open **Zero Trust**, choose a team name and the free plan. Your team domain is that name followed by `.cloudflareaccess.com`.
+
+### 2. Deploy
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
+
+The button copies this repo to your GitHub or GitLab account, creates the database and the file storage, and deploys the deck. If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
+
+When it finishes, open the deck's address, which ends in `workers.dev`. It shows a setup guide and nothing else until the next step is done.
+
+<details>
+<summary>Deploy from your own computer instead</summary>
+
+You need Node 22 or later. In a copy of this repo:
 
 ```sh
 npm install
-npm run dev
+npx wrangler login
+npx wrangler d1 create pobdeck
+npx wrangler r2 bucket create pobdeck-files
+npm run deploy
 ```
 
-Open http://localhost:5173. The local server signs you in as a made-up developer, and only answers on local addresses.
+`npm run deploy` builds the app, applies database migrations and deploys. To deploy on every push, connect the repo under the Worker's **Settings > Builds**. Leave the build command empty, set the deploy command to `npm run deploy`, and give the build's API token D1 edit permission.
 
-For something to look at, leave it running and add a made-up example from a second terminal:
+</details>
 
-```sh
-npm run seed
+### 3. Lock it to you
+
+1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. Choose **Protect this Worker behind Access** and **All traffic**, allow only your own email address, and apply it.
+2. Open **Zero Trust > Access controls > Applications** and edit the new application. Copy its Audience (AUD) tag.
+3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the [agents you use](#4-connect-your-agent), then save.
+4. Back on the Worker, open **Settings > Variables and Secrets** and add two secrets:
+
+   | Secret               | Value                                                      |
+   | -------------------- | ---------------------------------------------------------- |
+   | `ACCESS_TEAM_DOMAIN` | Your team domain, such as `your-team.cloudflareaccess.com` |
+   | `ACCESS_AUD`         | The Audience tag you copied                                |
+
+5. Open the deck again and sign in. If you still see the setup guide, it says what is wrong.
+
+Then open **Settings** on the deck to set its name, theme and time zone.
+
+### 4. Connect your agent
+
+The address to give an agent is your deck's address followed by `/mcp`, such as `https://pobdeck.your-name.workers.dev/mcp`. You can copy it from **Settings > Connect an agent** on the deck. It uses OAuth, so there is no key to copy. The agent opens Cloudflare's sign-in page, and you sign in as you do for the deck.
+
+First, add the agent's own addresses to **Allowed redirect URIs** from step 3:
+
+| Agent                 | Redirect URI                                                                                        |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| Claude                | `https://claude.ai/api/mcp/auth_callback`                                                           |
+| ChatGPT and dots      | `https://chatgpt.com/connector/oauth/*` and `https://chatgpt.com/connector_platform_oauth_redirect` |
+| Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                       |
+| Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`     |
+| Claude Code           | None. Turn on **Allow localhost clients** on the same tab instead                                   |
+
+Then add the deck to the agent:
+
+- **Claude:** open [Connectors](https://claude.ai/customize/connectors), choose **Add > Add custom connector** and enter the address. Keep OAuth as the sign-in method, and choose automatic registration (DCR) if it asks which OAuth client to use. Add it, then choose **Connect**.
+- **ChatGPT and dots:** see [below](#chatgpt-and-openai-dots).
+- **Microsoft 365 Copilot:** add the address by hand as an MCP server in Copilot Chat. A work account may need an administrator to approve it.
+- **Muse:** add a custom connector with the address, and choose OAuth.
+- **Claude Code:** run `claude mcp add --transport http pobdeck <address>`, then `/mcp` in a session to sign in.
+
+If an agent cannot connect, choose **Check the connection** under **Settings** on the deck. It says if Cloudflare is blocking agents or Managed OAuth is off. It cannot check the redirect addresses. An agent whose address is missing fails before you reach the sign-in page, often with a message about registration. Meta does not document Muse's address, so it may change.
+
+#### ChatGPT and OpenAI dots
+
+A [dot](https://learn.chatgpt.com/docs/dots) uses the plugins on your ChatGPT account, so you add the deck to ChatGPT on the web:
+
+1. Open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**.
+2. Enter a name and your deck's `/mcp` address. Choose OAuth, with dynamic client registration (DCR) if you are asked how to register.
+3. Accept the warning, choose **Create as a plugin**, then install the plugin and sign in.
+4. Ask your dot: "Use POBdeck to tell me what is on my deck."
+
+This follows OpenAI's documentation and **has not been tested yet**. Three things to know:
+
+- OpenAI's [help page](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists custom MCP servers for Business, Enterprise and Edu plans, and does not mention Plus or Pro. On Business, only an owner or admin can add one. OpenAI does not say outright that dots can use them.
+- ChatGPT asks before it changes anything, unless you allow it in the plugin's permissions.
+- After you update the deck, open the plugin and choose **Refresh**, so that ChatGPT sees new tools.
+
+### 5. Build your first dashboard
+
+If you want your other calendars on the dashboard, [follow them](#calendar) first, as only you can add them. Then paste this into your agent. It asks you some questions, so you need not change anything:
+
+```text
+You are connected to my POBdeck, a personal dashboard, through its MCP tools. Please help me build my first dashboard.
+
+1. Read deck_overview to see what is there already, and widget_types for the kinds of widget and the advice on layout.
+2. Ask me up to five short questions, all at once: what I want to see each morning, what I need to keep track of, any habits I want to build, dates coming up, and anything it should not include. If you already know some of this, tell me what you plan to use and ask only about the rest. Wait for my answers.
+3. Tell me your plan in a few lines, and wait for me to agree. Say what you cannot do, and whether anything already on the deck will move.
+4. Add the real things first: tasks, events, habits, notes, and tracked items for anything you will follow for me. Use only what I told you or what you can look up. Do not make up examples to fill space.
+5. Build the dashboard from widgets that show those things. Put what needs me first, and keep it to about eight widgets. Make sure that tasks without a date show somewhere too. If the first dashboard has only the Notes widget it came with, use that dashboard and put Notes last. Otherwise, add a new one with dashboard_edit.
+6. Read deck_overview again to check the order and positions, on desktop and phone, and fix any with dashboard_arrange. Then tell me what you made, ask me to look at it, and suggest one thing that you could keep up to date for me.
+
+Apart from moving that Notes widget, do not change or delete anything that is already on the deck without asking me.
 ```
 
-To add a note as an agent would:
+Everything an agent does is under **History** on the deck, where you can undo it. Once you have a dashboard you like, try "Every morning, update what you are tracking for me on my deck", if your agent can work on a schedule.
 
-```sh
-npm run try:mcp -- "Hello from an agent"
-```
+### 6. Optional extras
 
-## MCP tools
-
-| Tool                 | What it does                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `deck_overview`      | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
-| `dashboard_edit`     | Adds, renames or deletes a dashboard                                                                                |
-| `search`             | Finds anything on the deck that contains the words given                                                            |
-| `record_read`        | Reads the whole of one item that search found                                                                       |
-| `widget_types`       | Lists the kinds of widget and the settings each takes, with advice on layout                                        |
-| `widgets_add`        | Adds one or more widgets                                                                                            |
-| `widget_update`      | Changes a widget's title, settings or look, or moves it to another dashboard                                        |
-| `widget_delete`      | Moves a widget to the trash                                                                                         |
-| `dashboard_arrange`  | Moves and resizes widgets, on the desktop or phone layout                                                           |
-| `notes_list`         | Reads recent notes, one note with its blocks, or the titles, tags and templates of all of them                      |
-| `notes_add`          | Adds a note, or a day's note, with an optional title, icon, cover, tags, template and the note it is inside         |
-| `notes_update`       | Changes a note, all at once or single blocks of it, or moves it                                                     |
-| `notes_organise`     | Tags, moves, orders, archives or deletes several notes at once, edits tags and sets templates                       |
-| `tasks_list`         | Reads tasks, with the board's columns, the categories, counts and today's date                                      |
-| `tasks_add`          | Adds one or more tasks                                                                                              |
-| `tasks_update`       | Edits, moves, completes or reopens one or more tasks                                                                |
-| `tasks_delete`       | Moves one or more tasks to the trash                                                                                |
-| `task_column_edit`   | Adds, renames, moves or deletes a column of the board                                                               |
-| `task_category_edit` | Adds, changes or deletes a category                                                                                 |
-| `habits_list`        | Reads habits, with progress, streaks and recent check-ins                                                           |
-| `habits_add`         | Adds a habit                                                                                                        |
-| `habits_update`      | Edits or moves a habit                                                                                              |
-| `habits_delete`      | Moves a habit to the trash                                                                                          |
-| `habits_check_in`    | Records doing one or more habits, today or on earlier days                                                          |
-| `tracker_list`       | Reads tracked items, by status or group, with counts                                                                |
-| `tracker_save`       | Adds or updates up to 50 tracked items as one change                                                                |
-| `tracker_delete`     | Moves a tracked item to the trash                                                                                   |
-| `calendar_list`      | Reads what is on between two dates, from the owner's events and the calendars they follow                           |
-| `events_edit`        | Adds, changes or deletes up to 30 of the owner's events as one change                                               |
-| `images_list`        | Reads the names, descriptions and ids of images                                                                     |
-| `image_edit`         | Adds an image from the web or as data, changes its words or deletes it                                              |
-| `activity_list`      | Lists recent changes, who made them and whether they can be undone                                                  |
-| `activity_get`       | Shows what one change replaced                                                                                      |
-| `undo`               | Undoes one change, whoever made it                                                                                  |
-| `trash_list`         | Lists deleted items                                                                                                 |
-| `trash_restore`      | Puts a deleted item back                                                                                            |
-| `settings_update`    | Sets the deck's name, theme, light or dark, the time zone and when a new day starts                                 |
-| `themes_list`        | Lists the themes and their colours                                                                                  |
-| `theme_edit`         | Adds, changes or deletes a custom theme. Its text must be readable                                                  |
-
-The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
-
-The same goes for the few things only the page offers, such as deleting for good or emailing your agent. They are never given to agents as tools. But an agent that can write its own web requests, such as a coding agent, may be able to use its sign-in to make the ones the page makes. Only connect agents you would trust with the whole deck.
-
-Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
-
-Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since.
-
-Deleted items stay in the trash until you delete them for good under **History** on the page. That also removes every saved version of them, and cannot be undone. Agents are not given a tool for it. Cloudflare keeps its own [database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on the free plan or 30 on the paid one, so the text can still be recovered from those until they expire.
+- [Put it on your phone](#install-it-on-a-phone).
+- [Email requests to your agent](#email-your-agent), if it has an address of its own.
+- [Get new releases](#updates) as pull requests.
 
 ## Tasks
 
@@ -152,14 +191,14 @@ An item can hold a request for the agent that moves it on. Open the item, change
 
 ## Email your agent
 
-If your agent has an email address of its own, as Muse can, the deck can send it these requests. Every email starts the same way, then names the item and gives your message:
+If your agent has an email address of its own, as Muse and OpenAI dots can, the deck can send it these requests. Every email starts the same way, then names the item and gives your message:
 
 > This is coming from POBdeck, where your user has taken an action. Please process it, then delete this email from your inbox.
 
 It is optional, and the deploy button includes everything the deck needs. To turn it on, you need a domain in your Cloudflare account:
 
 1. Let Cloudflare send from the domain. Run `npx wrangler email sending enable example.com`, or in the dashboard choose **Compute > Email Service > Email Sending > Onboard Domain**. It adds DNS records, which usually work within 15 minutes.
-2. Choose an address on that domain to send from, and add it to your agent as one of yours. In Muse, that is under its settings. The agent may write to the address to check it, so use one that you can read. [Email Routing](https://developers.cloudflare.com/email-service/) can forward a new one to you.
+2. Choose an address on that domain to send from, and add it to your agent as one of yours. In Muse, that is under its settings. A dot accepts tasks only from the address you use for ChatGPT, so it must be that one, and on a domain you can send from. The agent may write to the address to check it, so use one that you can read. [Email Routing](https://developers.cloudflare.com/email-service/) can forward a new one to you.
 3. On Cloudflare's free plan, also add your agent's address in the dashboard under **Email Routing > Destination addresses**. Cloudflare emails it a link, so ask your agent for that and open it. The paid plan does not need this.
 4. On the deck, open **Settings > Email your agent**, fill in both addresses and choose **Send a test**.
 
@@ -227,64 +266,13 @@ An agent can send an image as data, up to 2 MB, or give a public `https` address
 
 An address an agent gives is requested from the internet, so it could carry text out of the deck to that site. Embed widgets have the same risk. Connect only agents you trust.
 
-Images are kept in Cloudflare R2, which you turn on in the Cloudflare dashboard. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB. A deck holds up to 1,000 images.
+Images are kept in Cloudflare R2, which you [turn on](#1-prepare-cloudflare) in the Cloudflare dashboard. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB. A deck holds up to 1,000 images.
 
 ## Custom HTML and embeds
 
 Agents can write their own HTML, CSS and JavaScript for a widget. It runs in a sandboxed frame that cannot reach the deck, its cookies or the network, and cannot open or move to another page. Browsers that ignore the `webrtc` security rule have WebRTC removed by a script instead, which hostile HTML could undo. It would still have no deck data to send, but do not type anything private into a widget you do not trust.
 
 An embed shows another website inside a widget. That site knows you visited it, as with any web page. Many sites refuse to be embedded.
-
-## Deploy it
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
-
-The button copies this repo to your own GitHub or GitLab account, creates the D1 database and the R2 bucket and deploys the Worker. Your deck then shows only a setup guide until you finish the [Access](#access) steps.
-
-If the deployment fails while applying migrations, give the build's API token D1 edit permission and run it again.
-
-To deploy from your own computer instead:
-
-```sh
-npx wrangler login
-npx wrangler d1 create pobdeck
-npx wrangler r2 bucket create pobdeck-files
-npm run deploy
-```
-
-`npm run deploy` builds the app, applies database migrations and deploys. To deploy on every push instead, connect the repo under the Worker's **Settings > Builds**. Leave the build command empty, set the deploy command to `npm run deploy`, and give the build's API token D1 edit permission.
-
-## Access
-
-1. In the Cloudflare dashboard, open the Worker's **Access** tab, choose **Protect this Worker behind Access** and allow only your own email address.
-2. In **Zero Trust > Access controls > Applications**, edit the new application. Under **Advanced settings**, turn on **Managed OAuth**.
-3. Under **Allowed redirect URIs**, add the addresses for the agents you use:
-
-   | Agent                 | Redirect URI                                                                                    |
-   | --------------------- | ----------------------------------------------------------------------------------------------- |
-   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                       |
-   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                   |
-   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback` |
-
-   Meta does not document Muse's address, so it may change. An agent whose address is missing fails to register before you reach the sign-in page.
-
-4. Set the two secrets below under the Worker's **Settings > Variables and Secrets**, or with `npx wrangler secret put <name>`.
-5. Add `https://<your deck>/mcp` to your agent as an MCP server that uses OAuth.
-
-A deployed deck serves only a setup guide until both Worker secrets are set:
-
-| Secret               | Value                                                                   |
-| -------------------- | ----------------------------------------------------------------------- |
-| `ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain, such as `your-team.cloudflareaccess.com`   |
-| `ACCESS_AUD`         | The Audience (AUD) tag of the Access application that protects the deck |
-
-After that, every request must carry an Access token with a valid signature, issuer and audience.
-
-The local sign-in lives in `src/worker/dev.ts`, which only the local server loads. `npm run check:bundle` fails if it reaches a build, and `npm run deploy` runs that check first.
-
-If you see the setup guide when you expected your deck, it says which of these is wrong: a secret that is missing or malformed, the Audience tag of another application, another team's domain, or an address that Access does not cover.
-
-To check that agents can reach the sign-in, open **Settings** on the deck and choose **Check the connection**. The deck asks for its own MCP address as several kinds of agent would, and says if Cloudflare is blocking them or Managed OAuth is off. It cannot check the redirect addresses.
 
 ## Your data
 
@@ -316,7 +304,90 @@ It opens in its own window, without the browser's bars, and may ask you to sign 
 
 It needs a connection to open. If you lose it while writing a note, your words are kept on the phone until they can be saved.
 
-## Checks
+## MCP tools
+
+| Tool                 | What it does                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `deck_overview`      | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, trash count, settings and theme |
+| `dashboard_edit`     | Adds, renames or deletes a dashboard                                                                                |
+| `search`             | Finds anything on the deck that contains the words given                                                            |
+| `record_read`        | Reads the whole of one item that search found                                                                       |
+| `widget_types`       | Lists the kinds of widget and the settings each takes, with advice on layout                                        |
+| `widgets_add`        | Adds one or more widgets                                                                                            |
+| `widget_update`      | Changes a widget's title, settings or look, or moves it to another dashboard                                        |
+| `widget_delete`      | Moves a widget to the trash                                                                                         |
+| `dashboard_arrange`  | Moves and resizes widgets, on the desktop or phone layout                                                           |
+| `notes_list`         | Reads recent notes, one note with its blocks, or the titles, tags and templates of all of them                      |
+| `notes_add`          | Adds a note, or a day's note, with an optional title, icon, cover, tags, template and the note it is inside         |
+| `notes_update`       | Changes a note, all at once or single blocks of it, or moves it                                                     |
+| `notes_organise`     | Tags, moves, orders, archives or deletes several notes at once, edits tags and sets templates                       |
+| `tasks_list`         | Reads tasks, with the board's columns, the categories, counts and today's date                                      |
+| `tasks_add`          | Adds one or more tasks                                                                                              |
+| `tasks_update`       | Edits, moves, completes or reopens one or more tasks                                                                |
+| `tasks_delete`       | Moves one or more tasks to the trash                                                                                |
+| `task_column_edit`   | Adds, renames, moves or deletes a column of the board                                                               |
+| `task_category_edit` | Adds, changes or deletes a category                                                                                 |
+| `habits_list`        | Reads habits, with progress, streaks and recent check-ins                                                           |
+| `habits_add`         | Adds a habit                                                                                                        |
+| `habits_update`      | Edits or moves a habit                                                                                              |
+| `habits_delete`      | Moves a habit to the trash                                                                                          |
+| `habits_check_in`    | Records doing one or more habits, today or on earlier days                                                          |
+| `tracker_list`       | Reads tracked items, by status or group, with counts                                                                |
+| `tracker_save`       | Adds or updates up to 50 tracked items as one change                                                                |
+| `tracker_delete`     | Moves a tracked item to the trash                                                                                   |
+| `calendar_list`      | Reads what is on between two dates, from the owner's events and the calendars they follow                           |
+| `events_edit`        | Adds, changes or deletes up to 30 of the owner's events as one change                                               |
+| `images_list`        | Reads the names, descriptions and ids of images                                                                     |
+| `image_edit`         | Adds an image from the web or as data, changes its words or deletes it                                              |
+| `activity_list`      | Lists recent changes, who made them and whether they can be undone                                                  |
+| `activity_get`       | Shows what one change replaced                                                                                      |
+| `undo`               | Undoes one change, whoever made it                                                                                  |
+| `trash_list`         | Lists deleted items                                                                                                 |
+| `trash_restore`      | Puts a deleted item back                                                                                            |
+| `settings_update`    | Sets the deck's name, theme, light or dark, the time zone and when a new day starts                                 |
+| `themes_list`        | Lists the themes and their colours                                                                                  |
+| `theme_edit`         | Adds, changes or deletes a custom theme. Its text must be readable                                                  |
+
+The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
+
+The same goes for the few things only the page offers, such as deleting for good or emailing your agent. They are never given to agents as tools. But an agent that can write its own web requests, such as a coding agent, may be able to use its sign-in to make the ones the page makes. Only connect agents you would trust with the whole deck.
+
+Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
+
+Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, and are refused if someone else has changed the item since.
+
+Deleted items stay in the trash until you delete them for good under **History** on the page. That also removes every saved version of them, and cannot be undone. Agents are not given a tool for it. Cloudflare keeps its own [database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on the free plan or 30 on the paid one, so the text can still be recovered from those until they expire.
+
+## How it is protected
+
+A deployed deck serves only the setup guide until both secrets are set. After that, every request must carry an Access token with a valid signature, issuer and audience. The guide says which of these is wrong: a secret that is missing or malformed, the Audience tag of another application, another team's domain, or an address that Access does not cover.
+
+The local sign-in lives in `src/worker/dev.ts`, which only the local server loads. `npm run check:bundle` fails if it reaches a build, and `npm run deploy` runs that check first.
+
+## Work on the code
+
+You need Node 22 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The local server signs you in as a made-up developer, and only answers on local addresses.
+
+For something to look at, leave it running and add a made-up example from a second terminal:
+
+```sh
+npm run seed
+```
+
+To add a note as an agent would:
+
+```sh
+npm run try:mcp -- "Hello from an agent"
+```
+
+To check your changes:
 
 ```sh
 npm run check

@@ -138,8 +138,9 @@ Access [Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-c
 | Claude                | Remote MCP connector with OAuth                  | Works                                        |
 | Microsoft 365 Copilot | Copilot Chat with the MCP address added by hand  | Works. A work tenant may need admin approval |
 | Muse                  | Custom connector over streamable HTTP with OAuth | Works                                        |
+| ChatGPT and dots      | Custom MCP server added as a ChatGPT plugin      | Not tested yet                               |
 
-All three sign in, read and write. If Access OAuth stops working for one, the fallback is Cloudflare’s [OAuth provider library](https://github.com/cloudflare/workers-oauth-provider) inside the Worker.
+The first three sign in, read and write. If Access OAuth stops working for one, the fallback is Cloudflare’s [OAuth provider library](https://github.com/cloudflare/workers-oauth-provider) inside the Worker.
 
 ### Trust and safety
 

@@ -128,8 +128,8 @@ function SetupGuide() {
         <ol className="grid list-decimal gap-4 pl-6">
           <li>
             In the Cloudflare dashboard, open this Worker’s <strong>Access</strong> tab. Choose{' '}
-            <strong>Protect this Worker behind Access</strong>, and allow only your own email
-            address.
+            <strong>Protect this Worker behind Access</strong> and <strong>All traffic</strong>, and
+            allow only your own email address.
           </li>
           <li>
             In <strong>Zero Trust</strong>, open <strong>Access controls</strong>, then{' '}

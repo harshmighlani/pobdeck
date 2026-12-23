@@ -94,7 +94,7 @@ export function Connect() {
         {answers && problems.length === 0 && (
           <p className="pds-hint">
             If an agent still cannot connect, add its redirect address to the Access application.
-            The README lists the ones for Claude, Copilot and Muse.
+            The README lists the ones for Claude, ChatGPT, Copilot and Muse.
           </p>
         )}
       </div>
