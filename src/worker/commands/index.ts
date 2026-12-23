@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { version } from '../../../package.json'
 import { modules } from '../registry.js'
 import { activityGet, activityList, activityNewest, undo } from './activity.js'
 import { connectionCheck } from './connection.js'
@@ -36,6 +37,7 @@ const deckOverview = defineRead({
     trashCount: z.number().int(),
     settings: settingsSchema,
     theme: themeSchema,
+    release: z.string().describe('The version of POBdeck that is running.'),
   }),
   async run(_input, context) {
     const { db } = context
@@ -57,6 +59,7 @@ const deckOverview = defineRead({
       trashCount: trashCounts.reduce((total, count) => total + count, 0),
       settings,
       theme: await resolveTheme(db, settings.theme),
+      release: version,
     }
   },
 })

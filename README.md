@@ -353,7 +353,7 @@ A workflow in your copy of this repo can look for a new release each Monday and 
 
 It keeps your own changes to the code and to `wrangler.jsonc`. If one clashes with the release, it changes nothing and says which file. It cannot update the workflow itself, so the pull request tells you when to copy that by hand. `npm run update` does the same on your computer, on a new branch, and is the way to do it on GitLab.
 
-The pull request says whether the release changes the database. If it does, download your data first.
+**Settings** shows the version you have at the bottom, with a link to all the releases. The pull request says whether the release changes the database. If it does, download your data first.
 
 A page that was already open when a new version was deployed offers to refresh within a few minutes.
 

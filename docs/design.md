@@ -116,7 +116,7 @@ With our conversion, the differences were in form only and no words were lost. `
 - For the connection check, the Worker asks for its own `/mcp` address with no sign-in and the names of four agents. This needs the `global_fetch_strictly_public` flag, which also stops the deck's other requests from skipping Cloudflare's public checks.
 - The ZIP is put together in the browser, so a deck with many pictures does not run into the free plan's processing limit.
 - A copy made by the deploy button may share no history with this repo, so the updater applies a difference instead of merging. The button copies the newest code, not the last release, so the updater first finds the published commit whose files match the copy best, and starts from that. `wrangler.jsonc` is combined setting by setting, because Cloudflare writes ids into every copy.
-- The updater was tried on a copy at an older release with a history of its own, a database id and a note in its database. It ended up the same as the new one, apart from its id, and the note was still there after the migrations. The part that opens the pull request has not run on GitHub yet.
+- The updater was tried on a copy at an older release with a history of its own, a database id and a note in its database. It ended up the same as the new one, apart from its id, and the note was still there after the migrations. In December 2026 the workflow opened a pull request on GitHub, from 0.6.0 to 0.6.1, in a deck made with the deploy button.
 - `export_read`, `connection_check` and the three email commands are for the page only, so the number of tools is still 39.
 
 ## Installed on a phone
@@ -166,6 +166,6 @@ All browser tests were in Chromium.
 - Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
 - Check one work and one home calendar against their sources for a month, including repeats and a clock change.
-- See the updater open a pull request on GitHub.
+- Update a live deck to a release that changes the database.
 - Import a deck's own export, which would make it a backup that can be restored.
 - A compact layout, module settings, and switching a module off.

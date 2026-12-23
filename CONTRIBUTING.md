@@ -7,7 +7,7 @@ Thank you for helping. Bug reports, ideas, documentation and code are all welcom
 [Search the issues](https://github.com/paulobrien/pobdeck/issues) first, then open one. For a problem, include:
 
 - what you did, what you expected and what happened, with the exact words of any error
-- the version, which is in `package.json`
+- the version, which is at the bottom of **Settings** on the deck
 - your browser and device, or the agent you used
 
 Issues are public. Leave out your deck's address, account ids, keys and anything personal, and check screenshots too.

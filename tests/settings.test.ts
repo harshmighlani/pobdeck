@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { expect, it } from 'vitest'
 import { command, configuredEnv, countSaved, ok, refused, send, signToken } from './helpers.js'
 
@@ -45,4 +46,8 @@ it('installs under its own name, and only for the owner', async () => {
   const response = await send('/manifest.webmanifest', { headers }, { env })
   expect(await response.json()).toEqual({ name: 'Home base', short_name: 'Home base', id: '/' })
   expect((await send('/manifest.webmanifest', {}, { env })).status).toBe(401)
+})
+
+it('says which release is running', async () => {
+  expect(await ok('deck_overview', {})).toMatchObject({ release: version })
 })
