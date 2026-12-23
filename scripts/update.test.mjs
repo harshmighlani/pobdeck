@@ -122,6 +122,44 @@ test('puts everything back when the owner’s changes clash', () => {
   assert.equal(git(copy, 'branch', '--format=%(refname:short)').trim(), 'main')
 })
 
+test('updates a copy that was made between two releases', () => {
+  const lines = (...text) => `${text.join('\n')}\n`
+  const later = {
+    'src/app.ts': 'later\n',
+    'src/new.ts': 'new\n',
+    'docs/a.md': lines(1, 2, 3, 4, 5),
+  }
+  for (const folder of [source, copy]) {
+    for (const [path, text] of Object.entries(later)) write(folder, path, text)
+    write(folder, 'migrations/0002.sql', 'has this')
+    commit(folder)
+  }
+  write(copy, 'docs/a.md', lines('mine', 2, 3, 4, 5))
+  commit(copy)
+  release('1.10.0', {
+    'src/app.ts': 'newest\n',
+    'src/new.ts': 'newest\n',
+    'docs/a.md': lines(1, 2, 3, 4, 'newest'),
+  })
+  assert.equal(update(copy, source).migrations, 0)
+  assert.equal(read('src/app.ts'), 'newest\n')
+  assert.equal(read('src/new.ts'), 'newest\n')
+  assert.equal(read('docs/a.md'), lines('mine', 2, 3, 4, 'newest'))
+})
+
+test('still finds a clash in a copy that was made between two releases', () => {
+  for (const folder of [source, copy]) {
+    write(folder, 'src/app.ts', 'later\n')
+    write(folder, 'src/other.ts', 'later\n')
+    commit(folder)
+  }
+  write(copy, 'src/app.ts', 'mine\n')
+  commit(copy)
+  release('1.10.0', { 'src/app.ts': 'newest\n' })
+  assert.throws(() => update(copy, source), /clash with v1\.10\.0.*src\/app\.ts/)
+  assert.equal(read('src/app.ts'), 'mine\n')
+})
+
 test('refuses to run over work that is not committed', () => {
   release('1.10.0', {})
   write(copy, 'src/app.ts', 'not committed\n')

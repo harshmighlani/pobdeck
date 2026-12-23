@@ -2,7 +2,7 @@
 // Usage: npm run update. The Update workflow runs it each week and opens a pull request.
 //
 // A deck's repo is a copy that may share no history with the original. So this does not merge: it
-// applies the difference between the release the copy has and the newest one.
+// applies the difference between what the copy was made from and the newest release.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -62,6 +62,23 @@ export function mergeConfig(base, mine, theirs, path = CONFIG) {
 }
 
 /**
+ * The deploy button copies the newest code, which can be later than the release it is numbered as.
+ * This finds the published commit that shares the most files with the copy. Of several, the earliest
+ * is safest, as a later one could leave out a change without saying so.
+ */
+function findStart(git, release, newest) {
+  const files = (ref) => git('ls-tree', '-r', '-z', ref).split('\0').filter(Boolean)
+  const mine = new Set(files('HEAD'))
+  let best = { commit: release, shared: -1 }
+  const later = git('rev-list', '--reverse', '--topo-order', `${release}..${newest}`)
+  for (const commit of [release, ...later.split('\n').filter(Boolean)]) {
+    const shared = files(commit).filter((file) => mine.has(file)).length
+    if (shared > best.shared) best = { commit, shared }
+  }
+  return best.commit
+}
+
+/**
  * Returns null if there is nothing newer. Otherwise leaves the update committed on a new branch,
  * checked out. If your changes clash with it, puts everything back and throws.
  */
@@ -85,16 +102,18 @@ export function update(root, source = SOURCE) {
     throw new UpdateError('Commit or set aside your own changes first.')
   }
 
-  const from = `refs/pobdeck/v${version}`
+  const release = `refs/pobdeck/v${version}`
   const to = `refs/pobdeck/${newest}`
   git(
     'fetch',
     '--no-tags',
-    '--depth=1',
+    // Git's own number for all of the history, even where an earlier run fetched only the end of it.
+    '--depth=2147483647',
     source,
-    `+refs/tags/v${version}:${from}`,
+    `+refs/tags/v${version}:${release}`,
     `+refs/tags/${newest}:${to}`,
   )
+  const from = findStart(git, release, to)
   const changed = (...paths) => lines(git('diff', '--name-only', from, to, '--', ...paths))
   const patch = execFileSync(
     'git',
