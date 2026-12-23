@@ -1,6 +1,6 @@
 {
   "name": "pobdeck",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "license": "MIT",
   "description": "Open-source, self-hosted life dashboard that people edit in the browser and agents edit over MCP.",
