@@ -77,7 +77,7 @@ After you connect GitHub or GitLab, Cloudflare should show a form with a name fo
 On that form:
 
 - **Turn off preview builds.** They would build a separate copy of the deck for every other branch, without its settings.
-- **Turn on protection with Cloudflare Access,** for **All traffic**, with a policy that allows only your own email address. If the form does not offer this, you can do it in step 3.
+- **Turn on protection with Cloudflare Access,** for **All traffic**, with **Cloudflare account** as the policy. That lets in only members of your Cloudflare account, which is just you unless you have added others. Do not choose **Email domain** for a shared domain such as `gmail.com`, as it would let in everyone who has an address there. If the form does not offer this, you can do it in step 3.
 - Leave the deploy command as `npm run deploy`, which also sets up the database.
 
 If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
@@ -105,7 +105,7 @@ npm run deploy
 
 ### 3. Lock it to you
 
-1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. If you turned Access on when you deployed, check that it covers **All traffic** and allows only your own email address. If not, choose **Protect this Worker behind Access** and set the same.
+1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. If you turned Access on when you deployed, check that it covers **All traffic** and that its policy is **Cloudflare account**. If not, choose **Protect this Worker behind Access** and set the same. If other people are members of your Cloudflare account, edit the application's policy in Zero Trust to allow only your own email address.
 2. Open **Zero Trust > Access controls > Applications** and edit the new application. Copy its Audience (AUD) tag.
 3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
 

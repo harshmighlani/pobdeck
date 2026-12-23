@@ -128,8 +128,9 @@ function SetupGuide() {
         <ol className="grid list-decimal gap-4 pl-6">
           <li>
             In the Cloudflare dashboard, open this Worker’s <strong>Access</strong> tab. Choose{' '}
-            <strong>Protect this Worker behind Access</strong> and <strong>All traffic</strong>, and
-            allow only your own email address.
+            <strong>Protect this Worker behind Access</strong> and <strong>All traffic</strong>,
+            with <strong>Cloudflare account</strong> as the policy, so that only members of your
+            account can sign in. Do not allow a shared email domain such as gmail.com.
           </li>
           <li>
             In <strong>Zero Trust</strong>, open <strong>Access controls</strong>, then{' '}
