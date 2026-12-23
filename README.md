@@ -43,7 +43,7 @@ Everything in these pictures is made up.
 - **Habits:** check-ins, streaks and a year of history.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, and adds things, from the keyboard.
-- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. ChatGPT and OpenAI dots have [instructions](#chatgpt-and-openai-dots), but are not tested yet. Every change is logged and can be undone.
+- **Agents:** Claude, Microsoft 365 Copilot, Muse and OpenAI dots have all been tested. Every change is logged and can be undone.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
@@ -116,7 +116,7 @@ First, add the agent's own addresses to **Allowed redirect URIs** from step 3:
 Then add the deck to the agent:
 
 - **Claude:** open [Connectors](https://claude.ai/customize/connectors), choose **Add > Add custom connector** and enter the address. Keep OAuth as the sign-in method, and choose automatic registration (DCR) if it asks which OAuth client to use. Add it, then choose **Connect**.
-- **ChatGPT and dots:** see [below](#chatgpt-and-openai-dots).
+- **ChatGPT and dots:** add it [on the ChatGPT website](#chatgpt-and-openai-dots), not in the app.
 - **Microsoft 365 Copilot:** add the address by hand as an MCP server in Copilot Chat. A work account may need an administrator to approve it.
 - **Muse:** add a custom connector with the address, and choose OAuth.
 - **Claude Code:** run `claude mcp add --transport http pobdeck <address>`, then `/mcp` in a session to sign in.
@@ -125,16 +125,19 @@ If an agent cannot connect, choose **Check the connection** under **Settings** o
 
 #### ChatGPT and OpenAI dots
 
-A [dot](https://learn.chatgpt.com/docs/dots) uses the plugins on your ChatGPT account, so you add the deck to ChatGPT on the web:
+> [!IMPORTANT]
+> Add the deck on the ChatGPT website, not in the desktop app. The app has a similar screen, **Connect to a custom MCP**, which asks for a type such as STDIO. Servers added there stay on that computer, and ChatGPT on the web does not read them.
+
+A [dot](https://learn.chatgpt.com/docs/dots) uses the plugins on your ChatGPT account. In a browser:
 
 1. Open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**.
 2. Enter a name and your deck's `/mcp` address. Choose OAuth, with dynamic client registration (DCR) if you are asked how to register.
 3. Accept the warning, choose **Create as a plugin**, then install the plugin and sign in.
 4. Ask your dot: "Use POBdeck to tell me what is on my deck."
 
-This follows OpenAI's documentation and **has not been tested yet**. Three things to know:
+Three things to know:
 
-- OpenAI's [help page](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists custom MCP servers for Business, Enterprise and Edu plans, and does not mention Plus or Pro. On Business, only an owner or admin can add one. OpenAI does not say outright that dots can use them.
+- OpenAI's [help page](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists custom MCP servers for Business, Enterprise and Edu plans, and does not mention Plus or Pro. If **Add custom MCP server** is missing, your plan or workspace may not allow it. On Business, only an owner or admin can add one.
 - ChatGPT asks before it changes anything, unless you allow it in the plugin's permissions.
 - After you update the deck, open the plugin and choose **Refresh**, so that ChatGPT sees new tools.
 
