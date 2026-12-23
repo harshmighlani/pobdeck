@@ -74,6 +74,12 @@ To keep these steps open, hold Ctrl (⌘ on a Mac) as you select the button, whi
 
 After you connect GitHub or GitLab, Cloudflare should show a form with a name for your copy, the Worker, the database and the file storage. It then makes the copy as a new repo in your account, creates the rest and deploys the deck. The copy is not a fork, and does not exist until you deploy, so you will not find it in a list of your repos before then.
 
+On that form:
+
+- **Turn off preview builds.** They would build a separate copy of the deck for every other branch, without its settings.
+- **Turn on protection with Cloudflare Access,** for **All traffic**, with a policy that allows only your own email address. If the form does not offer this, you can do it in step 3.
+- Leave the deploy command as `npm run deploy`, which also sets up the database.
+
 If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
 
 When it finishes, open the deck's address, which ends in `workers.dev`. It shows a setup guide and nothing else until the next step is done.
@@ -99,7 +105,7 @@ npm run deploy
 
 ### 3. Lock it to you
 
-1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. Choose **Protect this Worker behind Access** and **All traffic**, allow only your own email address, and apply it.
+1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. If you turned Access on when you deployed, check that it covers **All traffic** and allows only your own email address. If not, choose **Protect this Worker behind Access** and set the same.
 2. Open **Zero Trust > Access controls > Applications** and edit the new application. Copy its Audience (AUD) tag.
 3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
 
