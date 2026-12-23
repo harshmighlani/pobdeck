@@ -47,6 +47,12 @@ Everything in these pictures is made up.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
+## Feedback
+
+Found a problem, or have an idea? [Open an issue](https://github.com/paulobrien/pobdeck/issues). Say what you did, what you expected and what happened. Issues are public, so leave out your deck's address, keys and anything personal, and check screenshots before you add them. For a security problem, [report it privately](CONTRIBUTING.md#security-problems) instead.
+
+To change the code or the documentation, see [Contributing](CONTRIBUTING.md).
+
 ## Get started
 
 You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account and a GitHub or GitLab account. No domain is needed. To look around first, [run it on your computer](#work-on-the-code).
@@ -56,7 +62,7 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account and a GitHu
 Turn on two things in the Cloudflare dashboard. Both have a free plan or allowance, but Cloudflare asks for payment details:
 
 - **R2**, which stores your pictures. Open **Storage & databases > R2 > Overview** and complete the checkout. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB.
-- **Zero Trust**, which signs you in. Open **Zero Trust**, choose a team name and the free plan. Your team domain is that name followed by `.cloudflareaccess.com`.
+- **Zero Trust**, which signs you in. Open **Zero Trust**, choose a team name and the free plan. Your team domain is that name followed by `.cloudflareaccess.com`. You need it in step 3.
 
 <a id="deploy-it"></a>
 
@@ -91,13 +97,24 @@ npm run deploy
 
 1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. Choose **Protect this Worker behind Access** and **All traffic**, allow only your own email address, and apply it.
 2. Open **Zero Trust > Access controls > Applications** and edit the new application. Copy its Audience (AUD) tag.
-3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the [agents you use](#4-connect-your-agent), then save.
+3. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
+
+   | Agent                 | Redirect URI                                                                                        |
+   | --------------------- | --------------------------------------------------------------------------------------------------- |
+   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                           |
+   | ChatGPT and dots      | `https://chatgpt.com/connector/oauth/*` and `https://chatgpt.com/connector_platform_oauth_redirect` |
+   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                       |
+   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`     |
+   | Claude Code           | None. Turn on **Allow localhost clients** on the same tab instead                                   |
+
+   Meta does not document Muse's address, so it may change.
+
 4. Back on the Worker, open **Settings > Variables and Secrets** and add two secrets:
 
-   | Secret               | Value                                                      |
-   | -------------------- | ---------------------------------------------------------- |
-   | `ACCESS_TEAM_DOMAIN` | Your team domain, such as `your-team.cloudflareaccess.com` |
-   | `ACCESS_AUD`         | The Audience tag you copied                                |
+   | Secret               | Value                                                                                                                                                                |
+   | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `ACCESS_TEAM_DOMAIN` | Your team domain, such as `your-team.cloudflareaccess.com`. It is shown on the main **Workers & Pages** page. Your team name is also under **Zero Trust > Settings** |
+   | `ACCESS_AUD`         | The Audience tag you copied in part 2                                                                                                                                |
 
 5. Open the deck again and sign in. If you still see the setup guide, it says what is wrong.
 
@@ -107,17 +124,7 @@ Then open **Settings** on the deck to set its name, theme and time zone.
 
 The address to give an agent is your deck's address followed by `/mcp`, such as `https://pobdeck.your-name.workers.dev/mcp`. You can copy it from **Settings > Connect an agent** on the deck. It uses OAuth, so there is no key to copy. The agent opens Cloudflare's sign-in page, and you sign in as you do for the deck.
 
-First, add the agent's own addresses to **Allowed redirect URIs** from step 3:
-
-| Agent                 | Redirect URI                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| Claude                | `https://claude.ai/api/mcp/auth_callback`                                                           |
-| ChatGPT and dots      | `https://chatgpt.com/connector/oauth/*` and `https://chatgpt.com/connector_platform_oauth_redirect` |
-| Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                       |
-| Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`     |
-| Claude Code           | None. Turn on **Allow localhost clients** on the same tab instead                                   |
-
-Then add the deck to the agent:
+Add the deck to your agent. If you did not list its redirect addresses in [step 3](#3-lock-it-to-you), do that first.
 
 - **Claude:** open [Connectors](https://claude.ai/customize/connectors), choose **Add > Add custom connector** and enter the address. Keep OAuth as the sign-in method, and choose automatic registration (DCR) if it asks which OAuth client to use. Add it, then choose **Connect**.
 - **ChatGPT and dots:** add it [on the ChatGPT website](#chatgpt-and-openai-dots), not in the app.
@@ -125,7 +132,7 @@ Then add the deck to the agent:
 - **Muse:** add a custom connector with the address, and choose OAuth.
 - **Claude Code:** run `claude mcp add --transport http pobdeck <address>`, then `/mcp` in a session to sign in.
 
-If an agent cannot connect, choose **Check the connection** under **Settings** on the deck. It says if Cloudflare is blocking agents or Managed OAuth is off. It cannot check the redirect addresses. An agent whose address is missing fails before you reach the sign-in page, often with a message about registration. Meta does not document Muse's address, so it may change.
+If an agent cannot connect, choose **Check the connection** under **Settings** on the deck. It says if Cloudflare is blocking agents or Managed OAuth is off. It cannot check the redirect addresses. An agent whose address is missing fails before you reach the sign-in page, often with a message about registration.
 
 #### ChatGPT and OpenAI dots
 
@@ -400,7 +407,7 @@ To check your changes:
 npm run check
 ```
 
-This checks migrations and types, runs the tests, builds the app and scans the build. To add to the project, start with the [module guide](docs/modules.md) and [how it works](docs/design.md).
+This checks migrations and types, runs the tests, builds the app and scans the build. Before you send a change, read [Contributing](CONTRIBUTING.md). The [module guide](docs/modules.md) and [how it works](docs/design.md) explain the code.
 
 ## Licence
 

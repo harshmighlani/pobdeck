@@ -142,7 +142,8 @@ function SetupGuide() {
             Back on the Worker, open <strong>Settings</strong>, then{' '}
             <strong>Variables and Secrets</strong>. Add two secrets: <Code>ACCESS_TEAM_DOMAIN</Code>
             , such as <Code>your-team.cloudflareaccess.com</Code>, and <Code>ACCESS_AUD</Code>, the
-            Audience tag.
+            Audience tag. The team domain is shown on the main <strong>Workers & Pages</strong>{' '}
+            page.
           </li>
           <li>Reload this page and sign in.</li>
         </ol>
