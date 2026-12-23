@@ -1,0 +1,5 @@
+{
+  "name": "POBdeck",
+  "description": "Open-source, self-hosted life dashboard that people edit in the browser and agents edit over MCP.",
+  "requestFramePermissions": []
+}

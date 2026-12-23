@@ -9,7 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "npm run db:gather && npm run db:migrate:local && vite",
+    "dev": "tsx server.ts",
+    "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json",
@@ -37,7 +38,9 @@
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "@tiptap/suggestion": "3.35.3",
+    "@types/express": "^5.0.6",
     "agents": "0.37.1",
+    "express": "^5.3.0",
     "highlight.js": "11.13.0",
     "jose": "6.3.1",
     "lowlight": "3.3.0",
@@ -51,6 +54,7 @@
     "micromark-util-resolve-all": "2.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tsx": "^4.23.16",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -1,18 +1,18 @@
-import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig(({ command }) => ({
-  plugins: [
-    react(),
-    tailwindcss(),
-    // Only the dev server uses the config whose entry file supplies a fake identity.
-    cloudflare({ configPath: command === 'serve' ? './wrangler.dev.jsonc' : './wrangler.jsonc' }),
-  ],
-  environments: {
-    client: {
-      build: { rolldownOptions: { input: { index: './index.html', setup: './setup.html' } } },
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+    hmr: false,
+  },
+  build: {
+    rolldownOptions: {
+      input: { index: './index.html', setup: './setup.html' },
     },
   },
-}))
+})
