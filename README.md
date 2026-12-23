@@ -70,7 +70,11 @@ Turn on two things in the Cloudflare dashboard. Both have a free plan or allowan
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
 
-The button copies this repo to your GitHub or GitLab account, creates the database and the file storage, and deploys the deck. If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
+To keep these steps open, hold Ctrl (⌘ on a Mac) as you select the button, which opens it in a new tab.
+
+After you connect GitHub or GitLab, Cloudflare should show a form with a name for your copy, the Worker, the database and the file storage. It then makes the copy as a new repo in your account, creates the rest and deploys the deck. The copy is not a fork, and does not exist until you deploy, so you will not find it in a list of your repos before then.
+
+If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
 
 When it finishes, open the deck's address, which ends in `workers.dev`. It shows a setup guide and nothing else until the next step is done.
 
