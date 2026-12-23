@@ -57,6 +57,43 @@ To change the code or the documentation, see [Contributing](CONTRIBUTING.md).
 
 You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account and a GitHub or GitLab account. No domain is needed. To look around first, [run it on your computer](#work-on-the-code).
 
+You can follow the steps yourself, or [have an agent help](#set-it-up-with-an-agent).
+
+### Set it up with an agent
+
+An agent that can use a browser, such as an OpenAI dot, may be able to do much of this while you are there. One that cannot can still guide you through it. **Nobody has tried this from start to finish yet.** Cloudflare may also refuse an agent's browser, and then you do those steps yourself.
+
+While it is signed in, the agent can change anything in your Cloudflare account. Use a new account with nothing else in it, and sign the agent's browser out when you finish.
+
+```text
+Please help me set up POBdeck, a personal dashboard that runs in my own Cloudflare account. Read the "Get started" section of https://github.com/paulobrien/pobdeck and follow steps 1 to 4 in order. If you cannot open that page, tell me and stop.
+
+First, tell me whether you can use a browser for this. If you can, do the steps yourself and hand over to me where I say below. If you cannot, or a site blocks you, guide me through one step at a time and wait for me after each. If I cannot take over your browser to sign in, guide me through the steps in mine.
+
+Also ask which agents I want to connect, including you, so that you add only their redirect addresses.
+
+Hand over to me, and wait, for these:
+- creating accounts, signing in, codes, and checks that I am human
+- payment details, and accepting terms or a plan
+- approving access to my GitHub or GitLab account
+- adding the deck to you as an MCP server or plugin, and signing in to it
+
+Never ask me to put a password, code or card number in our chat.
+
+Rules:
+- Before you change anything, check with me that this is the right Cloudflare account. If it already has a Worker, database or bucket called pobdeck that we did not just make, stop and ask me.
+- Only make what the guide describes. Do not change or delete anything else, and do not buy anything. If the guide says to change a token's permissions, ask me first.
+- Before you press deploy, show me the names and choices on the form.
+- For Access, choose All traffic and the Cloudflare account policy. Then check with me whether anyone else is a member of this Cloudflare account. If so, change the policy to allow only my email address. Never allow an email domain, everyone, or a way round the sign-in. Show me the finished policy and wait for me to agree before you add the two secrets.
+- If something does not match the guide or fails, tell me exactly what you see. Do not guess or weaken a security setting to get past it.
+
+At the end, ask me to check two things on my own device. The deck should open after I sign in. In a private window, its address should show a sign-in page, not the deck or a setup guide. You have finished when both are right and you can read my deck through its MCP tools, or I say to leave connecting you until later.
+
+Then give me the deck's address, list everything you made, and remind me to sign your browser out of the deck, Cloudflare and GitHub or GitLab.
+```
+
+Once your agent is connected, carry on with [your first dashboard](#5-build-your-first-dashboard).
+
 ### 1. Prepare Cloudflare
 
 Turn on two things in the Cloudflare dashboard. Both have a free plan or allowance, but Cloudflare asks for payment details:
@@ -81,8 +118,9 @@ On that form:
 - **Turn off preview builds.** They would build a separate copy of the deck for every other branch, without its settings.
 - **Turn on protection with Cloudflare Access,** for **All traffic**, with **Cloudflare account** as the policy. That lets in only members of your Cloudflare account, which is just you unless you have added others. Do not choose **Email domain** for a shared domain such as `gmail.com`, as it would let in everyone who has an address there. If the form does not offer this, you can do it in step 3.
 - Leave the deploy command as `npm run deploy`, which also sets up the database.
+- If you are asked whether your copy should be public or private, choose private.
 
-If it fails while applying migrations, give the build's API token D1 edit permission and run it again.
+This worked on a new account in December 2026. If it fails while applying migrations, the build may not be allowed to change the database. In the Cloudflare dashboard, open **My Profile > API Tokens**, edit the token that the build uses and add **Account > D1 > Edit**. Then run the build again from the Worker's page.
 
 When it finishes, open the deck's address, which ends in `workers.dev`. It shows a setup guide and nothing else until the next step is done.
 

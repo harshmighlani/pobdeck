@@ -161,6 +161,7 @@ All browser tests were in Chromium.
 
 ## Still open
 
+- Set up a deck with an agent, using the prompt in the README. It has been read through by one agent, but not used.
 - Have a dot make a change. Record its name in the log, which callback address it used, and that it stays connected after its token is renewed.
 - Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
