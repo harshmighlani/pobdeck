@@ -3,6 +3,7 @@ import { modules } from '../registry.js'
 import { activityGet, activityList, activityNewest, undo } from './activity.js'
 import { connectionCheck } from './connection.js'
 import { dashboardEdit } from './dashboards.js'
+import { agentEmailRead, agentEmailSend, agentEmailUpdate } from './email.js'
 import { defineRead, type Actor, type Command } from './define.js'
 import { trashErase } from './erase.js'
 import { CommandError } from './errors.js'
@@ -83,6 +84,9 @@ export const commands: readonly Command[] = [
   themesList,
   themeEdit,
   connectionCheck,
+  agentEmailRead,
+  agentEmailUpdate,
+  agentEmailSend,
   exportRead,
 ]
 
@@ -96,9 +100,16 @@ export async function executeCommand(
   {
     db,
     files = null,
+    mail = null,
     actor,
     origin = '',
-  }: { db: D1Database; files?: R2Bucket | null; actor: Actor; origin?: string },
+  }: {
+    db: D1Database
+    files?: R2Bucket | null
+    mail?: SendEmail | null
+    actor: Actor
+    origin?: string
+  },
 ): Promise<Record<string, unknown>> {
   // Only this is the caller's mistake. Anything else that does not fit a schema is a fault here.
   const parsed = command.input.safeParse(rawInput)
@@ -111,7 +122,7 @@ export async function executeCommand(
   if (command.access === 'read') return command.run(input, { db, files, now })
   if (command.access === 'page') {
     if (actor.via !== 'ui') throw new CommandError('conflict', 'This can only be done on the page.')
-    return command.run(input, { db, files, now, actor, origin })
+    return command.run(input, { db, files, mail, now, actor, origin })
   }
 
   const { dryRun, ...change } = input

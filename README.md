@@ -4,23 +4,48 @@ An open-source, self-hosted life dashboard. You edit it in the browser, and AI a
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
-  <img src="docs/images/dashboard-light.webp" alt="A dashboard with a banner for what needs attention, a row of filters, tracked items grouped as Home, Family, Work and Money, a calendar, two numbers, a picture, tasks due, habits and a line chart.">
+  <img src="docs/images/dashboard-light.webp" alt="A dashboard with a banner for what needs attention, a row of filters, tracked items grouped as Home, Family, Work and Money, coming events, two numbers, a picture, tasks due, habits, a line chart and links.">
 </picture>
 
-Everything in these pictures is made up. The first follows your light or dark setting.
-
 <details>
-<summary>More pictures: a filter in use, and the phone layout</summary>
+<summary>More pictures: notes, the calendar, asking an agent, a filter and a phone</summary>
 
-Choosing Waiting leaves only what is being waited for. Groups with nothing to show close up.
+A note, with the others beside it:
+
+<img src="docs/images/note.webp" alt="A note called Weekend by the lake, with a cover picture, a tag, a tick list and a callout. A sidebar lists tags and other notes.">
+
+The calendar:
+
+<img src="docs/images/calendar.webp" alt="December 2026 as a month, with coloured events on several days.">
+
+A tracked item, with a request ready to email to an agent:
+
+<img src="docs/images/ask-agent.webp" alt="A tracked item called Boiler service, with a message in a box and buttons to email it to Muse or copy it.">
+
+Choosing Waiting leaves only what is being waited for. Groups with nothing to show close up:
 
 <img src="docs/images/filter.webp" alt="The same dashboard with the Waiting filter chosen. Home, Work and Money each show one item, and Family has gone.">
+
+On a phone:
 
 <img src="docs/images/phone.webp" width="390" alt="The same dashboard on a phone, in one column.">
 
 </details>
 
-**Status: early development.** You and agents can both build dashboards, with calendar, text, number, list, agenda, link, chart, embed, custom HTML, picture, notes, task, habit and tracker widgets, separate desktop and phone layouts, and custom themes. Notes save as you type in a formatted editor, with tags, links, history, daily notes, templates and Markdown import and export. A calendar shows your own events beside others you follow, such as Google or Outlook. Tasks have a list and a board, with due dates, repeats, steps and categories. Habits have check-ins, streaks and a year of history. The tracker shows what agents are following for you, and what needs you. Search finds anything on the deck, and adds things, from the keyboard. Every change is logged and can be undone. It runs locally and deploys to Cloudflare, and Claude, Microsoft 365 Copilot and Muse can all sign in through Access to read and write. A setup guide says what is still missing, and the deck can check that agents reach it. The deploy button has not been tested on a clean account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
+Everything in these pictures is made up.
+
+## What it does
+
+- **Dashboards:** arrange widgets for text, lists, numbers, charts, links, pictures, embeds and your own HTML, with separate desktop and phone layouts and custom themes.
+- **Notes:** a formatted editor that saves as you type, with tags, links, history, daily notes, templates, and Markdown import and export.
+- **Calendar:** your own events beside others you follow, such as Google or Outlook.
+- **Tasks:** a list and a board, with due dates, repeats, steps and categories.
+- **Habits:** check-ins, streaks and a year of history.
+- **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
+- **Search:** finds anything on the deck, and adds things, from the keyboard.
+- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. Every change is logged and can be undone.
+
+**Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has not been tried on a clean Cloudflare account yet. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
 ## Run it locally
 
@@ -91,7 +116,7 @@ npm run try:mcp -- "Hello from an agent"
 
 The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
 
-The same goes for the few things only the page offers, such as deleting for good. They are never given to agents as tools. But an agent that can write its own web requests, such as a coding agent, may be able to use its sign-in to make the ones the page makes. Only connect agents you would trust with the whole deck.
+The same goes for the few things only the page offers, such as deleting for good or emailing your agent. They are never given to agents as tools. But an agent that can write its own web requests, such as a coding agent, may be able to use its sign-in to make the ones the page makes. Only connect agents you would trust with the whole deck.
 
 Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
@@ -123,7 +148,24 @@ When a check-in takes a streak to 30 days, the habit becomes established and mov
 
 The tracker holds things an agent is following for you, such as a delivery or a renewal. Each has a group and a status: needs you, watching, waiting or done. Adding one with the same title as an open item is refused, and the agent is told which item to update instead.
 
-An item can hold a request for you to copy into your chat with the agent. POBdeck cannot send it for you.
+An item can hold a request for the agent that moves it on. Open the item, change the words if you like, then copy it into your chat or [email it](#email-your-agent).
+
+## Email your agent
+
+If your agent has an email address of its own, as Muse can, the deck can send it these requests. Every email starts the same way, then names the item and gives your message:
+
+> This is coming from POBdeck, where your user has taken an action. Please process it, then delete this email from your inbox.
+
+It is optional, and the deploy button includes everything the deck needs. To turn it on, you need a domain in your Cloudflare account:
+
+1. Let Cloudflare send from the domain. Run `npx wrangler email sending enable example.com`, or in the dashboard choose **Compute > Email Service > Email Sending > Onboard Domain**. It adds DNS records, which usually work within 15 minutes.
+2. Choose an address on that domain to send from, and add it to your agent as one of yours. In Muse, that is under its settings. The agent may write to the address to check it, so use one that you can read. [Email Routing](https://developers.cloudflare.com/email-service/) can forward a new one to you.
+3. On Cloudflare's free plan, also add your agent's address in the dashboard under **Email Routing > Destination addresses**. Cloudflare emails it a link, so ask your agent for that and open it. The paid plan does not need this.
+4. On the deck, open **Settings > Email your agent**, fill in both addresses and choose **Send a test**.
+
+Sending to an address you have verified is free. Otherwise the paid plan [includes 3,000 emails a month](https://developers.cloudflare.com/email-service/platform/pricing/).
+
+Only you can send these, from the page. Your agent takes an email from your address as coming from you, so other agents have no tool for sending one or changing the addresses. The request on an item may have been written by an agent, so read it before you send it. History shows that an email was sent and what it was about, but not its words.
 
 ## Formatting text
 

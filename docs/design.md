@@ -99,8 +99,16 @@ With our conversion, the differences were in form only and no words were lost. `
 - The repeat rules are our own, because that is much less code to run. Tests compare them with ical.js on 600 random rules.
 - Windows time zone names are translated. A zone that Outlook made up is matched by its offsets in winter and summer.
 - Rules that repeat by the hour, by week number or by day of the year are shown once only.
-- Feed addresses are in a table of their own, with nothing in the history. Only the page can add a feed, which is the one exception to agents being able to do everything, along with permanent deletion.
+- Feed addresses are in a table of their own, with nothing in the history. Only the page can add a feed. Agents can do everything else, except delete for good or email the owner's agent.
 - Merging the three dashboard tools into `dashboard_edit` made room for the two calendar tools, so there are still 39.
+
+## Email to an agent
+
+- An agent such as Muse acts on email from addresses its owner has approved. So whoever can send from the deck can pass as the owner, and `agent_email_send` and `agent_email_update` are for the page only. Agents cannot undo a change to the addresses either.
+- The addresses are a record, so changing them is logged and can be undone. They are not secret, and an agent that reads the history can see them.
+- The `send_email` binding needs no address or domain, so every deck deploys with it, and the addresses are set on the page. Without a domain, Cloudflare refuses at the time of sending, and the deck says what to do.
+- A sent email is in the log without its words. It changed no record, so it cannot be undone.
+- Cloudflare's own error messages can contain addresses, so only their codes are logged.
 
 ## Setup, updates and export
 
@@ -109,7 +117,7 @@ With our conversion, the differences were in form only and no words were lost. `
 - The ZIP is put together in the browser, so a deck with many pictures does not run into the free plan's processing limit.
 - A copy made by the deploy button may share no history with this repo, so the updater applies the difference between two releases instead of merging. `wrangler.jsonc` is combined setting by setting, because Cloudflare writes ids into every copy.
 - The updater was tried on a copy at an older release with a history of its own, a database id and a note in its database. It ended up the same as the new one, apart from its id, and the note was still there after the migrations. The part that opens the pull request has not run on GitHub yet.
-- `export_read` and `connection_check` are for the page only, so the number of tools is still 39.
+- `export_read`, `connection_check` and the three email commands are for the page only, so the number of tools is still 39.
 
 ## Installed on a phone
 
@@ -148,6 +156,7 @@ All browser tests were in Chromium.
 ## Still open
 
 - Deploy from the button on a clean Cloudflare account, and time it. The build's API token may need D1 edit permission added.
+- Send an email from a live deck to an agent, and see it acted on.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
 - Check one work and one home calendar against their sources for a month, including repeats and a clock change.
 - See the updater open a pull request on GitHub.

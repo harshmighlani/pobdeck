@@ -158,7 +158,9 @@ const fields = {
     .string()
     .trim()
     .max(1000)
-    .describe('A message the owner can copy to you to move it on, or empty.'),
+    .describe(
+      'A message the owner can send you to move it on, by email or by copying it, or empty.',
+    ),
 }
 const EMPTY = {
   group: 'Other',

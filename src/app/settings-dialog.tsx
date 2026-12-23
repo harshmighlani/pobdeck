@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AgentEmail } from './agent-email.js'
 import { FilterGroup } from './filter-group.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Settings } from './api.js'
@@ -129,6 +130,7 @@ export function SettingsDialog({
             </button>
           </form>
           <Connect />
+          <AgentEmail />
           <ExportData />
         </>
       )}

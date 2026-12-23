@@ -65,6 +65,8 @@ export interface WriteCommand<
 
 export interface PageContext extends CommandContext {
   actor: Actor
+  /** Null if this deployment cannot send email. */
+  mail: SendEmail | null
   /** The deck's own address. */
   origin: string
 }

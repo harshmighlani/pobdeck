@@ -27,6 +27,17 @@ export const settingsType: RecordType<SettingsData> = {
   title: ({ name }) => name,
 }
 
+export const agentEmailData = z.object({ name: z.string(), to: z.string(), from: z.string() })
+
+export const agentEmailType: RecordType<z.infer<typeof agentEmailData>> = {
+  name: 'agent_email',
+  table: 'agent_email',
+  schema: agentEmailData,
+  title: () => 'Email to your agent',
+  unlisted: true,
+  ownerOnly: true,
+}
+
 export const settingsSchema = settingsData.extend({
   version: recordFields.version,
   updatedAt: recordFields.updatedAt,

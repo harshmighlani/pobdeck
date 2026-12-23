@@ -44,6 +44,7 @@ export async function handleApi(
       await executeCommand(command, input, {
         db: env.DB,
         files: env.FILES ?? null,
+        mail: env.EMAIL ?? null,
         actor: { ...identity, via: 'ui', client: null },
         origin: url.origin,
       }),

@@ -317,6 +317,21 @@ export async function checkOthers(
   if (!other) throw new CommandError('conflict', message)
 }
 
+/** Logs something that changed no record, such as a message being sent. It cannot be undone. */
+export async function logOnly(
+  db: D1Database,
+  actor: Actor,
+  now: string,
+  { command, summary }: { command: string; summary: string },
+) {
+  await db
+    .prepare(
+      'INSERT INTO activity (id, command, summary, actor, created_at) VALUES (?1, ?2, ?3, ?4, ?5)',
+    )
+    .bind(crypto.randomUUID(), command, summary, JSON.stringify(actor), now)
+    .run()
+}
+
 /**
  * Collects the changes a command wants to make. Nothing is saved until `commit`, which writes
  * the records, their history and the activity entry together or not at all.
@@ -501,7 +516,7 @@ export class Draft {
 export const noFileStorage = () =>
   new CommandError(
     'conflict',
-    'This deck has no file storage yet. The owner can turn it on: see “Images” in the README.',
+    'This deck has no file storage yet. The owner can turn it on: see “Pictures” in the README.',
   )
 
 function changedSinceRead(version?: number): CommandError {

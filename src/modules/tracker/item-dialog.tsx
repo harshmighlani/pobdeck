@@ -3,6 +3,7 @@ import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
+import { AskAgent } from '../../app/ask-agent.js'
 import { Field } from '../../app/fields.js'
 import { MarkdownInput } from '../../app/markdown-input.js'
 import { Markdown } from '../../app/markdown.js'
@@ -77,7 +78,9 @@ function ItemView({ item, edit, close }: { item: Item; edit: () => void; close: 
           )}
         </section>
       )}
-      {item.request && <CopyRequest key={item.request} request={item.request} />}
+      {item.request && (
+        <AskAgent key={item.request} request={item.request} about={{ type: 'tracked item', id }} />
+      )}
       <p className="pds-hint break-words">
         Updated {formatTime(item.updatedAt)} by {describe(item.updatedBy)}
       </p>
@@ -108,51 +111,6 @@ function ItemView({ item, edit, close }: { item: Item; edit: () => void; close: 
         </button>
       </div>
     </div>
-  )
-}
-
-/** The deck cannot message an agent, so the owner copies the request to it. */
-function CopyRequest({ request }: { request: string }) {
-  const id = useId()
-  const [text, setText] = useState(request)
-  const [copied, setCopied] = useState(false)
-  const { error, run } = useAction()
-
-  const copy = () =>
-    void run(async () => {
-      try {
-        await navigator.clipboard.writeText(text)
-      } catch {
-        throw new Error('Your browser did not allow copying. Select the text and copy it instead.')
-      }
-      setCopied(true)
-    })
-
-  return (
-    <section className="grid gap-2">
-      <label htmlFor={id} className="pds-label">
-        Ask your agent
-      </label>
-      <textarea
-        id={id}
-        className="pds-input pds-textarea"
-        rows={3}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value)
-          setCopied(false)
-        }}
-      />
-      <ErrorMessage error={error} />
-      <div className="flex items-center gap-3">
-        <button type="button" className="pds-button pds-button-outline" onClick={copy}>
-          Copy request
-        </button>
-        <span className="pds-hint" role="status">
-          {copied && 'Copied. Paste it into your chat.'}
-        </span>
-      </div>
-    </section>
   )
 }
 
@@ -277,7 +235,7 @@ function ItemForm({
           />
         )}
       </Field>
-      <Field label="Request to copy to your agent">
+      <Field label="Request for your agent">
         {(id) => (
           <textarea
             id={id}

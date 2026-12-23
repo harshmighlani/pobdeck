@@ -6,6 +6,7 @@ import { excerpt, shorten } from './text.js'
 import { recordType, recordTypes } from './types.js'
 
 const MAX_WORDS = 8
+const SETTINGS = new Set(['settings', 'agent_email'])
 
 async function searchType(db: D1Database, type: RecordType, words: string[], limit: number) {
   return (await searchRecords(db, type, words, limit)).map((record) => ({
@@ -47,7 +48,7 @@ export const search = defineRead({
   }),
   async run({ query, limit }, { db }) {
     const words = query.toLowerCase().split(/\s+/)
-    const searchable = recordTypes.filter((type) => type.name !== 'settings')
+    const searchable = recordTypes.filter(({ name }) => !SETTINGS.has(name))
     const lists = await Promise.all(searchable.map((type) => searchType(db, type, words, limit)))
     const results = lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return { results: results.slice(0, limit) }

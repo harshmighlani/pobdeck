@@ -9,5 +9,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "pobdeck", "migrations_dir": "migrations" }],
   // Refreshes calendar feeds.
   "triggers": { "crons": ["*/10 * * * *"] },
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "pobdeck-files" }]
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "pobdeck-files" }],
+  // Emails the owner's messages to their agent. It needs no address or domain to deploy, and
+  // locally it only pretends to send.
+  "send_email": [{ "name": "EMAIL" }],
 }
